@@ -213,6 +213,14 @@ export class PixelBuffer {
    * @returns {this}
    */
   drawLine(x0, y0, x1, y1, color, thickness = 1, alphaOverride) {
+    if (
+      !Number.isFinite(x0) ||
+      !Number.isFinite(y0) ||
+      !Number.isFinite(x1) ||
+      !Number.isFinite(y1)
+    ) {
+      return this;
+    }
     const [r, g, b, pa] = parseHexColor(color);
     const a = resolveAlpha(pa, alphaOverride);
     if (a <= 0) return this;
@@ -685,19 +693,23 @@ export function rasterizePath(
   const h = scratchCtx.canvas?.height ?? targetBuf.height;
 
   if (typeof scratchCtx.save === 'function') scratchCtx.save();
-  if (typeof scratchCtx.setTransform === 'function') scratchCtx.setTransform(1, 0, 0, 1, 0, 0);
-  if (typeof scratchCtx.clearRect === 'function') scratchCtx.clearRect(0, 0, w, h);
-
-  const defaultFill = fillHex ?? tone?.mid ?? tone?.midHex ?? '#ffffff';
   try {
-    scratchCtx.fillStyle = defaultFill;
-    scratchCtx.strokeStyle = defaultFill;
-  } catch {
-    // Minimal test mocks may not define writable style setters
-  }
+    if (typeof scratchCtx.setTransform === 'function') scratchCtx.setTransform(1, 0, 0, 1, 0, 0);
+    if (typeof scratchCtx.clearRect === 'function') scratchCtx.clearRect(0, 0, w, h);
+    if (typeof scratchCtx.beginPath === 'function') scratchCtx.beginPath();
 
-  drawPathFn(scratchCtx);
-  if (typeof scratchCtx.restore === 'function') scratchCtx.restore();
+    const defaultFill = fillHex ?? tone?.mid ?? tone?.midHex ?? '#ffffff';
+    try {
+      scratchCtx.fillStyle = defaultFill;
+      scratchCtx.strokeStyle = defaultFill;
+    } catch {
+      // Minimal test mocks may not define writable style setters
+    }
+
+    drawPathFn(scratchCtx);
+  } finally {
+    if (typeof scratchCtx.restore === 'function') scratchCtx.restore();
+  }
 
   const img = scratchCtx.getImageData(0, 0, w, h);
   const layer = rasterizeHardAlpha(img.data, w, h, fillHex ?? tone?.mid ?? tone?.midHex ?? null);

@@ -235,9 +235,9 @@ function drawMidpointCircle(buf, cx, cy, radius, color, alpha, checkerboardFade 
     }
     if (x !== y) {
       plot(icx + y, icy + x);
-      plot(icx - y, icy + x);
+      plot(icx + y, icy - x);
       if (y !== 0) {
-        plot(icx + y, icy - x);
+        plot(icx - y, icy + x);
         plot(icx - y, icy - x);
       }
     }

@@ -620,3 +620,109 @@ test('edge cases: ditherFill extremes, rising flakes, vertical blood_vessel, unk
   assert.deepEqual(gA.data, gB.data);
 });
 
+test('drawRadarPulse plots all 4 cardinal ring points identically without top gap or bottom double-blend', () => {
+  const buf = new PixelBuffer(40, 40);
+  buf.clear('#102030');
+  // progress = 0.4 => easeOutCubic(0.4) = 0.784 => r = round(lerp(1, 14, 0.784)) = 11
+  drawRadarPulse(buf, 20, 20, 14, 0.4, '#ff6644');
+  const r = 11;
+  const bg = [0x10, 0x20, 0x30, 255];
+  const top = pixelAt(buf, 20, 20 - r);
+  const bottom = pixelAt(buf, 20, 20 + r);
+  const left = pixelAt(buf, 20 - r, 20);
+  const right = pixelAt(buf, 20 + r, 20);
+
+  assert.notDeepEqual(top, bg, 'top cardinal pixel (12 o\'clock) must be plotted');
+  assert.deepEqual(top, right, 'top and right cardinal pixels must have identical RGBA');
+  assert.deepEqual(bottom, right, 'bottom cardinal pixel must not be double-blended');
+  assert.deepEqual(left, right, 'left and right cardinal pixels must have identical RGBA');
+});
+
+test('applyCameraToBuffer samples pixel centers symmetrically for sub-pixel shake and ±1px pan', () => {
+  const makeMarker = () => {
+    const b = new PixelBuffer(11, 11);
+    b.clear('#111111');
+    b.setPixel(5, 5, '#ffdd33');
+    return b;
+  };
+
+  // Sub-pixel symmetric shake (+0.1 vs -0.1): both stay centered with 0px shift
+  const subPos = makeMarker();
+  applyCameraToBuffer(subPos, { scale: 1, tx: 0.1, ty: 0.1 }, '#000000');
+  const subNeg = makeMarker();
+  applyCameraToBuffer(subNeg, { scale: 1, tx: -0.1, ty: -0.1 }, '#000000');
+  assert.deepEqual(pixelAt(subPos, 5, 5), [0xff, 0xdd, 0x33, 255]);
+  assert.deepEqual(pixelAt(subNeg, 5, 5), [0xff, 0xdd, 0x33, 255]);
+  assert.deepEqual(subPos.data, subNeg.data);
+
+  // Integer symmetric pan (+1 vs -1) on both axes
+  const panRight = makeMarker();
+  applyCameraToBuffer(panRight, { scale: 1, tx: 1, ty: 0 }, '#000000');
+  assert.deepEqual(pixelAt(panRight, 6, 5), [0xff, 0xdd, 0x33, 255]);
+  assert.deepEqual(pixelAt(panRight, 5, 5), [0x11, 0x11, 0x11, 255]);
+
+  const panLeft = makeMarker();
+  applyCameraToBuffer(panLeft, { scale: 1, tx: -1, ty: 0 }, '#000000');
+  assert.deepEqual(pixelAt(panLeft, 4, 5), [0xff, 0xdd, 0x33, 255]);
+  assert.deepEqual(pixelAt(panLeft, 5, 5), [0x11, 0x11, 0x11, 255]);
+
+  const panDown = makeMarker();
+  applyCameraToBuffer(panDown, { scale: 1, tx: 0, ty: 1 }, '#000000');
+  assert.deepEqual(pixelAt(panDown, 5, 6), [0xff, 0xdd, 0x33, 255]);
+
+  const panUp = makeMarker();
+  applyCameraToBuffer(panUp, { scale: 1, tx: 0, ty: -1 }, '#000000');
+  assert.deepEqual(pixelAt(panUp, 5, 4), [0xff, 0xdd, 0x33, 255]);
+});
+
+test('rasterizePath resets scratchCtx via beginPath() and guarantees restore() even when drawPathFn throws', () => {
+  const target = new PixelBuffer(8, 8);
+  const events = [];
+  const mockCtx = {
+    canvas: { width: 8, height: 8 },
+    save() { events.push('save'); },
+    setTransform() { events.push('setTransform'); },
+    clearRect() { events.push('clearRect'); },
+    beginPath() { events.push('beginPath'); },
+    restore() { events.push('restore'); },
+    getImageData() {
+      return { width: 8, height: 8, data: new Uint8ClampedArray(8 * 8 * 4) };
+    },
+  };
+
+  rasterizePath(target, mockCtx, {
+    drawPathFn: () => { events.push('draw'); },
+    fillHex: '#ffffff',
+  });
+  assert.deepEqual(events, ['save', 'setTransform', 'clearRect', 'beginPath', 'draw', 'restore']);
+
+  events.length = 0;
+  assert.throws(
+    () =>
+      rasterizePath(target, mockCtx, {
+        drawPathFn: () => {
+          events.push('draw-throws');
+          throw new Error('boom');
+        },
+        fillHex: '#ffffff',
+      }),
+    /boom/,
+  );
+  assert.ok(events.includes('beginPath'), 'beginPath must run before drawPathFn');
+  assert.equal(events[events.length - 1], 'restore', 'restore must run in finally even on throw');
+});
+
+test('PixelBuffer.drawLine safely ignores non-finite coordinates without infinite-looping', () => {
+  const buf = new PixelBuffer(10, 10);
+  buf.clear('#112233');
+  const before = buf.snapshot();
+
+  buf.drawLine(NaN, 1, 5, 5, '#ffffff');
+  buf.drawLine(1, NaN, 5, 5, '#ffffff');
+  buf.drawLine(1, 1, Infinity, 5, '#ffffff');
+  buf.drawLine(1, 1, 5, -Infinity, '#ffffff');
+
+  assert.deepEqual(buf.data, before, 'non-finite drawLine calls must be no-ops');
+});
+
+

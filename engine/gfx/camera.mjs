@@ -70,7 +70,7 @@ export function applyCameraToBuffer(buf, transform, bgHex = null) {
   const invScale = 1 / scale;
 
   for (let y = 0; y < h; y += 1) {
-    const sy = Math.floor((y - cy - ty) * invScale + cy);
+    const sy = Math.floor((y + 0.5 - cy - ty) * invScale + cy);
     const outOfY = sy < 0 || sy >= h;
     let dIdx = y * w * 4;
     for (let x = 0; x < w; x += 1) {
@@ -80,7 +80,7 @@ export function applyCameraToBuffer(buf, transform, bgHex = null) {
         dst[dIdx + 2] = bb;
         dst[dIdx + 3] = ba;
       } else {
-        const sx = Math.floor((x - cx - tx) * invScale + cx);
+        const sx = Math.floor((x + 0.5 - cx - tx) * invScale + cx);
         if (sx >= 0 && sx < w) {
           const sIdx = (sy * w + sx) * 4;
           dst[dIdx] = src[sIdx];
