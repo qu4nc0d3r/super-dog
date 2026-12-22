@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>video16bit Player</title>
+  <link rel="stylesheet" href="./fonts/fonts.css" />
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var render = params.get('render');
+      if (render === '1' || render === 'true') {
+        document.documentElement.classList.add('render-mode');
+      }
+      window.__fx = { bridge: 1, ready: false, duration: 0, fps: 30 };
+      window.ready = new Promise(function (resolve, reject) {
+        window.__resolvePlayerReady = resolve;
+        window.__rejectPlayerReady = reject;
+      });
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #070a14;
+      --panel: #111b30;
+      --border: #7ce0ff;
+      --text: #f8fafc;
+      --muted: #9fb3cc;
+      --accent: #ffd166;
+      --danger: #ff6b6b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'VT323', monospace;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 12px;
+    }
+
+    #header {
+      width: min(92vw, 420px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 20px;
+      letter-spacing: 0.03em;
+    }
+
+    #back-link {
+      color: var(--border);
+      text-decoration: none;
+      padding: 4px 8px;
+      border: 2px solid var(--border);
+      background: var(--panel);
+      white-space: nowrap;
+    }
+
+    #episode-title {
+      font-family: 'Fusion Pixel', monospace;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #error-banner {
+      width: min(92vw, 420px);
+      padding: 10px 12px;
+      background: #2b1018;
+      border: 2px solid var(--danger);
+      color: #ffd6d6;
+      font-size: 18px;
+    }
+
+    #stage-wrap {
+      position: relative;
+      width: min(92vw, calc((100dvh - 156px) * 9 / 16), 420px);
+      aspect-ratio: 9 / 16;
+      background: #000;
+      border: 3px solid #f8fafc;
+      box-shadow: 0 0 0 2px var(--border), 0 12px 32px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+
+    #stage {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    #controls {
+      width: min(92vw, 420px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--panel);
+      border: 2px solid var(--border);
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6);
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      min-height: 44px;
+      padding: 6px 12px;
+      border: 2px solid #f8fafc;
+      background: #1a2a47;
+      color: var(--text);
+      font-family: 'VT323', monospace;
+      font-size: 20px;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    #time-readout {
+      margin-left: auto;
+      font-size: 20px;
+      color: var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #scrubber {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .font-preload {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    /* Render mode (?render=1) for seek2mp4 & Chrome CDP: exact 1080x1920 edge-to-edge */
+    html.render-mode,
+    html.render-mode body {
+      width: 1080px;
+      height: 1920px;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #000;
+      display: block;
+    }
+
+    html.render-mode #header,
+    html.render-mode #error-banner,
+    html.render-mode #controls {
+      display: none !important;
+    }
+
+    html.render-mode #stage-wrap {
+      width: 1080px;
+      height: 1920px;
+      margin: 0;
+      padding: 0;
+      border: none;
+      box-shadow: none;
+    }
+
+    html.render-mode #stage {
+      width: 1080px;
+      height: 1920px;
+    }
+  </style>
+</head>
+<body>
+  <header id="header">
+    <a id="back-link" href="../index.html">◀ GALLERY</a>
+    <div id="episode-title">LOADING...</div>
+  </header>
+
+  <div id="error-banner" role="alert" hidden></div>
+
+  <main id="stage-wrap">
+    <canvas id="stage" width="1080" height="1920"></canvas>
+  </main>
+
+  <section id="controls" aria-label="Player controls">
+    <div class="controls-row">
+      <button id="btn-play" class="btn" type="button" aria-pressed="false">PLAY</button>
+      <button id="btn-replay" class="btn" type="button">REPLAY</button>
+      <button id="btn-safezone" class="btn" type="button" aria-pressed="false">SAFE ZONE: OFF</button>
+      <span id="time-readout">0.0s / 0.0s</span>
+    </div>
+    <input id="scrubber" type="range" min="0" max="1" step="0.0333" value="0" aria-label="Seek timeline" />
+  </section>
+
+  <div class="font-preload" aria-hidden="true">
+    <span style="font-family: 'Fusion Pixel', monospace; font-size: 12px;">TẾ BÀO ĐẠI THỰC BÀO Ữ Ệ Ắ Ồ Ợ Ử ▼</span>
+    <span style="font-family: 'VT323', monospace; font-size: 16px;">GIỜ 1234567890 SƯNG BIỂU BÌ</span>
+  </div>
+
+  <script type="module" src="./player.mjs"></script>
+</body>
+</html>
