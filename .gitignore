@@ -1,0 +1,23 @@
+# Dependencies & build outputs
+node_modules/
+tmp/
+dist/
+_site/
+
+# Python virtualenvs & caches
+.venv/
+.venv-*/
+*.pyc
+__pycache__/
+.pytest_cache/
+
+# Media & model binaries
+*.mp4
+*.wav
+*.m4a
+*.onnx
+*.bin
+
+# Local worktrees & workflow metadata
+.worktrees/
+.superpowers/

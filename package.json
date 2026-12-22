@@ -1,0 +1,17 @@
+{
+  "name": "video16bit-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {},
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "validate": "node renderer/validate-episode.mjs",
+    "preview": "node renderer/preview-keyframes.mjs",
+    "render": "node renderer/render-episode.mjs",
+    "build:site": "node site/build-site.mjs"
+  }
+}

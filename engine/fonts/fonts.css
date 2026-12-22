@@ -1,0 +1,15 @@
+@font-face {
+  font-family: 'Fusion Pixel';
+  src: url('./fusion-pixel-12px-proportional-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'VT323';
+  src: url('./VT323-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}

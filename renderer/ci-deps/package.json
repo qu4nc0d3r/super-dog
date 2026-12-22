@@ -1,0 +1,7 @@
+{
+  "name": "video16bit-ci-deps",
+  "private": true,
+  "dependencies": {
+    "seek2mp4": "0.2.9"
+  }
+}
