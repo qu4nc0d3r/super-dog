@@ -857,3 +857,67 @@ test('renderEpisode closes ephemeral HTTP server and cleans tmpDir even when see
   }
 });
 
+test('verifyMp4File returns ok: false when ffmpeg exits non-zero even if stderr contains parseable mean_volume', async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'video16bit-verify-fferr-'));
+  try {
+    const mp4Path = path.join(tmpDir, 'corrupt.mp4');
+    const timingPath = path.join(tmpDir, 'timing.json');
+    await fs.writeFile(mp4Path, Buffer.alloc(150 * 1024, 1));
+    await fs.writeFile(
+      timingPath,
+      JSON.stringify({ episodeSlug: 'sample', fps: 30, totalDuration: 36.4, scenes: [] }),
+      'utf8',
+    );
+
+    const fakeFfprobe = path.join(tmpDir, 'fake-ffprobe.mjs');
+    await fs.writeFile(
+      fakeFfprobe,
+      `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(JSON.stringify(makeValidProbe()))});\n`,
+      { mode: 0o755 },
+    );
+
+    const corruptFfmpeg = path.join(tmpDir, 'corrupt-ffmpeg.mjs');
+    await fs.writeFile(
+      corruptFfmpeg,
+      `#!/usr/bin/env node\nprocess.stderr.write('[Parsed_volumedetect_0 @ 0x1] mean_volume: -14.5 dB\\ncorrupt frame detected\\n');\nprocess.exit(1);\n`,
+      { mode: 0o755 },
+    );
+
+    const res = await verifyMp4File({
+      mp4Path,
+      timingPath,
+      ffprobeBin: fakeFfprobe,
+      ffmpegBin: corruptFfmpeg,
+    });
+    assert.equal(res.ok, false);
+    assert.ok(
+      res.errors.some((e) => /ffmpeg volumedetect failed/i.test(e)),
+      `Expected ffmpeg error in itemized errors, got: ${JSON.stringify(res.errors)}`,
+    );
+
+    // Also verify silent mean_volume AND non-zero exit are itemized together
+    const silentCorruptFfmpeg = path.join(tmpDir, 'silent-corrupt-ffmpeg.mjs');
+    await fs.writeFile(
+      silentCorruptFfmpeg,
+      `#!/usr/bin/env node\nprocess.stderr.write('[Parsed_volumedetect_0 @ 0x1] mean_volume: -75.0 dB\\ntruncated stream\\n');\nprocess.exit(1);\n`,
+      { mode: 0o755 },
+    );
+    const resBoth = await verifyMp4File({
+      mp4Path,
+      timingPath,
+      ffprobeBin: fakeFfprobe,
+      ffmpegBin: silentCorruptFfmpeg,
+    });
+    assert.equal(resBoth.ok, false);
+    assert.ok(
+      resBoth.errors.some((e) => /silent audio/i.test(e)),
+      `Expected silent audio error, got: ${JSON.stringify(resBoth.errors)}`,
+    );
+    assert.ok(
+      resBoth.errors.some((e) => /ffmpeg volumedetect failed/i.test(e)),
+      `Expected ffmpeg error alongside silent error, got: ${JSON.stringify(resBoth.errors)}`,
+    );
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});

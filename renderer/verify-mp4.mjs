@@ -353,10 +353,13 @@ export async function verifyMp4File({
       }
       const stderrText = err?.stderr ? String(err.stderr) : '';
       meanVolumeDb = parseVolumeDetect(stderrText).meanVolumeDb;
-      if (meanVolumeDb === null) {
-        const detail = stderrText.trim() || (err instanceof Error ? err.message : String(err));
-        volumeDetailError = `ffmpeg volumedetect failed: ${detail}`;
-      }
+      const status = err?.signal
+        ? `signal=${err.signal}`
+        : err?.code !== undefined
+          ? `exitCode=${err.code}`
+          : 'non-zero exit';
+      const detail = stderrText.trim() || (err instanceof Error ? err.message : String(err));
+      volumeDetailError = `ffmpeg volumedetect failed (${status}): ${detail}`;
     }
   }
 
