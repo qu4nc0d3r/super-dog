@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070a14" />
+  <title>SUPER-DOG // 16-Bit RPG Short Studio</title>
+  <link rel="stylesheet" href="./engine/fonts/fonts.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="rpg-panel site-header">
+      <div class="header-top">
+        <div class="brand-badge" aria-hidden="true">16-BIT</div>
+        <div class="brand-copy">
+          <h1 class="site-title">SUPER-DOG STUDIO</h1>
+          <p class="site-subtitle">Thư viện video Short 16-bit RPG • Tải MP4 1 chạm &amp; Xem tương tác trực tiếp</p>
+        </div>
+      </div>
+
+      <div class="hud-bar" aria-label="Thống kê thư viện">
+        <span id="hud-count" class="hud-chip">TẬP: --</span>
+        <span id="hud-released" class="hud-chip hud-chip-gold">MP4: --</span>
+        <span class="hud-chip hud-chip-cyan">1080×1920 • 30FPS</span>
+      </div>
+
+      <nav id="filter-bar" class="filter-bar" aria-label="Lọc tập phim">
+        <button type="button" class="filter-btn is-active" data-filter="all" aria-pressed="true">TẤT CẢ</button>
+        <button type="button" class="filter-btn" data-filter="vi" aria-pressed="false">VI</button>
+        <button type="button" class="filter-btn" data-filter="en" aria-pressed="false">EN</button>
+        <button type="button" class="filter-btn" data-filter="released" aria-pressed="false">CÓ MP4</button>
+      </nav>
+    </header>
+
+    <div id="gallery-status" class="rpg-panel status-banner" role="status" aria-live="polite" hidden></div>
+
+    <main id="gallery-main" class="gallery-main">
+      <div id="episode-list" class="episode-grid" aria-live="polite"></div>
+
+      <section id="empty-state" class="rpg-panel empty-state" hidden>
+        <h2 class="empty-title">CHƯA CÓ TẬP PHIM PHÙ HỢP</h2>
+        <p class="empty-desc">
+          Thư viện chưa có tập nào trong bộ lọc này. Hãy tạo tập mới trong thư mục <code>episodes/&lt;slug&gt;/</code> và đẩy lên GitHub.
+        </p>
+      </section>
+
+      <noscript>
+        <div class="rpg-panel status-banner is-error">
+          Cần bật JavaScript để tải danh sách tập phim và mở trình phát tương tác 16-bit.
+        </div>
+      </noscript>
+    </main>
+
+    <footer class="site-footer">
+      <p class="footer-note">
+        Pixel 180×320 (6×) • UI 360×640 (3×) • Same-Origin Player
+      </p>
+      <a id="repo-link" class="footer-link" href="https://github.com/qu4nc0d3r/super-dog" target="_blank" rel="noopener noreferrer">
+        GITHUB REPO ↗
+      </a>
+    </footer>
+  </div>
+
+  <div id="copy-toast" class="copy-toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
