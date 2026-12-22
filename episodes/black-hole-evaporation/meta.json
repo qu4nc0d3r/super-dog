@@ -1,0 +1,20 @@
+{
+  "slug": "black-hole-evaporation",
+  "title": "How Black Holes Evaporate",
+  "topic": "how black holes evaporate via Hawking radiation",
+  "lang": "en",
+  "fps": 30,
+  "palette": "cosmic_space",
+  "musicMood": "cosmic_wonder",
+  "tts": {
+    "enabled": true,
+    "voice": "af_heart",
+    "speed": 1.0,
+    "refAudio": null
+  },
+  "shortCopy": {
+    "caption": "Not even a black hole lasts forever—quantum pairs steal its mass over 60 billion years.",
+    "hashtags": ["#16bit", "#pixelart", "#space", "#physics", "#blackhole"]
+  },
+  "createdAt": "2026-12-22"
+}

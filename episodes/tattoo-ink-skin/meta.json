@@ -1,0 +1,20 @@
+{
+  "slug": "tattoo-ink-skin",
+  "title": "Mực xăm tồn tại trong da thế nào?",
+  "topic": "how tattoo ink stays in your skin",
+  "lang": "vi",
+  "fps": 30,
+  "palette": "medical_anatomy",
+  "musicMood": "curious_science",
+  "tts": {
+    "enabled": false,
+    "voice": "Hải Đăng",
+    "speed": 1.0,
+    "refAudio": null
+  },
+  "shortCopy": {
+    "caption": "Vì sao hình xăm tồn tại cả đời dù da bạn thay mới liên tục?",
+    "hashtags": ["#16bit", "#pixelart", "#khoahoc", "#giaithich"]
+  },
+  "createdAt": "2026-12-22"
+}
