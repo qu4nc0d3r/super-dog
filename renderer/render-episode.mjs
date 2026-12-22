@@ -142,7 +142,7 @@ export function applyMetaOverrides(
       enabled: effectiveTtsEnabled,
       voice: effectiveVoice,
       speed: effectiveSpeed,
-      refAudio: langChanged ? null : (baseTts.refAudio ?? null),
+      refAudio: (langChanged || nextVoice !== null) ? null : (baseTts.refAudio ?? null),
     },
   };
 }

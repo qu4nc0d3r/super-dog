@@ -33,12 +33,14 @@ function makeValidProbe({
   aCodec = 'aac',
   sampleRate = '48000',
   duration = '36.400000',
+  videoDuration = duration,
+  audioDuration = duration,
   includeAudio = true,
   includeVideo = true,
 } = {}) {
   const streams = [];
   if (includeVideo) {
-    streams.push({
+    const vStream = {
       index: 0,
       codec_type: 'video',
       codec_name: vCodec,
@@ -46,18 +48,24 @@ function makeValidProbe({
       height,
       avg_frame_rate: avgFrameRate,
       r_frame_rate: rFrameRate,
-      duration,
-    });
+    };
+    if (videoDuration !== undefined && videoDuration !== null) {
+      vStream.duration = videoDuration;
+    }
+    streams.push(vStream);
   }
   if (includeAudio) {
-    streams.push({
+    const aStream = {
       index: streams.length,
       codec_type: 'audio',
       codec_name: aCodec,
       sample_rate: sampleRate,
       channels: 1,
-      duration,
-    });
+    };
+    if (audioDuration !== undefined && audioDuration !== null) {
+      aStream.duration = audioDuration;
+    }
+    streams.push(aStream);
   }
   return {
     streams,
@@ -284,6 +292,66 @@ test('[Review Focus #4] evaluateMp4Probe rejects duration drift > 0.25s', () => 
       `Expected duration drift error, got: ${JSON.stringify(res.errors)}`,
     );
   }
+});
+
+test('evaluateMp4Probe rejects truncated video stream even when container and audio durations match expectedDuration', () => {
+  const res = evaluateMp4Probe({
+    probeJson: makeValidProbe({
+      duration: '36.400000',
+      videoDuration: '20.000000',
+      audioDuration: '36.400000',
+    }),
+    fileSizeBytes: 2_500_000,
+    meanVolumeDb: -15.0,
+    expectedDuration: 36.4,
+  });
+  assert.equal(res.ok, false);
+  assert.ok(
+    res.errors.some((e) => /video stream duration/i.test(e) && /drifts/i.test(e)),
+    `Expected video stream duration drift error, got: ${JSON.stringify(res.errors)}`,
+  );
+  assert.equal(
+    res.errors.some((e) => /audio stream duration/i.test(e)),
+    false,
+    `Did not expect audio stream duration error, got: ${JSON.stringify(res.errors)}`,
+  );
+});
+
+test('evaluateMp4Probe rejects truncated audio stream even when container and video durations match expectedDuration', () => {
+  const res = evaluateMp4Probe({
+    probeJson: makeValidProbe({
+      duration: '36.400000',
+      videoDuration: '36.400000',
+      audioDuration: '12.500000',
+    }),
+    fileSizeBytes: 2_500_000,
+    meanVolumeDb: -15.0,
+    expectedDuration: 36.4,
+  });
+  assert.equal(res.ok, false);
+  assert.ok(
+    res.errors.some((e) => /audio stream duration/i.test(e) && /drifts/i.test(e)),
+    `Expected audio stream duration drift error, got: ${JSON.stringify(res.errors)}`,
+  );
+  assert.equal(
+    res.errors.some((e) => /video stream duration/i.test(e)),
+    false,
+    `Did not expect video stream duration error, got: ${JSON.stringify(res.errors)}`,
+  );
+});
+
+test('evaluateMp4Probe passes when per-stream durations are omitted in ffprobe JSON and format.duration is valid', () => {
+  const res = evaluateMp4Probe({
+    probeJson: makeValidProbe({
+      duration: '36.400000',
+      videoDuration: null,
+      audioDuration: null,
+    }),
+    fileSizeBytes: 2_500_000,
+    meanVolumeDb: -15.0,
+    expectedDuration: 36.4,
+  });
+  assert.equal(res.ok, true, `Unexpected errors: ${res.errors.join('; ')}`);
 });
 
 test('[Review Focus #4] evaluateMp4Probe rejects file size <= 100 KB', () => {
@@ -552,6 +620,25 @@ test('applyMetaOverrides switches default voice when lang changes without explic
 
   assert.throws(() => applyMetaOverrides(viMeta, { langOverride: 'fr' }), /lang/i);
   assert.throws(() => applyMetaOverrides(viMeta, { ttsOverride: 'maybe' }), /tts/i);
+});
+
+test('applyMetaOverrides clears refAudio when same-language --voice override is provided', () => {
+  const viMeta = makeFixtureMeta({
+    lang: 'vi',
+    tts: { enabled: true, voice: 'Hải Đăng', speed: 1.0, refAudio: 'audio/voices/sample.wav' },
+  });
+
+  const overridden = applyMetaOverrides(viMeta, { voiceOverride: 'Mai Anh' });
+  assert.equal(overridden.lang, 'vi');
+  assert.equal(overridden.tts.voice, 'Mai Anh');
+  assert.equal(overridden.tts.refAudio, null);
+  // Original meta must remain unmutated
+  assert.equal(viMeta.tts.refAudio, 'audio/voices/sample.wav');
+
+  // Without lang or voice override, refAudio is preserved
+  const preserved = applyMetaOverrides(viMeta, { ttsOverride: 'on' });
+  assert.equal(preserved.tts.voice, 'Hải Đăng');
+  assert.equal(preserved.tts.refAudio, 'audio/voices/sample.wav');
 });
 
 test('parseRenderCliArgs parses all supported flags including --python-bin and --kokoro-cache', () => {

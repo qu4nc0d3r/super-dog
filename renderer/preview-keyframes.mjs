@@ -231,7 +231,9 @@ async function discoverPageWsUrl(debugPort, timeoutMs = 10000) {
 
   while (Date.now() < deadline) {
     try {
-      const res = await fetch(`http://127.0.0.1:${debugPort}/json/list`);
+      const res = await fetch(`http://127.0.0.1:${debugPort}/json/list`, {
+        signal: AbortSignal.timeout(2000),
+      });
       if (res.ok) {
         const targets = await res.json();
         if (Array.isArray(targets)) {
@@ -375,16 +377,16 @@ async function connectCdp(wsUrl, connectTimeoutMs = 10000) {
     return () => set.delete(handler);
   }
 
-  function waitForEvent(method, timeoutMs = 30000) {
+  function waitForCondition(subscribe, label, timeoutMs = 30000) {
     let settled = false;
     let timer = null;
-    let off = null;
+    let unsubscribe = null;
     let cancelFn = null;
 
     const promise = new Promise((resolve, reject) => {
       const cleanup = () => {
         if (timer) clearTimeout(timer);
-        if (off) off();
+        if (unsubscribe) unsubscribe();
         if (cancelFn) eventWaiters.delete(cancelFn);
       };
 
@@ -395,18 +397,20 @@ async function connectCdp(wsUrl, connectTimeoutMs = 10000) {
         reject(reason);
       };
 
-      off = on(method, (params) => {
+      const done = (value) => {
         if (settled) return;
         settled = true;
         cleanup();
-        resolve(params);
-      });
+        resolve(value);
+      };
+
+      unsubscribe = subscribe(done);
 
       timer = setTimeout(() => {
         if (settled) return;
         settled = true;
         cleanup();
-        reject(new Error(`Timed out waiting for CDP event ${method} after ${timeoutMs}ms`));
+        reject(new Error(`Timed out waiting for ${label} after ${timeoutMs}ms`));
       }, timeoutMs);
 
       eventWaiters.add(cancelFn);
@@ -414,10 +418,14 @@ async function connectCdp(wsUrl, connectTimeoutMs = 10000) {
 
     return {
       promise,
-      cancel(reason = new Error(`Cancelled wait for ${method}`)) {
+      cancel(reason = new Error(`Cancelled wait for ${label}`)) {
         if (cancelFn) cancelFn(reason);
       },
     };
+  }
+
+  function waitForEvent(method, timeoutMs = 30000) {
+    return waitForCondition((done) => on(method, done), `CDP event ${method}`, timeoutMs);
   }
 
   function close() {
@@ -434,7 +442,16 @@ async function connectCdp(wsUrl, connectTimeoutMs = 10000) {
     }
   }
 
-  return { send, on, waitForEvent, close };
+  return { send, on, waitForEvent, waitForCondition, close };
+}
+
+function isPlayerPageUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl) return false;
+  try {
+    return new URL(rawUrl).pathname.endsWith('/engine/player.html');
+  } catch {
+    return false;
+  }
 }
 
 function formatCdpException(exceptionDetails) {
@@ -443,40 +460,67 @@ function formatCdpException(exceptionDetails) {
   return desc;
 }
 
+function signalProcessGroup(proc, signal) {
+  if (process.platform !== 'win32' && Number.isInteger(proc.pid) && proc.pid > 0) {
+    try {
+      process.kill(-proc.pid, signal);
+      return true;
+    } catch {
+      // Fall back to signaling the direct child process (e.g. ESRCH / unsupported).
+    }
+  }
+  try {
+    proc.kill(signal);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function terminateProcess(proc, graceMs = 2000) {
-  if (!proc || proc.exitCode !== null || proc.signalCode !== null) {
+  if (!proc) {
+    return;
+  }
+
+  if (proc.exitCode !== null || proc.signalCode !== null) {
+    if (process.platform !== 'win32' && Number.isInteger(proc.pid) && proc.pid > 0) {
+      try {
+        process.kill(-proc.pid, 'SIGTERM');
+      } catch {
+        // No remaining children in the detached process group.
+      }
+    }
     return;
   }
 
   await new Promise((resolve) => {
     let settled = false;
+    let killTimer = null;
+    let finalTimer = null;
+
     const finish = () => {
       if (settled) return;
       settled = true;
-      clearTimeout(killTimer);
-      clearTimeout(finalTimer);
+      if (killTimer) clearTimeout(killTimer);
+      if (finalTimer) clearTimeout(finalTimer);
       proc.off('exit', finish);
       resolve();
     };
 
     proc.once('exit', finish);
 
-    try {
-      proc.kill('SIGTERM');
-    } catch {
+    if (!signalProcessGroup(proc, 'SIGTERM')) {
       finish();
       return;
     }
 
-    const killTimer = setTimeout(() => {
-      try {
-        proc.kill('SIGKILL');
-      } catch {
+    killTimer = setTimeout(() => {
+      if (!signalProcessGroup(proc, 'SIGKILL')) {
         finish();
       }
     }, graceMs);
 
-    const finalTimer = setTimeout(finish, graceMs + 2000);
+    finalTimer = setTimeout(finish, graceMs + 2000);
   });
 }
 
@@ -518,17 +562,25 @@ export async function captureKeyframes({
   }
 
   const server = await startStaticServer({ rootDir: REPO_ROOT, extraFiles });
-  const tmpProfile = await fs.mkdtemp(path.join(os.tmpdir(), 'video16bit-chrome-'));
 
+  let tmpProfile = null;
   let chromeProc = null;
   let cdp = null;
 
   try {
+    tmpProfile = await fs.mkdtemp(path.join(os.tmpdir(), 'video16bit-chrome-'));
+
     const chromeArgs = [
       '--headless=new',
       '--disable-gpu',
       '--no-sandbox',
       '--disable-dev-shm-usage',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-extensions',
+      '--disable-background-timer-throttling',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-renderer-backgrounding',
       '--hide-scrollbars',
       '--mute-audio',
       '--remote-debugging-port=0',
@@ -538,6 +590,7 @@ export async function captureKeyframes({
 
     chromeProc = spawn(chromeBin, chromeArgs, {
       stdio: ['ignore', 'ignore', 'pipe'],
+      detached: process.platform !== 'win32',
     });
 
     const debugPort = await waitForDevToolsPort(chromeProc);
@@ -568,7 +621,35 @@ export async function captureKeyframes({
       playerUrl.searchParams.set('timing', '/__timing.json');
     }
 
-    const loadWaiter = cdp.waitForEvent('Page.loadEventFired', 25000);
+    let navFrameId = null;
+    let navigatedToPlayer = false;
+    const loadWaiter = cdp.waitForCondition((done) => {
+      const offNavigated = cdp.on('Page.frameNavigated', (params) => {
+        const frame = params?.frame;
+        if (!frame || frame.parentId) return;
+        if (isPlayerPageUrl(frame.url)) {
+          navigatedToPlayer = true;
+          if (!navFrameId && frame.id) {
+            navFrameId = frame.id;
+          }
+        }
+      });
+      const offLoad = cdp.on('Page.loadEventFired', (params) => {
+        if (navigatedToPlayer) {
+          done(params);
+        }
+      });
+      const offStopped = cdp.on('Page.frameStoppedLoading', (params) => {
+        if (navigatedToPlayer && (!navFrameId || params?.frameId === navFrameId)) {
+          done(params);
+        }
+      });
+      return () => {
+        offNavigated();
+        offLoad();
+        offStopped();
+      };
+    }, 'player page load', 25000);
     // Attach rejection handler early in case Page.navigate fails before we await loadWaiter.promise.
     loadWaiter.promise.catch(() => {});
     try {
@@ -576,6 +657,9 @@ export async function captureKeyframes({
       if (navResult.errorText) {
         loadWaiter.cancel();
         throw new Error(`Page.navigate failed: ${navResult.errorText}`);
+      }
+      if (navResult.frameId) {
+        navFrameId = navResult.frameId;
       }
       await loadWaiter.promise;
     } catch (err) {
@@ -585,6 +669,9 @@ export async function captureKeyframes({
 
     const readyEval = await cdp.send('Runtime.evaluate', {
       expression: `(async () => {
+        if (!window.location.pathname.endsWith('/engine/player.html')) {
+          throw new Error('Unexpected page location before player bootstrap: ' + window.location.href);
+        }
         if (!window.ready) throw new Error('window.ready is not defined on player page');
         await window.ready;
         return {
@@ -636,7 +723,17 @@ export async function captureKeyframes({
         expression: `(async () => {
           if (typeof window.seek !== 'function') throw new Error('window.seek is not a function');
           await Promise.resolve(window.seek(${JSON.stringify(t)}));
-          await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+          await new Promise((resolve) => {
+            let done = false;
+            const finish = () => {
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              resolve();
+            };
+            const timer = setTimeout(finish, 100);
+            requestAnimationFrame(finish);
+          });
           return true;
         })()`,
         awaitPromise: true,
@@ -660,14 +757,41 @@ export async function captureKeyframes({
     return { files, fontsLoaded };
   } finally {
     if (cdp) {
-      await cdp.send('Browser.close', {}, 1500).catch(() => {});
-      cdp.close();
+      try {
+        await cdp.send('Browser.close', {}, 1500);
+      } catch {
+        // ignore Browser.close errors during teardown
+      }
+      try {
+        cdp.close();
+      } catch {
+        // ignore WebSocket close errors during teardown
+      }
     }
     if (chromeProc) {
-      await terminateProcess(chromeProc);
+      try {
+        await terminateProcess(chromeProc);
+      } catch {
+        // ignore process teardown errors
+      }
     }
-    await fs.rm(tmpProfile, { recursive: true, force: true });
-    await server.close();
+    try {
+      await server.close();
+    } catch {
+      // ignore HTTP server close errors during teardown
+    }
+    if (tmpProfile) {
+      try {
+        await fs.rm(tmpProfile, {
+          recursive: true,
+          force: true,
+          maxRetries: 6,
+          retryDelay: 100,
+        });
+      } catch {
+        // ignore profile cleanup errors so teardown never masks capture results
+      }
+    }
   }
 }
 

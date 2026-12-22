@@ -162,10 +162,18 @@ export function drawHud(
       curY += boxH + 6;
     }
 
-    // Status meters (segmented SNES RPG bars)
+    // Status meters (segmented SNES RPG bars with translucent dark backing plates)
+    const padX = 4;
+    const padTop = 3;
+    const padBottom = 5;
+    const labelRowH = 16;
+    const barH = 10;
+    const plateH = padTop + labelRowH + barH + padBottom;
+    const meterGap = 4;
+    const maxBarW = Math.max(16, maxWidth - padX * 2);
+
     for (let i = 0; i < meterList.length; i += 1) {
-      const meterHeight = 28;
-      if (curY + meterHeight + 2 > maxBottom) {
+      if (curY + plateH > maxBottom) {
         break;
       }
 
@@ -178,61 +186,76 @@ export function drawHud(
 
       const labelW = Math.ceil(measureTextWidth(textCtx, label));
       const pctW = Math.ceil(measureTextWidth(textCtx, pctText));
-      const barW = Math.min(maxWidth, Math.max(118, labelW + pctW + 18));
+      const barW = Math.min(maxBarW, Math.max(118, labelW + pctW + 18));
+      const plateW = Math.min(maxWidth, barW + padX * 2);
+      const plateX = startX;
+      const plateY = curY;
+
+      // Translucent dark RPG backing plate + crisp 1px outline border
+      textCtx.fillStyle = 'rgba(8, 14, 28, 0.80)';
+      textCtx.fillRect(plateX + 1, plateY + 1, plateW - 2, plateH - 2);
+
+      textCtx.fillStyle = pal.outline || '#0b1020';
+      textCtx.fillRect(plateX, plateY, plateW, 1);
+      textCtx.fillRect(plateX, plateY + plateH - 1, plateW, 1);
+      textCtx.fillRect(plateX, plateY + 1, 1, plateH - 2);
+      textCtx.fillRect(plateX + plateW - 1, plateY + 1, 1, plateH - 2);
+
+      const innerX = plateX + padX;
+      const labelY = plateY + padTop;
 
       // Label + percentage readout row (16px VT323)
       if (label.length > 0) {
         textCtx.fillStyle = '#070b14';
-        textCtx.fillText(label, startX + 1, curY + 1);
+        textCtx.fillText(label, innerX + 1, labelY + 1);
         textCtx.fillStyle = '#f8fafc';
-        textCtx.fillText(label, startX, curY);
+        textCtx.fillText(label, innerX, labelY);
       }
 
-      const pctX = startX + barW - pctW;
+      const pctX = Math.max(innerX, innerX + barW - pctW);
       textCtx.fillStyle = '#070b14';
-      textCtx.fillText(pctText, pctX + 1, curY + 1);
+      textCtx.fillText(pctText, pctX + 1, labelY + 1);
       textCtx.fillStyle = pal.hudBorder || '#8be9fd';
-      textCtx.fillText(pctText, pctX, curY);
+      textCtx.fillText(pctText, pctX, labelY);
 
       // Segmented meter track
-      const barY = curY + 16;
-      const barH = 10;
+      const barY = labelY + labelRowH;
 
       // Pixel drop shadow
       textCtx.fillStyle = 'rgba(5, 8, 18, 0.74)';
-      textCtx.fillRect(startX + 1, barY + 1, barW, barH);
+      textCtx.fillRect(innerX + 1, barY + 1, barW, barH);
 
       // Outer border + dark trough
       textCtx.fillStyle = '#f8fafc';
-      textCtx.fillRect(startX, barY, barW, barH);
+      textCtx.fillRect(innerX, barY, barW, barH);
       textCtx.fillStyle = pal.outline || '#0b1020';
-      textCtx.fillRect(startX + 1, barY + 1, barW - 2, barH - 2);
+      textCtx.fillRect(innerX + 1, barY + 1, barW - 2, barH - 2);
       textCtx.fillStyle = '#0a1120';
-      textCtx.fillRect(startX + 2, barY + 2, barW - 4, barH - 4);
+      textCtx.fillRect(innerX + 2, barY + 2, barW - 4, barH - 4);
 
       // Filled bar + 1px highlight + vertical RPG segment ticks
       const innerW = barW - 4;
       const fillW = Math.round(innerW * value);
       if (fillW > 0) {
         textCtx.fillStyle = barColor;
-        textCtx.fillRect(startX + 2, barY + 2, fillW, barH - 4);
+        textCtx.fillRect(innerX + 2, barY + 2, fillW, barH - 4);
 
         // Top 1px specular sheen
         textCtx.fillStyle = 'rgba(255, 255, 255, 0.36)';
-        textCtx.fillRect(startX + 2, barY + 2, fillW, 1);
+        textCtx.fillRect(innerX + 2, barY + 2, fillW, 1);
 
         // Bottom 1px subtle shade
         textCtx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-        textCtx.fillRect(startX + 2, barY + barH - 3, fillW, 1);
+        textCtx.fillRect(innerX + 2, barY + barH - 3, fillW, 1);
       }
 
       // Segment tick dividers every 10px
       textCtx.fillStyle = 'rgba(7, 11, 20, 0.55)';
       for (let sx = 10; sx < innerW; sx += 10) {
-        textCtx.fillRect(startX + 2 + sx, barY + 2, 1, barH - 4);
+        textCtx.fillRect(innerX + 2 + sx, barY + 2, 1, barH - 4);
       }
 
-      curY += meterHeight + 4;
+      curY += plateH + meterGap;
     }
   } finally {
     if (typeof textCtx.restore === 'function') textCtx.restore();

@@ -217,22 +217,45 @@ export function evaluateMp4Probe({
     );
   }
 
-  const actualDuration =
-    parsePositiveNumber(format?.duration) ?? parsePositiveNumber(videoStream?.duration);
+  const formatDuration = parsePositiveNumber(format?.duration);
+  const videoDuration = parsePositiveNumber(videoStream?.duration);
+  const audioDuration = parsePositiveNumber(audioStream?.duration);
+  const actualDuration = formatDuration ?? videoDuration;
+
   if (
     typeof expectedDuration !== 'number' ||
     !Number.isFinite(expectedDuration) ||
     expectedDuration <= 0
   ) {
     errors.push(`Invalid expectedDuration: ${JSON.stringify(expectedDuration)}`);
-  } else if (actualDuration === null) {
-    errors.push('Missing or invalid MP4 duration in ffprobe output');
   } else {
-    const drift = Math.abs(actualDuration - expectedDuration);
-    if (drift > MAX_DURATION_DRIFT_SEC + DURATION_EPSILON) {
-      errors.push(
-        `Duration drift ${drift.toFixed(3)}s exceeds ±${MAX_DURATION_DRIFT_SEC}s tolerance (actual=${actualDuration.toFixed(3)}s, expected=${expectedDuration.toFixed(3)}s)`,
-      );
+    if (actualDuration === null) {
+      errors.push('Missing or invalid MP4 duration in ffprobe output');
+    } else {
+      const drift = Math.abs(actualDuration - expectedDuration);
+      if (drift > MAX_DURATION_DRIFT_SEC + DURATION_EPSILON) {
+        errors.push(
+          `Duration drift ${drift.toFixed(3)}s exceeds ±${MAX_DURATION_DRIFT_SEC}s tolerance (actual=${actualDuration.toFixed(3)}s, expected=${expectedDuration.toFixed(3)}s)`,
+        );
+      }
+    }
+
+    if (videoDuration !== null) {
+      const videoDrift = Math.abs(videoDuration - expectedDuration);
+      if (videoDrift > MAX_DURATION_DRIFT_SEC + DURATION_EPSILON) {
+        errors.push(
+          `Video stream duration ${videoDuration.toFixed(3)}s drifts ${videoDrift.toFixed(3)}s from expected ${expectedDuration.toFixed(3)}s (±${MAX_DURATION_DRIFT_SEC}s tolerance)`,
+        );
+      }
+    }
+
+    if (audioDuration !== null) {
+      const audioDrift = Math.abs(audioDuration - expectedDuration);
+      if (audioDrift > MAX_DURATION_DRIFT_SEC + DURATION_EPSILON) {
+        errors.push(
+          `Audio stream duration ${audioDuration.toFixed(3)}s drifts ${audioDrift.toFixed(3)}s from expected ${expectedDuration.toFixed(3)}s (±${MAX_DURATION_DRIFT_SEC}s tolerance)`,
+        );
+      }
     }
   }
 

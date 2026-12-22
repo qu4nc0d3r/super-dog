@@ -351,6 +351,47 @@ test('drawHud anchors strictly inside SAFE_ZONE_TEXT top-left (18, 64) using 16p
       `HUD rect ${JSON.stringify(r)} leaked outside SAFE_ZONE_TEXT`,
     );
   }
+
+  // Verify meter translucent dark RPG backing plate + 1px outline are drawn behind meter text
+  const backingIdx = canvas.ctx.ops.findIndex(
+    (o) => o.op === 'fillRect' && o.fillStyle === 'rgba(8, 14, 28, 0.80)',
+  );
+  const meterTextIdx = canvas.ctx.ops.findIndex(
+    (o) => o.op === 'fillText' && o.text === 'SƯNG',
+  );
+  assert.ok(backingIdx !== -1, 'Meter must render translucent dark RPG backing plate');
+  assert.ok(
+    backingIdx < meterTextIdx,
+    'Meter backing plate must be drawn before meter label text',
+  );
+
+  // Stress-test long meter label + many stacked meters: every backing plate & bar must stay inside SAFE_ZONE_TEXT and above dialogue box
+  const stressCanvas = createMockCanvas(TEXT_WIDTH, TEXT_HEIGHT);
+  drawHud(stressCanvas.ctx, {
+    hudTime: { icon: 'play', label: 'NGÀY 100' },
+    meters: Array.from({ length: 20 }, (_, idx) => ({
+      label: idx === 0 ? 'CHỈ SỐ PHẢN ỨNG VIÊM CỰC KỲ DÀI VƯỢT QUÁ CHIỀU RỘNG BÌNH THƯỜNG' : `M${idx}`,
+      value: 0.48,
+      color: '#e63946',
+    })),
+    palette: PALETTES.medical_anatomy,
+  });
+
+  const stressPlates = stressCanvas.ctx.ops.filter(
+    (o) => o.op === 'fillRect' && o.fillStyle === 'rgba(8, 14, 28, 0.80)',
+  );
+  assert.ok(stressPlates.length >= 1 && stressPlates.length < 20, 'Height clamping should stop stacking meters before dialogue box');
+  for (const r of stressCanvas.ctx.ops.filter((o) => o.op === 'fillRect')) {
+    assert.equal(
+      isRectInsideSafeZone({ x: r.x, y: r.y, w: r.w, h: r.h }, 'text'),
+      true,
+      `Stress HUD rect ${JSON.stringify(r)} leaked outside SAFE_ZONE_TEXT`,
+    );
+    assert.ok(
+      r.y + r.h <= DIALOGUE_BOX_TEXT_RECT.y - 8,
+      `Stress HUD rect bottom (${r.y + r.h}) encroached on dialogue box (${DIALOGUE_BOX_TEXT_RECT.y})`,
+    );
+  }
 });
 
 test('drawCallouts scales 180x320 targets x2 to 360x640, clamps label boxes inside SAFE_ZONE_TEXT, and uses 12px VT323', () => {

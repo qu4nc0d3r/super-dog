@@ -485,7 +485,12 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.deepEqual(deployPages.needs, ['plan', 'render']);
   assert.equal(
     deployPages.if,
-    "always() && needs.plan.outputs.deploy_pages == 'true' && needs.plan.result == 'success'",
+    "always() && !cancelled() && needs.plan.outputs.deploy_pages == 'true' && needs.plan.result == 'success'",
+  );
+  assert.match(
+    String(deployPages.if),
+    /!cancelled\(\)/,
+    'deploy-pages must guard with !cancelled() so cancelled workflows do not deploy Pages',
   );
   assert.doesNotMatch(
     String(deployPages.if),

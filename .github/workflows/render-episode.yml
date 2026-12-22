@@ -341,7 +341,7 @@ jobs:
     needs:
       - plan
       - render
-    if: always() && needs.plan.outputs.deploy_pages == 'true' && needs.plan.result == 'success'
+    if: always() && !cancelled() && needs.plan.outputs.deploy_pages == 'true' && needs.plan.result == 'success'
     runs-on: ubuntu-24.04
     concurrency:
       group: pages-deploy
