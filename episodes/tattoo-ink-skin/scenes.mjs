@@ -839,9 +839,12 @@ export const episode = {
         drawTattooMachineAndGlovedHand(buf, gfx, p, tip.x, tip.y, t);
 
         // Repeating crisp sparks & ink spray from vibrating needle tip
-        const sparkCycle = (t * 2.4) % 0.6;
+        const sparkPhase = t * 2.4;
+        const sparkPeriod = 0.6;
+        const sparkCycleIdx = Math.floor(sparkPhase / sparkPeriod);
+        const sparkCycle = sparkPhase - sparkCycleIdx * sparkPeriod;
         const sparks = gfx.particleBurst({
-          seed: `${seed}:sparks:${Math.floor(t * 2.4)}`,
+          seed: `${seed}:sparks:${sparkCycleIdx}`,
           t: sparkCycle,
           originX: tip.x,
           originY: tip.y,
@@ -974,9 +977,12 @@ export const episode = {
         drawSpeckledInkCloud(buf, needleX, 148, cloudDensity, 24, 15, t, `${seed}:ink`);
 
         // Fresh ink dispersion particles shooting out of needle tip on downward stroke
-        const burstT = (t * 2.4) % 0.62;
+        const sprayPhase = t * 2.4;
+        const sprayPeriod = 0.62;
+        const sprayCycleIdx = Math.floor(sprayPhase / sprayPeriod);
+        const burstT = sprayPhase - sprayCycleIdx * sprayPeriod;
         const inkSpray = gfx.particleBurst({
-          seed: `${seed}:spray:${Math.floor(t * 2.4)}`,
+          seed: `${seed}:spray:${sprayCycleIdx}`,
           t: burstT,
           originX: needleX,
           originY: Math.max(122, tipY),

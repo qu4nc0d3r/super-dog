@@ -336,8 +336,8 @@ export const episode = {
       transitionIn: 'none',
       hudTime: { icon: 'play', label: 'YEAR 0' },
       meters: [{ label: 'MASS', from: 1.0, to: 0.95, color: '#f6c667' }],
-      dialogue: 'EVEN 100% BLACK HOLES SLOWLY VANISH OVER 60 BILLION YEARS.',
-      ttsText: 'Even 100% black holes slowly vanish over 60 billion years.',
+      dialogue: '100% OF BLACK HOLES SLOWLY VANISH OVER 60 BILLION YEARS.',
+      ttsText: '100% of black holes slowly vanish over 60 billion years.',
       minDuration: 4.0,
       sfxCues: [
         { at: 0.14, name: 'pulse' },
@@ -587,9 +587,12 @@ export const episode = {
         const spawnY = 145;
 
         // Quantum creation burst right at spawn point
-        const popT = (t * 1.2) % 0.85;
+        const popPhase = t * 1.2;
+        const popPeriod = 0.85;
+        const popCycleIdx = Math.floor(popPhase / popPeriod);
+        const popT = popPhase - popCycleIdx * popPeriod;
         const popSparks = gfx.particleBurst({
-          seed: `${seed}:qpop:${Math.floor(t * 1.2)}`,
+          seed: `${seed}:qpop:${popCycleIdx}`,
           t: popT,
           originX: spawnX,
           originY: spawnY,

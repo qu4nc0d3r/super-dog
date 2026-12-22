@@ -17,6 +17,7 @@ import {
   resolveTimelineState,
 } from '../engine/core/timeline.mjs';
 import { createStageCompositor } from '../engine/core/surface.mjs';
+import { PixelBuffer, createGfxToolkit, getPalette } from '../engine/gfx/index.mjs';
 import { createEpisodeRenderer } from '../engine/player.mjs';
 import { validateEpisode } from '../renderer/validate-episode.mjs';
 import { buildEpisodesCatalog, loadEpisodesFromDir } from '../site/build-site.mjs';
@@ -327,3 +328,107 @@ test('site/build-site discovers and catalogs both reference episodes cleanly', a
   assert.ok(catalog.some((e) => e.slug === 'tattoo-ink-skin' && e.lang === 'vi'));
   assert.ok(catalog.some((e) => e.slug === 'black-hole-evaporation' && e.lang === 'en'));
 });
+
+test('repeating particleBurst emitters keep seed aligned with cycle period across 30fps frames (no mid-flight teleporting)', async () => {
+  const scratchCanvas = createMockCanvas(PIXEL_WIDTH, PIXEL_HEIGHT);
+
+  async function verifyBurstContinuity(episodeDir, sceneId, beatId, spanSec) {
+    const { meta, episode } = await loadEpisodeBundle(episodeDir);
+    const normalized = normalizeEpisode(episode);
+    const timing = computeDefaultTiming(meta, episode, { estimateTts: false });
+    const palette = getPalette(meta.palette);
+
+    const timedScene = timing.scenes.find((s) => s.id === sceneId);
+    assert.ok(timedScene, `Missing timed scene "${sceneId}" in ${meta.slug}`);
+    const timedBeat = beatId
+      ? timedScene.beats.find((b) => b.id === beatId)
+      : timedScene.beats[0];
+    assert.ok(timedBeat, `Missing timed beat "${beatId ?? 'first'}" in ${meta.slug}/${sceneId}`);
+
+    const sceneDef = normalized.scenes.find((s) => s.id === sceneId);
+    const beatDef = sceneDef.beats.find((b) => b.id === timedBeat.id);
+
+    const fps = meta.fps || 30;
+    const startT = timedBeat.start + 0.05;
+    const endT = Math.min(timedBeat.end - 0.05, startT + spanSec);
+    const frameCount = Math.floor((endT - startT) * fps);
+    assert.ok(frameCount >= 45, `Need >= 45 frames to straddle multiple burst cycles (got ${frameCount})`);
+
+    let prevCalls = null;
+    let wrapCount = 0;
+
+    for (let f = 0; f <= frameCount; f += 1) {
+      const t = Number((startT + f / fps).toFixed(6));
+      const timelineState = resolveTimelineState(normalized, timing, t);
+      const buf = new PixelBuffer(PIXEL_WIDTH, PIXEL_HEIGHT);
+      buf.clear(palette.bgDark);
+
+      const baseGfx = createGfxToolkit(buf, scratchCanvas.ctx);
+      const recordedCalls = [];
+      const spiedGfx = {
+        ...baseGfx,
+        particleBurst(opts) {
+          recordedCalls.push({ seed: String(opts?.seed ?? ''), t: Number(opts?.t) });
+          return baseGfx.particleBurst(opts);
+        },
+      };
+
+      const state = {
+        ...timelineState,
+        scene: sceneDef,
+        beat: beatDef,
+        meta,
+        buf,
+        gfx: spiedGfx,
+        ui: { callouts: [], callout() {} },
+        palette,
+        seed: `${meta.slug}:${sceneId}`,
+      };
+
+      sceneDef.draw(buf, state);
+
+      assert.ok(
+        recordedCalls.length >= 1,
+        `${meta.slug}/${sceneId} should emit at least one particleBurst at t=${t}`,
+      );
+
+      if (prevCalls) {
+        assert.equal(recordedCalls.length, prevCalls.length);
+        for (let i = 0; i < recordedCalls.length; i += 1) {
+          const prev = prevCalls[i];
+          const curr = recordedCalls[i];
+          assert.ok(curr.t >= 0, `${meta.slug}/${sceneId} particleBurst local t must be >= 0 (got ${curr.t})`);
+          if (curr.t > prev.t) {
+            assert.equal(
+              curr.seed,
+              prev.seed,
+              `${meta.slug}/${sceneId} flipped particleBurst seed mid-flight at t=${t} (local t ${prev.t.toFixed(4)} -> ${curr.t.toFixed(4)}, seed "${prev.seed}" -> "${curr.seed}")`,
+            );
+          } else if (curr.t < prev.t) {
+            assert.notEqual(
+              curr.seed,
+              prev.seed,
+              `${meta.slug}/${sceneId} reused identical seed across burst wrap at t=${t} (seed "${curr.seed}")`,
+            );
+            wrapCount += 1;
+          }
+        }
+      }
+
+      prevCalls = recordedCalls;
+    }
+
+    assert.ok(
+      wrapCount >= 2,
+      `${meta.slug}/${sceneId} should exercise >= 2 complete burst cycles during 30fps sweep (saw ${wrapCount})`,
+    );
+  }
+
+  // Straddles integer phase boundaries t*2.4 = 1.0, 2.0, 3.0, 4.0, 5.0 with P=0.6
+  await verifyBurstContinuity(TATTOO_DIR, 'surface-tattooing', null, 2.5);
+  // Straddles integer phase boundaries for P=0.62 needle ink spray
+  await verifyBurstContinuity(TATTOO_DIR, 'hour-1-cross-section', null, 2.5);
+  // Straddles integer phase boundaries for t*1.2 with P=0.85 quantum creation burst
+  await verifyBurstContinuity(BLACK_HOLE_DIR, 'hawking-evaporation', 'quantum-pairs', 3.5);
+});
+
