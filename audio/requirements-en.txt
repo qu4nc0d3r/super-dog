@@ -1,0 +1,6 @@
+# CI-only English CPU/ONNX TTS dependencies (Python >=3.10,<3.14)
+# Runs Kokoro-82M via kokoro-onnx on CPU and resamples 24 kHz -> 48 kHz via scipy.
+kokoro-onnx==0.6.1
+onnxruntime>=1.20.1,<2.0
+soundfile>=0.12.1
+scipy>=1.13.0
