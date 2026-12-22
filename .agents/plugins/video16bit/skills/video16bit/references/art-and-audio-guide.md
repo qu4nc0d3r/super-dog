@@ -1,0 +1,186 @@
+# video16bit Art & Audio Reference Guide
+
+Grounded reference for authoring `episodes/<slug>/meta.json` and `episodes/<slug>/scenes.mjs` against the real `engine/` and `audio/` exports.
+
+---
+
+## 1. Resolution, Layers & Shorts Safe Zone
+
+| Layer | Native Size | Scale to Output | Safe Zone Bounds |
+| --- | --- | --- | --- |
+| Output MP4 (`DEFAULT_FPS = 30`) | `1080×1920` | `1×` | `left >= 48`, `top >= 180`, `right <= 920`, `bottom <= 1560` |
+| UI / Text (`Fusion Pixel 12px`, `VT323`) | `360×640` | `3×` nearest | `x: 16..306`, `y: 60..520` (HUD at `x: 18, y: 64`; Dialogue box `x: 18, y: 438, w: 286, h: 78`) |
+| Pixel Art (`PixelBuffer`) | `180×320` | `6×` nearest | `x: 8..153`, `y: 30..260` (keep focal subjects inside `y: 65..215`) |
+
+- Locked dialogue typography: `12px 'Fusion Pixel'`, max **`3` lines**, max **`26` chars/line** (NFC-normalized).
+- Reading-speed & TTS padding constants (`engine/core/constants.mjs`): `PAD_BEFORE = 0.25`, `PAD_AFTER = 0.45`, `MAX_READ_CPS = 18`.
+
+---
+
+## 2. The 5 Calibrated 16-Bit `PALETTES` (`engine/gfx/palettes.mjs`)
+
+Every palette provides `{ name, bg, bgDark, outline, accent, hudBg, hudBorder, tones }` where `tones` contains five 3-tone ramps (`primary`, `secondary`, `skin`, `highlight`, `danger`), each with `{ shadow, mid, highlight }`.
+
+| Palette Name | Best Topics | Key Base Hexes (`bg` / `bgDark` / `outline` / `accent`) |
+| --- | --- | --- |
+| `medical_anatomy` | Biology, skin, cells, immune system, medicine | `#26172e` / `#160d1c` / `#1d1024` / `#7ce0d3` |
+| `cosmic_space` | Astronomy, black holes, orbits, quantum/relativity | `#101228` / `#080917` / `#0b0d1f` / `#f6c667` |
+| `tech_circuit` | Chips, microwaves, lasers, computing, engineering | `#122126` / `#0a1317` / `#0d181c` / `#5eead4` |
+| `chemistry_heat` | Combustion, batteries, catalysts, thermal physics | `#1e1624` / `#110c16` / `#170f1d` / `#f6a84c` |
+| `nature_earth` | Plants, geology, oceans, climate, animals | `#19261f` / `#0f1813` / `#141f18` / `#e8c56b` |
+
+---
+
+## 3. Unified `PixelBuffer` & `state.gfx` Toolkit (`engine/gfx/index.mjs`)
+
+`scene.draw(buf, state)` receives a fresh `PixelBuffer(180, 320)` (`state.buf === buf`) pre-cleared to `palette.bgDark`, plus `state.gfx` and `state.ui`.
+
+### Primitives, Bayer Dithering & Layered 3-Tone + Outline
+
+- Direct primitives on `state.gfx` (or `buf`): `clear(color)`, `setPixel(x, y, color, alpha)`, `blendPixel(x, y, color, alpha)`, `fillRect(x, y, w, h, color, alpha)`, `drawLine(x0, y0, x1, y1, color, thickness, alpha)`, `fillCircle(cx, cy, radius, color, alpha)`, `fillPolygon(points, color, alpha)`.
+- Bayer 4×4 ordered dither: `state.gfx.ditherFill(x, y, w, h, colorA, colorB, ratio)` (`ratio` in `0..1`).
+- Isolated shaded/outlined object layer using `PixelBuffer` methods `applyThreeToneShading(tone)` and `applyAutoOutline(outlineHex)`:
+
+```js
+// Layered 3-tone shaded + 1px dark-outlined foreground cell
+const cell = state.gfx.createLayer(40, 40);
+cell.fillCircle(20, 20, 14, state.palette.tones.highlight.mid);
+cell.applyThreeToneShading(state.palette.tones.highlight);
+cell.applyAutoOutline(state.palette.outline);
+state.gfx.composite(cell, 70, 120);
+
+// Smooth 16-bit Bayer 4x4 backdrop gradient transition
+state.gfx.ditherFill(0, 180, 180, 40, state.palette.bg, state.palette.bgDark, 0.5);
+```
+
+### Hard-Alpha Organic Vector Paths (`rasterizePath`)
+
+Use `state.gfx.rasterizePath(options)` for complex silhouettes (hands, needles, organs, tools, flames) without anti-aliased fringes. Alpha is hard-thresholded (`>= 128`), optionally shaded with 3-tone top-left lighting, outlined by 1px, and composited cleanly onto `buf`:
+
+```js
+state.gfx.rasterizePath({
+  drawPathFn(ctx) {
+    ctx.beginPath();
+    ctx.moveTo(82, 55);
+    ctx.bezierCurveTo(108, 60, 118, 92, 96, 118);
+    ctx.bezierCurveTo(74, 116, 62, 84, 82, 55);
+    ctx.closePath();
+    ctx.fill();
+  },
+  tone: state.palette.tones.primary,
+  outlineHex: state.palette.outline,
+  dx: 0,
+  dy: Math.round(Math.sin(state.t * 3) * 2),
+});
+```
+
+### Multi-Frame ASCII Sprites (`sprite` & `selectSpriteFrame`)
+
+Characters `.` and space are transparent. Map every non-empty character to palette ramp tones and pass `outlineHex: state.palette.outline` for automatic 1px pixel outlines:
+
+```js
+const MACROPHAGE_FRAMES = [
+  [
+    '....HHHH....',
+    '..HHMMMMHH..',
+    '.HMMSSSSMMH.',
+    '.HMSAAAASMH.',
+    '..MMSSSSMM..',
+    '....SSSS....',
+  ],
+  [
+    '...HHHHHH...',
+    '.HHMMMMMMHH.',
+    '.HMSSSSSSMH.',
+    '.HMSAAAASMH.',
+    '..MMSSSSMM..',
+    '...SSSSSS...',
+  ],
+];
+
+const frame = state.gfx.selectSpriteFrame(MACROPHAGE_FRAMES, state.t, 6);
+state.gfx.sprite(
+  frame,
+  {
+    H: state.palette.tones.highlight.highlight,
+    M: state.palette.tones.highlight.mid,
+    S: state.palette.tones.highlight.shadow,
+    A: state.palette.accent,
+  },
+  84,
+  132,
+  { scale: 2, flipX: false, outlineHex: state.palette.outline },
+);
+```
+
+### Procedural Organic Surfaces (`drawOrganicSurface` / `state.gfx.surface`)
+
+Call `state.gfx.surface(kind, { x, y, w, h }, state.palette, state.t, state.seed)` (wraps `drawOrganicSurface(buf, kind, rect, palette, t, seed)` from `engine/gfx/surfaces.mjs`). All 6 kinds clip strictly to `rect` and animate purely from `(t, seed)`:
+
+| Surface Kind | Visual Pattern |
+| --- | --- |
+| `epidermis_bricks` | Stratified rounded skin cells with nuclei & wavy basal membrane |
+| `collagen_waves` | Bayer-dithered dermis gradient, elastin filaments & 3-tone wavy collagen bundles |
+| `blood_vessel` | Pulsing cylindrical lumen with flowing biconcave red blood cells |
+| `skin_pores` | Cross-hatched dermal micro-grooves, recessed pores & swaying hairs |
+| `circuit_grid` | Dark PCB substrate, 45° copper/teal traces, vias & animated signal pulses |
+| `starfield_dither` | Curved Bayer-dithered nebula clouds & 3 depth tiers of twinkling stars |
+
+```js
+state.gfx.surface('epidermis_bricks', { x: 0, y: 40, w: 180, h: 48 }, state.palette, state.t, state.seed);
+state.gfx.surface('collagen_waves', { x: 0, y: 88, w: 180, h: 140 }, state.palette, state.t, state.seed);
+state.gfx.surface('blood_vessel', { x: 0, y: 196, w: 180, h: 26 }, state.palette, state.t, state.seed);
+```
+
+### Deterministic Particles, Camera, Transitions & Callouts
+
+- **Particles (`engine/gfx/particles.mjs`):**
+  - `state.gfx.particleBurst({ seed, t, originX, originY, count, speed, gravity, life, spread, baseAngle })` → `[{ x, y, alpha, size, progress }]`
+  - `state.gfx.flow({ seed, t, points: [[x0, y0], [x1, y1]], count, speed, jitter })` → `[{ x, y, progress, size }]`
+  - `state.gfx.flakes({ seed, t, bounds: { x, y, w, h }, count, vy, driftAmp })` → `[{ x, y, size, alpha }]`
+  - `state.gfx.radarPulse(cx, cy, maxR, progress, color)` → draws concentric expanding pixel rings directly onto `buf`.
+- **Camera (`engine/gfx/camera.mjs`):**
+  - `const cam = state.gfx.cameraTransform({ zoom: 1.08, panX: 0, panY: -4, shakeAmp: 1.5, t: state.t, seed: state.seed });`
+  - `state.gfx.applyCamera(cam, state.palette.bgDark);`
+- **Scene `transitionIn` (`engine/player.mjs`):**
+  - `"none"` | `"hard_cut"` | `"zoom_dive"` (radial speed-line dive over the first `0.45s`) | `"glitch_rewind"` (VHS tracking tear converging byte-identically to frame 0 at scene end).
+- **Diagram Callouts (`engine/ui/callouts.mjs`):**
+  - Queue inside `draw(buf, state)` using `180×320` pixel coordinates (auto-scaled `×2` to `360×640` and clamped inside `SAFE_ZONE_TEXT`):
+    ```js
+    state.ui.callout({
+      label: 'TRUNG BÌ',
+      targetX: 96,
+      targetY: 138,
+      align: 'left', // 'left' | 'right' | 'top' | 'bottom' (or explicit labelX/labelY or dx/dy)
+      color: state.palette.accent,
+    });
+    ```
+
+---
+
+## 4. Audio: `MUSIC_MOODS` & `SFX_NAMES` (`audio/synth16bit.mjs`)
+
+All audio is synthesized deterministically at `48 kHz` mono PCM (3-channel SNES Lo-Fi: triangle bass LPF `600 Hz`, soft 25% pulse pad/arpeggio LPF `2600 Hz`, gentle Lo-Fi percussion) and mixed via FFmpeg to **`-14 LUFS`** (`-1.0 dBTP`). When `tts.enabled === true`, music auto-ducks **`-9 dB`** during `[speechStart, speechEnd]` windows and typewriter blips mute automatically.
+
+### The 4 `MUSIC_MOODS` (`meta.json -> musicMood`)
+
+| Mood | Tempo & Character | Best Fit |
+| --- | --- | --- |
+| `curious_science` | `104 BPM`, warm Cmaj7/Am7 curiosity arpeggio | Everyday science, anatomy, how-things-work |
+| `tense_medical` | `96 BPM`, Dm/BbMaj7 with lub-dub heartbeat kick | Immune fights, pathology, urgent mechanisms |
+| `cosmic_wonder` | `84 BPM`, airy F#m9/Dmaj7 suspended shimmer | Space, astronomy, deep time, quantum scales |
+| `retro_action` | `128 BPM`, driving Em/C/D octave bass + soft snare | Fast reactions, computing, physics impact |
+
+### The 9 `SFX_NAMES` (`beat.sfxCues: [{ at: 0..1, name }]`)
+
+| SFX Name | Sonic Profile | Recommended Visual Sync |
+| --- | --- | --- |
+| `jab` | Crisp pitch-drop impact + tight noise snap | Needle puncture, strike, injection, beam hit |
+| `spark` | High 25% pulse glitter arp + crackle shimmer | Electric arc, photon burst, chemical ignition |
+| `pulse` | Warm double sonar/radar ping | `radarPulse`, immune detection, signal wave |
+| `zoom_whoosh` | Filter-swept wind whoosh | Pair with `transitionIn: "zoom_dive"` (`at: 0.05`) |
+| `pop` | Snappy upward retro bubble pop | Callout appear, cell engulfing target, spawn |
+| `crack` | 3-impulse woody fracture snap | Shell breaking, cell lysis, thermal fracture |
+| `glitch_rewind` | Stepped granular VHS rewind zip | Pair with `transitionIn: "glitch_rewind"` (`at: 0.1`) |
+| `alert` | Filtered RPG double-beep warning chime | Danger meter surge, threat detected |
+| `ding` | Warm C6/G6/C7 discovery bell | Key takeaway, resolution, "aha" reveal |
