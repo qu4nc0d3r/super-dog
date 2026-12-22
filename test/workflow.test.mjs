@@ -408,6 +408,14 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.match(renderRunText, /npm ci --prefix renderer\/ci-deps/);
   assert.match(renderRunText, /renderer\/ci-deps\/node_modules\/\.bin\/seek2mp4 setup/);
 
+  // Conditional Python setup exposes exact resolved patch version for venv cache keys
+  const setupPythonStep = render.steps.find((s) =>
+    String(s.uses || '').startsWith('actions/setup-python@'),
+  );
+  assert.ok(setupPythonStep, 'render job must set up Python when TTS is enabled');
+  assert.equal(setupPythonStep.id, 'setup-python', 'setup-python step must have id: setup-python');
+  assert.match(String(setupPythonStep.if || ''), /tts_enabled == 'true'/);
+
   // Conditional VI TTS cache & install gated on tts_enabled == 'true' && lang == 'vi'
   const viCacheStep = render.steps.find(
     (s) => String(s.uses || '').startsWith('actions/cache@') && String(s.with?.path || '').includes('.venv-vi'),
@@ -415,6 +423,11 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.ok(viCacheStep, 'render job must cache .venv-vi & ~/.cache/huggingface');
   assert.match(String(viCacheStep.with?.path || ''), /~\/\.cache\/huggingface/);
   assert.match(String(viCacheStep.with?.key || ''), /hashFiles\('audio\/requirements-vi\.txt'\)/);
+  assert.match(
+    String(viCacheStep.with?.key || ''),
+    /py\$\{\{\s*steps\.setup-python\.outputs\.python-version\s*\}\}/,
+    'tts-vi cache key must include exact resolved steps.setup-python.outputs.python-version to prevent stale venv symlinks',
+  );
   assert.match(String(viCacheStep.if || ''), /tts_enabled == 'true'/);
   assert.match(String(viCacheStep.if || ''), /lang == 'vi'/);
 
@@ -425,6 +438,11 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.ok(enCacheStep, 'render job must cache .venv-en & ~/.cache/kokoro-v1.1');
   assert.match(String(enCacheStep.with?.path || ''), /~\/\.cache\/kokoro-v1\.1/);
   assert.match(String(enCacheStep.with?.key || ''), /audio\/requirements-en\.txt/);
+  assert.match(
+    String(enCacheStep.with?.key || ''),
+    /py\$\{\{\s*steps\.setup-python\.outputs\.python-version\s*\}\}/,
+    'tts-en cache key must include exact resolved steps.setup-python.outputs.python-version to prevent stale venv symlinks',
+  );
   assert.match(String(enCacheStep.if || ''), /tts_enabled == 'true'/);
   assert.match(String(enCacheStep.if || ''), /lang == 'en'/);
 

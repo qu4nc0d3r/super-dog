@@ -180,6 +180,7 @@ jobs:
           renderer/ci-deps/node_modules/.bin/seek2mp4 setup
 
       - name: Set up Python 3.12 (TTS enabled)
+        id: setup-python
         if: steps.resolve-meta.outputs.tts_enabled == 'true'
         uses: actions/setup-python@v5
         with:
@@ -193,7 +194,7 @@ jobs:
           path: |
             .venv-vi
             ~/.cache/huggingface
-          key: tts-vi-v1-${{ runner.os }}-py312-${{ hashFiles('audio/requirements-vi.txt') }}
+          key: tts-vi-v1-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('audio/requirements-vi.txt') }}
 
       - name: Install Vietnamese TTS dependencies (VieNeu-TTS v3 Turbo ONNX CPU)
         if: steps.resolve-meta.outputs.tts_enabled == 'true' && steps.resolve-meta.outputs.lang == 'vi' && steps.cache-tts-vi.outputs.cache-hit != 'true'
@@ -211,7 +212,7 @@ jobs:
           path: |
             .venv-en
             ~/.cache/kokoro-v1.1
-          key: tts-en-v1-${{ runner.os }}-py312-${{ hashFiles('audio/requirements-en.txt', 'audio/download_kokoro_models.py') }}
+          key: tts-en-v1-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('audio/requirements-en.txt', 'audio/download_kokoro_models.py') }}
 
       - name: Install English TTS dependencies (Kokoro-82M ONNX CPU)
         if: steps.resolve-meta.outputs.tts_enabled == 'true' && steps.resolve-meta.outputs.lang == 'en' && steps.cache-tts-en.outputs.cache-hit != 'true'
