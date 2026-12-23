@@ -24,6 +24,7 @@ import inspect
 import json
 import math
 from pathlib import Path
+import subprocess
 import sys
 from typing import Any, Callable, Iterable, Mapping
 import wave
@@ -133,6 +134,39 @@ def resample_to_48k(
     return out
 
 
+def change_tempo(samples: Iterable[float], sample_rate: int, speed: float) -> list[float]:
+    """Speed up (>1) or slow down (<1) mono audio with FFmpeg `atempo`, preserving pitch."""
+    if not _is_positive_finite(speed):
+        raise ValueError(f"speed must be a positive finite number, got {speed!r}")
+    mono = _to_mono_floats(samples)
+    if not mono or speed == 1.0:
+        return mono
+
+    # A single atempo filter accepts 0.5..100, so chain it for slower speeds.
+    factors: list[float] = []
+    remaining = float(speed)
+    while remaining < 0.5:
+        factors.append(0.5)
+        remaining /= 0.5
+    factors.append(remaining)
+
+    pcm_format = ["-f", "f32le" if sys.byteorder == "little" else "f32be", "-ar", str(int(sample_rate)), "-ac", "1"]
+    result = subprocess.run(
+        [
+            "ffmpeg", "-hide_banner", "-loglevel", "error",
+            *pcm_format, "-i", "pipe:0",
+            "-af", ",".join(f"atempo={f:.6f}" for f in factors),
+            *pcm_format, "pipe:1",
+        ],
+        input=array("f", mono).tobytes(),
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"ffmpeg atempo failed: {result.stderr.decode('utf-8', 'replace').strip()}")
+    return array("f", result.stdout).tolist()
+
+
 def write_wav_16bit_mono(
     path: Path | str,
     samples: Iterable[float],
@@ -201,7 +235,6 @@ class VieNeuAdapter:
         speed: float = 1.0,
         ref_audio: str | None = None,
     ) -> tuple[list[float], int]:
-        del speed  # VieNeu v3 Turbo prosody follows the reference speaker embedding.
         eff_ref = (
             ref_audio.strip()
             if isinstance(ref_audio, str) and ref_audio.strip()
@@ -232,7 +265,9 @@ class VieNeuAdapter:
         else:
             samples, sr = raw, TARGET_SAMPLE_RATE
 
-        return resample_to_48k(samples, sr, TARGET_SAMPLE_RATE), TARGET_SAMPLE_RATE
+        # VieNeu v3 Turbo has no speed control, so change the tempo of its output instead.
+        resampled = resample_to_48k(samples, sr, TARGET_SAMPLE_RATE)
+        return change_tempo(resampled, TARGET_SAMPLE_RATE, speed), TARGET_SAMPLE_RATE
 
     def __call__(
         self,
