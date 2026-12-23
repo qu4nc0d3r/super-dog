@@ -39,8 +39,16 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    name: Test
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+
   plan:
     name: Plan changed episodes
+    needs:
+      - test
     runs-on: ubuntu-24.04
     permissions:
       contents: read

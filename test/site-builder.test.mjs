@@ -231,7 +231,7 @@ function makeEpisodeMeta(slug, overrides = {}) {
 
 function makeRelease(slug, {
   publishedAt = '2026-12-21T10:00:00Z',
-  repoSlug = 'qu4nc0d3r/super-dog',
+  repoSlug = 'tonny-yah/super-dog',
   includeMp4 = true,
   includeThumb = true,
   includeTiming = true,
@@ -310,7 +310,7 @@ test('buildEpisodesCatalog merges episodes with ep-<slug> Releases, sorts newest
   const catalog = buildEpisodesCatalog({
     episodes,
     releases,
-    repoSlug: 'qu4nc0d3r/super-dog',
+    repoSlug: 'tonny-yah/super-dog',
     basePath: '/super-dog',
   });
 
@@ -325,7 +325,7 @@ test('buildEpisodesCatalog merges episodes with ep-<slug> Releases, sorts newest
   assert.equal(newest.released, true);
   assert.equal(
     newest.mp4Url,
-    'https://github.com/qu4nc0d3r/super-dog/releases/download/ep-newest-ep/newest-ep.mp4',
+    'https://github.com/tonny-yah/super-dog/releases/download/ep-newest-ep/newest-ep.mp4',
   );
   assert.equal(newest.thumbRel, './assets/newest-ep-thumb.png');
   assert.equal(newest.timingRelFromEngine, '../assets/newest-ep-timing.json');
@@ -452,7 +452,7 @@ test('[Review Focus #5] buildStaticSite preserves all previously released episod
       rootDir: tmpRoot,
       outDir,
       releases,
-      repoSlug: 'qu4nc0d3r/super-dog',
+      repoSlug: 'tonny-yah/super-dog',
       basePath: '/super-dog',
       downloadAssets: true,
       fetchImpl: mockFetch,
@@ -492,18 +492,18 @@ test('[Review Focus #5] buildStaticSite preserves all previously released episod
     assert.equal(timingObj.episodeSlug, 'tattoo-ink-skin');
     assert.equal(timingObj.totalDuration, 12.5);
 
-    // Verify relative URL resolution under https://qu4nc0d3r.github.io/super-dog/
+    // Verify relative URL resolution under https://tonny-yah.github.io/super-dog/
     const catalogDoc = JSON.parse(await fs.readFile(firstBuild.catalogPath, 'utf8'));
     assert.equal(catalogDoc.basePath, '/super-dog');
-    assert.equal(catalogDoc.repoSlug, 'qu4nc0d3r/super-dog');
+    assert.equal(catalogDoc.repoSlug, 'tonny-yah/super-dog');
     assert.equal(catalogDoc.episodes.length, 3);
 
-    const siteOriginUrl = 'https://qu4nc0d3r.github.io/super-dog/';
-    const playerOriginUrl = 'https://qu4nc0d3r.github.io/super-dog/engine/player.html';
+    const siteOriginUrl = 'https://tonny-yah.github.io/super-dog/';
+    const playerOriginUrl = 'https://tonny-yah.github.io/super-dog/engine/player.html';
     for (const ep of catalogDoc.episodes) {
       assert.ok(!ep.playerRel.startsWith('/'), `playerRel must be relative, got ${ep.playerRel}`);
       const resolvedPlayer = new URL(ep.playerRel, siteOriginUrl);
-      assert.equal(resolvedPlayer.origin, 'https://qu4nc0d3r.github.io');
+      assert.equal(resolvedPlayer.origin, 'https://tonny-yah.github.io');
       assert.ok(resolvedPlayer.pathname.startsWith('/super-dog/engine/player.html'));
 
       if (ep.released) {
@@ -513,7 +513,7 @@ test('[Review Focus #5] buildStaticSite preserves all previously released episod
 
         assert.equal(ep.timingRelFromEngine, `../assets/${ep.slug}-timing.json`);
         const resolvedTiming = new URL(ep.timingRelFromEngine, playerOriginUrl);
-        assert.equal(resolvedTiming.origin, 'https://qu4nc0d3r.github.io');
+        assert.equal(resolvedTiming.origin, 'https://tonny-yah.github.io');
         assert.equal(resolvedTiming.pathname, `/super-dog/assets/${ep.slug}-timing.json`);
       }
     }
@@ -526,7 +526,7 @@ test('[Review Focus #5] buildStaticSite preserves all previously released episod
       rootDir: tmpRoot,
       outDir,
       releases,
-      repoSlug: 'qu4nc0d3r/super-dog',
+      repoSlug: 'tonny-yah/super-dog',
       basePath: '/super-dog',
       downloadAssets: true,
       fetchImpl: mockFetch,
@@ -569,7 +569,7 @@ test('buildStaticSite supports downloadAssets: false, graceful 404 fallback, emp
       rootDir: tmpRoot,
       outDir: emptyOut,
       releases: [],
-      repoSlug: 'qu4nc0d3r/super-dog',
+      repoSlug: 'tonny-yah/super-dog',
       basePath: '/super-dog',
       downloadAssets: false,
     });
@@ -599,7 +599,7 @@ test('buildStaticSite supports downloadAssets: false, graceful 404 fallback, emp
       rootDir: tmpRoot,
       outDir: fallbackOut,
       releases,
-      repoSlug: 'qu4nc0d3r/super-dog',
+      repoSlug: 'tonny-yah/super-dog',
       basePath: '/super-dog',
       downloadAssets: true,
       fetchImpl: failingFetch,
@@ -630,7 +630,7 @@ test('buildStaticSite supports downloadAssets: false, graceful 404 fallback, emp
         '--out',
         cliOut,
         '--repo',
-        'qu4nc0d3r/super-dog',
+        'tonny-yah/super-dog',
         '--base-path',
         '/super-dog',
         '--releases-json',
@@ -697,9 +697,9 @@ test('site/app.js renders all 3 mobile actions, safe links, XSS-safe text, clipb
     createdAt: '2026-12-22',
     released: true,
     releaseTag: 'ep-tattoo-ink-skin',
-    releaseUrl: 'https://github.com/qu4nc0d3r/super-dog/releases/tag/ep-tattoo-ink-skin',
+    releaseUrl: 'https://github.com/tonny-yah/super-dog/releases/tag/ep-tattoo-ink-skin',
     publishedAt: '2026-12-22T10:00:00Z',
-    mp4Url: 'https://github.com/qu4nc0d3r/super-dog/releases/download/ep-tattoo-ink-skin/tattoo-ink-skin.mp4',
+    mp4Url: 'https://github.com/tonny-yah/super-dog/releases/download/ep-tattoo-ink-skin/tattoo-ink-skin.mp4',
     mp4Size: 3_145_728,
     thumbRel: './assets/tattoo-ink-skin-thumb.png',
     timingRelFromEngine: '../assets/tattoo-ink-skin-timing.json',
@@ -825,7 +825,7 @@ test('filterEpisodes and fetchGitHubReleases handle language/released filtering 
       return {
         ok: true,
         status: 200,
-        headers: { get: (k) => (k.toLowerCase() === 'link' ? '<https://api.github.com/repos/qu4nc0d3r/super-dog/releases?page=2>; rel="next"' : null) },
+        headers: { get: (k) => (k.toLowerCase() === 'link' ? '<https://api.github.com/repos/tonny-yah/super-dog/releases?page=2>; rel="next"' : null) },
         async json() { return page1; },
       };
     }
@@ -838,7 +838,7 @@ test('filterEpisodes and fetchGitHubReleases handle language/released filtering 
   };
 
   const fetched = await fetchGitHubReleases({
-    repoSlug: 'qu4nc0d3r/super-dog',
+    repoSlug: 'tonny-yah/super-dog',
     token: null,
     fetchImpl: paginatedFetch,
   });

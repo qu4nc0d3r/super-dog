@@ -170,17 +170,17 @@ test('SKILL.md covers create/edit modes, defaults, PixelBuffer seek(t), 5-point 
   assert.match(content, /episodes\/<slug>\//, 'Must commit/push episodes/<slug>/');
   assert.match(
     content,
-    /https:\/\/github\.com\/qu4nc0d3r\/super-dog\/actions/,
+    /https:\/\/github\.com\/tonny-yah\/super-dog\/actions/,
     'Must report GitHub Actions URL',
   );
   assert.match(
     content,
-    /https:\/\/github\.com\/qu4nc0d3r\/super-dog\/releases\/tag\/ep-<slug>/,
+    /https:\/\/github\.com\/tonny-yah\/super-dog\/releases\/tag\/ep-<slug>/,
     'Must report GitHub Release tag URL',
   );
   assert.match(
     content,
-    /https:\/\/qu4nc0d3r\.github\.io\/super-dog\//,
+    /https:\/\/tonny-yah\.github\.io\/super-dog\//,
     'Must report GitHub Pages URL',
   );
   assert.match(

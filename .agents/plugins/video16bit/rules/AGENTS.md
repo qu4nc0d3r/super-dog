@@ -31,6 +31,6 @@ Always-on constraints for authoring and editing 16-bit RPG vertical Short episod
 
 ## 5. Public-Repo Hygiene & Zero Binary Commits
 
-- `qu4nc0d3r/super-dog` is a **public** repository. Never commit secrets, tokens, or private/unconsented voice recordings.
+- `tonny-yah/super-dog` is a **public** repository. Never commit secrets, tokens, or private/unconsented voice recordings.
 - Never commit binary media or build artifacts (`.mp4`, `.wav`, `.m4a`, `.onnx`, `.bin`, preview `.png` files under `tmp/`, `_site/`, `.venv/`).
 - Only commit text source files under `episodes/<slug>/` (`meta.json` and `scenes.mjs`). Reference voice clips under `audio/voices/` are forbidden unless explicitly CC0/Public Domain and documented in `audio/voices/README.md`.

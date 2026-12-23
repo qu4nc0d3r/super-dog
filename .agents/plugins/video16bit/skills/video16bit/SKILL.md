@@ -126,6 +126,6 @@ If **any** point fails, refine `episodes/<slug>/scenes.mjs` or `meta.json` and r
    ```
    *(In edit mode `sửa tập <slug>`, use `fix(episode): update <slug>`.)*
 3. Report the public GitHub production & download links to the user:
-   - **GitHub Actions (render progress):** `https://github.com/qu4nc0d3r/super-dog/actions`
-   - **GitHub Release (direct `.mp4` + thumbnail + `timing.json`):** `https://github.com/qu4nc0d3r/super-dog/releases/tag/ep-<slug>`
-   - **GitHub Pages (mobile library + interactive player):** `https://qu4nc0d3r.github.io/super-dog/`
+   - **GitHub Actions (render progress):** `https://github.com/tonny-yah/super-dog/actions`
+   - **GitHub Release (direct `.mp4` + thumbnail + `timing.json`):** `https://github.com/tonny-yah/super-dog/releases/tag/ep-<slug>`
+   - **GitHub Pages (mobile library + interactive player):** `https://tonny-yah.github.io/super-dog/`
