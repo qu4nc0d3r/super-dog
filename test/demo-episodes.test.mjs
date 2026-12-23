@@ -305,8 +305,8 @@ test('episodes/black-hole-evaporation passes validation, EN Kokoro-82M contract,
   assert.match(allSpokenText, /100%/, 'black-hole-evaporation must include "100%" for Kokoro-82M digits/units verification');
   assert.match(
     allSpokenText,
-    /60\s+billion\s+years/i,
-    'black-hole-evaporation must include "60 billion years" for Kokoro-82M digits/units verification',
+    /10 to the 67th years/i,
+    'black-hole-evaporation must state the ~10^67-year evaporation time of a sun-mass black hole',
   );
 
   assert.ok(

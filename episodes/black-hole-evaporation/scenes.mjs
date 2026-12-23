@@ -1,6 +1,6 @@
 /**
  * Reference Episode 2 (English): "How Black Holes Evaporate"
- * 4 scenes (~18.1s total): cosmic accretion disk (with "100%" & "60 billion years" for
+ * 4 scenes (~18.1s total): cosmic accretion disk (with "100%" & "10^67 years" for
  * authentic Kokoro-82M verification), dialogue-free zoom_dive transition beat, multi-beat
  * quantum Hawking pair production + shrinking blazing finale, and glitch_rewind seamless loop.
  * Pure stateless seek(t) PixelBuffer(180x320) art — zero Math.random(), zero cross-frame state.
@@ -330,14 +330,14 @@ function drawBlazingFinale(buf, state, { showCallout = true } = {}) {
 
 export const episode = {
   scenes: [
-    // Scene 1: Supermassive black hole with 3-tone glowing accretion disk & gravitational lens rings
+    // Scene 1: Sun-mass black hole with 3-tone glowing accretion disk & gravitational lens rings
     {
       id: 'accretion-disk',
       transitionIn: 'none',
       hudTime: { icon: 'play', label: 'YEAR 0' },
       meters: [{ label: 'MASS', from: 1.0, to: 0.95, color: '#f6c667' }],
-      dialogue: '100% OF BLACK HOLES SLOWLY VANISH OVER 60 BILLION YEARS.',
-      ttsText: '100% of black holes slowly vanish over 60 billion years.',
+      dialogue: 'A SUN-MASS BLACK HOLE NEEDS OVER 10^67 YEARS TO VANISH 100%.',
+      ttsText: 'A sun-mass black hole needs over 10 to the 67th years to vanish 100%.',
       minDuration: 4.0,
       sfxCues: [
         { at: 0.14, name: 'pulse' },
