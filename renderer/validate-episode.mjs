@@ -35,6 +35,7 @@ import {
   SAFE_ZONE_TEXT,
   isRectInsideSafeZone,
 } from '../engine/ui/safe-zone.mjs';
+import { resolveThumbnailTime } from './thumbnail.mjs';
 
 const SLUG_RE = /^[a-zA-Z0-9_-]+$/;
 const VALID_LANGS = Object.freeze(['vi', 'en']);
@@ -145,6 +146,17 @@ function validateMeta(meta, errors, warnings) {
           warnings.push(`meta.json: "shortCopy.hashtags[${idx}]" ("${tag}") does not start with "#"`);
         }
       });
+    }
+  }
+
+  if (meta.thumbnail !== undefined) {
+    if (!isPlainObject(meta.thumbnail) || !isNonEmptyString(meta.thumbnail.scene)) {
+      errors.push('meta.json: "thumbnail" must be an object like { "scene": "<scene id>", "beat": "<beat id>", "at": 0.95 }');
+    } else {
+      const { at } = meta.thumbnail;
+      if (at !== undefined && (!isFiniteNumber(at) || at < 0 || at > 1)) {
+        errors.push(`meta.json: "thumbnail.at" must be a number in [0, 1] (got ${JSON.stringify(at)})`);
+      }
     }
   }
 
@@ -520,6 +532,14 @@ export async function validateEpisode(episodeDir) {
 
   const defaultTiming = computeDefaultTiming(safeMeta, episode, { estimateTts: false });
   const estimatedTiming = computeDefaultTiming(safeMeta, episode, { estimateTts: true });
+
+  if (isPlainObject(safeMeta.thumbnail) && isNonEmptyString(safeMeta.thumbnail.scene)) {
+    try {
+      resolveThumbnailTime(safeMeta.thumbnail, defaultTiming);
+    } catch (err) {
+      errors.push(`meta.json: ${err.message}`);
+    }
+  }
 
   verifyOutOfOrderTimeline(episode, defaultTiming, errors);
   if (errors.length === 0) {

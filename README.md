@@ -33,8 +33,9 @@ Sau đó gọi `/video16bit:video16bit <chủ đề>` trong thư mục repo này
 ## Thêm một tập
 
 1. Tạo `episodes/<slug>/meta.json` và `episodes/<slug>/scenes.mjs`. `slug` phải trùng tên thư mục.
-2. Chạy `validate` và `preview`.
-3. Mở pull request. Khi merge vào `main`, tập được render, đăng vào Release `ep-<slug>` và trang web được cập nhật.
+2. Chọn ảnh bìa bằng mục `thumbnail` trong `meta.json`, ví dụ `{ "scene": "<id cảnh>", "at": 0.95 }`. Nếu bỏ trống, ảnh bìa lấy ở 25% video.
+3. Chạy `validate` và `preview`.
+4. Mở pull request. Khi merge vào `main`, tập được render, đăng vào Release `ep-<slug>` và trang web được cập nhật.
 
 Quy tắc vẽ, vùng an toàn và lời thoại nằm trong [AGENTS.md](AGENTS.md). Hướng dẫn chi tiết nằm trong [SKILL.md](.agents/plugins/video16bit/skills/video16bit/SKILL.md).
 
