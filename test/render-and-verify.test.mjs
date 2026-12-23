@@ -928,6 +928,38 @@ test('renderEpisode closes ephemeral HTTP server and cleans tmpDir even when see
   }
 });
 
+test('renderEpisode runs synth and seek2mp4 concurrently and lets both finish before a failure cleans up', async () => {
+  const epDir = await createTempEpisode();
+  const outDir = await fs.mkdtemp(path.join(os.tmpdir(), 'video16bit-parallel-'));
+  const labels = [];
+  let tmpDirAliveAtRenderEnd = false;
+
+  try {
+    await assert.rejects(
+      () =>
+        renderEpisode({
+          episodeDir: epDir,
+          outDir,
+          execCmd: async ({ label, args }) => {
+            labels.push(label);
+            if (label === 'synth') throw new Error('simulated synth crash');
+            if (label === 'seek2mp4') {
+              await new Promise((resolve) => setTimeout(resolve, 50));
+              const stat = await fs.stat(path.dirname(args[args.indexOf('-o') + 1]));
+              tmpDirAliveAtRenderEnd = stat.isDirectory();
+            }
+          },
+        }),
+      /simulated synth crash/,
+    );
+    assert.deepEqual(labels, ['synth', 'seek2mp4'], 'mux must not run after a synth failure');
+    assert.equal(tmpDirAliveAtRenderEnd, true);
+  } finally {
+    await fs.rm(path.dirname(epDir), { recursive: true, force: true });
+    await fs.rm(outDir, { recursive: true, force: true });
+  }
+});
+
 test('verifyMp4File returns ok: false when ffmpeg exits non-zero even if stderr contains parseable mean_volume', async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'video16bit-verify-fferr-'));
   try {
