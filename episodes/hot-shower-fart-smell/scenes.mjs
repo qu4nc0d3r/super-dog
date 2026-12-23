@@ -4,7 +4,7 @@
  * Pure stateless seek(t) PixelBuffer(180x320) art — zero Math.random(), zero cross-frame state.
  */
 
-import { clamp, easeInOut, easeOutCubic, lerp } from '../../engine/core/easing.mjs';
+import { clamp, easeOutCubic, lerp } from '../../engine/core/easing.mjs';
 import { seededValue } from '../../engine/core/random.mjs';
 import { BAYER_4X4 } from '../../engine/gfx/pixel-buffer.mjs';
 
@@ -18,34 +18,10 @@ const CHROME_TONE = Object.freeze({
   highlight: '#eef6ff',
 });
 
-const SULFUR_TONE = Object.freeze({
-  shadow: '#3b6622',
-  mid: '#84cc3b',
-  highlight: '#e5ff7a',
-});
-
-const STEAM_TONE = Object.freeze({
-  shadow: '#547394',
-  mid: '#9bc4e2',
-  highlight: '#e6f5ff',
-});
-
 const DENIM_TONE = Object.freeze({
   shadow: '#243a63',
   mid: '#446ca6',
   highlight: '#82b0e8',
-});
-
-const SKIN_WARM_TONE = Object.freeze({
-  shadow: '#9c5c43',
-  mid: '#d99373',
-  highlight: '#f7cbb0',
-});
-
-const HAIR_TONE = Object.freeze({
-  shadow: '#1a1224',
-  mid: '#342647',
-  highlight: '#5e487a',
 });
 
 const MUCUS_TONE = Object.freeze({
@@ -76,86 +52,6 @@ function makeNasalTissuePalette(p) {
 // ---------------------------------------------------------------------------
 // Multi-Frame 16-Bit Pixel Sprites
 // ---------------------------------------------------------------------------
-
-// Animated H2S sulfur gas molecule (11x11, 2-frame wiggle)
-const H2S_FRAMES = [
-  [
-    '....HHH....',
-    '..HHMMMHH..',
-    '.HMGMMMMMH.',
-    '.HMMMMMMSS.',
-    'HMMMMMMSSSH',
-    'HMMMMMMSSSH',
-    '.HMMMMSSSS.',
-    '.SMMMSSSSS.',
-    '..SSSSSSS..',
-    '....SSS....',
-    '...........',
-  ],
-  [
-    '...HHHHH...',
-    '..HMGMMMH..',
-    '.HMMMMMMMH.',
-    'HMMMMMMSSSH',
-    'HMMMMMMSSSH',
-    '.HMMMMSSSH.',
-    '.HMMSSSSSS.',
-    '..SSSSSSS..',
-    '...SSSSS...',
-    '...........',
-    '...........',
-  ],
-];
-
-const H2S_MAP = Object.freeze({
-  G: '#f7ffbd',
-  H: '#d4f55d',
-  M: '#7cc736',
-  S: '#396b21',
-});
-
-// Water vapor droplet sprite (7x9)
-const WATER_DROP_FRAMES = [
-  [
-    '...H...',
-    '..HHH..',
-    '.HHGMH.',
-    '.HMMMM.',
-    'HMMMMSS',
-    'HMMMSSS',
-    '.MMSSS.',
-    '..SSS..',
-    '.......',
-  ],
-  [
-    '...H...',
-    '..HMH..',
-    '.HHGMH.',
-    '.HMMMM.',
-    'HMMMMSS',
-    'HMMMSSS',
-    '.MMSSS.',
-    '..SSS..',
-    '.......',
-  ],
-];
-
-const WATER_DROP_MAP = Object.freeze({
-  G: '#ffffff',
-  H: '#c4f1ff',
-  M: '#5ec3e6',
-  S: '#2d6c9e',
-});
-
-// Shocked sweat drop / stink spark icon (5x7)
-const SWEAT_SPRITE = [
-  '..H..',
-  '.HGH.',
-  '.HMM.',
-  'HMMSS',
-  'MMSSS',
-  '.SSS.',
-];
 
 // 4 miniature 16-bit factor icons for Scene 6 medallions (11x11)
 const ICON_CLOTH_X = [
@@ -299,59 +195,14 @@ function drawSteamyBathroomTiles(buf, gfx, p, t, seed, steamIntensity = 0.55) {
   }
 }
 
-function drawDashedRing(buf, cx, cy, radius, color, phase = 0) {
-  const steps = Math.max(16, Math.round(radius * 5));
-  for (let i = 0; i < steps; i += 1) {
-    if (((i + Math.floor(phase)) % 4) >= 2) continue;
-    const angle = (i / steps) * Math.PI * 2;
-    const px = Math.round(cx + Math.cos(angle) * radius);
-    const py = Math.round(cy + Math.sin(angle) * radius);
-    buf.setPixel(px, py, color);
-  }
-}
-
 function drawShowerheadAndHotSpray(buf, gfx, p, headX, headY, t, seed) {
-  // Wall pipe extending from right edge to showerhead
-  gfx.rasterizePath({
-    drawPathFn(ctx) {
-      ctx.beginPath();
-      ctx.moveTo(headX + 2, headY - 12);
-      ctx.lineTo(180, headY - 12);
-      ctx.lineTo(180, headY - 6);
-      ctx.lineTo(headX + 8, headY - 6);
-      ctx.lineTo(headX + 4, headY - 1);
-      ctx.lineTo(headX - 2, headY - 3);
-      ctx.closePath();
-      ctx.fill();
-    },
-    tone: CHROME_TONE,
-    outlineHex: p.outline,
-  });
-
-  // 3-tone metallic showerhead bell angled down-left
-  gfx.rasterizePath({
-    drawPathFn(ctx) {
-      ctx.beginPath();
-      ctx.moveTo(headX - 10, headY - 4);
-      ctx.lineTo(headX + 6, headY - 8);
-      ctx.lineTo(headX + 12, headY + 4);
-      ctx.lineTo(headX - 12, headY + 10);
-      ctx.closePath();
-      ctx.fill();
-    },
-    tone: CHROME_TONE,
-    outlineHex: p.outline,
-  });
-
-  // Specular highlight glint on chrome head
-  buf.fillRect(headX - 4, headY - 3, 4, 1, '#ffffff');
-  buf.setPixel(headX + 1, headY - 2, '#eef6ff');
+  gfx.showerhead({ x: headX, y: headY, outlineHex: p.outline });
 
   // Hot water streams spraying down-left with warm steam glow
   const nozzles = [-8, -3, 2, 7];
   for (let i = 0; i < nozzles.length; i += 1) {
     const sx = headX + nozzles[i];
-    const sy = headY + 8 - i * 1.2;
+    const sy = headY + 2 + i * 2.4;
     const ex = sx - 44 - i * 5;
     const ey = sy + 114;
     const drops = gfx.flow({
@@ -375,33 +226,6 @@ function drawShowerheadAndHotSpray(buf, gfx, p, headX, headY, t, seed) {
   }
 }
 
-function drawSulfurCloudPuff(gfx, p, cx, cy, radius, t, phase = 0) {
-  const pulse = Math.sin(t * 4.5 + phase) * 1.5;
-  const layer = gfx.createLayer(Math.ceil(radius * 3.2), Math.ceil(radius * 2.8));
-  const lx = Math.floor(layer.width / 2);
-  const ly = Math.floor(layer.height / 2);
-  layer.fillCircle(lx, ly, radius + pulse * 0.4, SULFUR_TONE.mid);
-  layer.fillCircle(lx - radius * 0.65, ly + 2, radius * 0.72, SULFUR_TONE.mid);
-  layer.fillCircle(lx + radius * 0.65, ly + 1, radius * 0.75, SULFUR_TONE.mid);
-  layer.fillCircle(lx - radius * 0.25, ly - radius * 0.45, radius * 0.62, SULFUR_TONE.mid);
-  layer.fillCircle(lx + radius * 0.3, ly - radius * 0.35, radius * 0.55, SULFUR_TONE.mid);
-  layer.applyThreeToneShading(SULFUR_TONE);
-  layer.applyAutoOutline(p.outline);
-
-  // Subtle internal Bayer dither pockets so cloud looks gaseous & 16-bit
-  for (let y = 0; y < layer.height; y += 1) {
-    for (let x = 0; x < layer.width; x += 1) {
-      if (((x + y) & 3) === 0 && (x & 1) === 0) {
-        const idx = (y * layer.width + x) * 4;
-        if (layer.data[idx + 3] > 200 && layer.data[idx] > 80) {
-          layer.blendPixel(x, y, '#e5ff7a', 0.25);
-        }
-      }
-    }
-  }
-  gfx.composite(layer, Math.round(cx - lx), Math.round(cy - ly));
-}
-
 function drawStinkLines(buf, cx, cy, height, t, phase = 0) {
   for (let i = 0; i < height; i += 1) {
     const wave = Math.round(Math.sin(i * 0.38 - t * 6.5 + phase) * 2.2);
@@ -412,143 +236,13 @@ function drawStinkLines(buf, cx, cy, height, t, phase = 0) {
   }
 }
 
-function drawShowerCharacter(buf, gfx, p, cx, cy, t, shocked = 1) {
-  const bob = Math.round(Math.sin(t * 3.2) * 1.2);
-  const y = cy + bob;
-
-  // Shoulders, upper torso & subtle arm separation (3-tone warm skin + 1px dark outline)
-  gfx.rasterizePath({
-    drawPathFn(ctx) {
-      ctx.beginPath();
-      ctx.moveTo(cx - 24, y + 66);
-      ctx.lineTo(cx - 22, y + 28);
-      ctx.quadraticCurveTo(cx - 20, y + 15, cx - 8, y + 13);
-      ctx.lineTo(cx + 8, y + 13);
-      ctx.quadraticCurveTo(cx + 20, y + 15, cx + 22, y + 28);
-      ctx.lineTo(cx + 24, y + 66);
-      ctx.closePath();
-      ctx.fill();
-    },
-    tone: SKIN_WARM_TONE,
-    outlineHex: p.outline,
-  });
-
-  // Subtle collarbone, arm creases & wet water glint droplets on shoulders so torso has 16-bit detail
-  buf.drawLine(cx - 11, y + 22, cx - 3, y + 24, SKIN_WARM_TONE.shadow, 1);
-  buf.drawLine(cx + 3, y + 24, cx + 11, y + 22, SKIN_WARM_TONE.shadow, 1);
-  buf.drawLine(cx - 14, y + 32, cx - 15, y + 54, SKIN_WARM_TONE.shadow, 1);
-  buf.drawLine(cx + 14, y + 32, cx + 15, y + 54, SKIN_WARM_TONE.shadow, 1);
-  buf.setPixel(cx - 12, y + 19, '#e6f5ff');
-  buf.setPixel(cx + 11, y + 20, '#e6f5ff');
-  buf.setPixel(cx - 6, y + 30, '#c4f1ff');
-  buf.setPixel(cx + 7, y + 34, '#c4f1ff');
-
-  // Neck
-  const neck = gfx.createLayer(16, 14);
-  neck.fillRect(4, 2, 8, 10, SKIN_WARM_TONE.mid);
-  neck.applyThreeToneShading(SKIN_WARM_TONE);
-  neck.applyAutoOutline(p.outline);
-  gfx.composite(neck, cx - 8, y + 5);
-
-  // Ears
-  const ears = gfx.createLayer(36, 12);
-  ears.fillCircle(4, 6, 3, SKIN_WARM_TONE.mid);
-  ears.fillCircle(32, 6, 3, SKIN_WARM_TONE.mid);
-  ears.applyThreeToneShading(SKIN_WARM_TONE);
-  ears.applyAutoOutline(p.outline);
-  gfx.composite(ears, cx - 18, y - 10);
-
-  // Head oval (3-tone skin + outline)
-  const head = gfx.createLayer(36, 38);
-  head.fillCircle(18, 19, 14, SKIN_WARM_TONE.mid);
-  head.fillCircle(18, 22, 12, SKIN_WARM_TONE.mid);
-  head.applyThreeToneShading(SKIN_WARM_TONE);
-  head.applyAutoOutline(p.outline);
-  gfx.composite(head, cx - 18, y - 24);
-
-  // Wet spiky 16-bit hair cap on top of head
-  gfx.rasterizePath({
-    drawPathFn(ctx) {
-      ctx.beginPath();
-      ctx.moveTo(cx - 15, y - 8);
-      ctx.quadraticCurveTo(cx - 16, y - 24, cx - 2, y - 25);
-      ctx.quadraticCurveTo(cx + 14, y - 24, cx + 15, y - 7);
-      ctx.lineTo(cx + 10, y - 12);
-      ctx.lineTo(cx + 4, y - 10);
-      ctx.lineTo(cx - 2, y - 13);
-      ctx.lineTo(cx - 8, y - 9);
-      ctx.closePath();
-      ctx.fill();
-    },
-    tone: HAIR_TONE,
-    outlineHex: p.outline,
-  });
-
-  // Facial expression: shocked wide eyes, furrowed brows, pinched nose / gasping mouth
-  // Left & right eyes
-  buf.fillRect(cx - 9, y - 7, 5, 5, '#ffffff');
-  buf.fillRect(cx + 4, y - 7, 5, 5, '#ffffff');
-  buf.setPixel(cx - 7, y - 5, p.outline);
-  buf.setPixel(cx - 6, y - 5, p.outline);
-  buf.setPixel(cx + 6, y - 5, p.outline);
-  buf.setPixel(cx + 7, y - 5, p.outline);
-  // Dark eyebrows raised in shock
-  buf.drawLine(cx - 10, y - 10, cx - 5, y - 9, p.outline, 1);
-  buf.drawLine(cx + 5, y - 9, cx + 10, y - 10, p.outline, 1);
-
-  // Cheek blush / green nauseous tint when odor hits
-  if (shocked > 0.35) {
-    buf.fillRect(cx - 11, y - 1, 4, 2, '#9fd959', 0.65);
-    buf.fillRect(cx + 7, y - 1, 4, 2, '#9fd959', 0.65);
-  }
-
-  // Open shocked mouth + nose
-  buf.setPixel(cx, y - 2, SKIN_WARM_TONE.shadow);
-  buf.fillRect(cx - 3, y + 1, 6, 4, p.outline);
-  buf.fillRect(cx - 2, y + 2, 4, 2, '#cf2b3e');
-
-  // Raised hand pinching nose when odor peaks
-  if (shocked > 0.45) {
-    gfx.rasterizePath({
-      drawPathFn(ctx) {
-        ctx.beginPath();
-        ctx.moveTo(cx + 16, y + 26);
-        ctx.lineTo(cx + 4, y + 4);
-        ctx.lineTo(cx + 9, y - 3);
-        ctx.lineTo(cx + 22, y + 18);
-        ctx.closePath();
-        ctx.fill();
-      },
-      tone: SKIN_WARM_TONE,
-      outlineHex: p.outline,
-    });
-  }
-
-  // Animated anime-style pixel sweat drop on temple
-  const dropY = y - 14 + Math.round((t * 10) % 6);
-  gfx.sprite(
-    SWEAT_SPRITE,
-    { G: '#ffffff', H: '#c4f1ff', M: '#5ec3e6', S: '#2d6c9e' },
-    cx - 17,
-    dropY,
-    { scale: 1, outlineHex: p.outline },
-  );
+/** The episode's lead, fresh out of his clothes and lit by warm steam. */
+function drawBather(gfx, p, options) {
+  gfx.character({ outfit: 'towel', rim: '#ffb27a', outlineHex: p.outline, ...options });
 }
 
-function drawH2SMolecule(gfx, p, x, y, t, phase = 0, scale = 1) {
-  const frame = gfx.selectSpriteFrame(H2S_FRAMES, t + phase, 5);
-  gfx.sprite(frame, H2S_MAP, Math.round(x - 5 * scale), Math.round(y - 5 * scale), {
-    scale,
-    outlineHex: p.outline,
-  });
-}
-
-function drawWaterDroplet(gfx, p, x, y, t, phase = 0) {
-  const frame = gfx.selectSpriteFrame(WATER_DROP_FRAMES, t + phase, 4);
-  gfx.sprite(frame, WATER_DROP_MAP, Math.round(x - 3), Math.round(y - 4), {
-    scale: 1,
-    outlineHex: p.outline,
-  });
+function drawH2SMolecule(gfx, p, x, y, t, phase = 0) {
+  gfx.molecule({ kind: 'h2s', x, y, t, phase, outlineHex: p.outline });
 }
 
 // ---------------------------------------------------------------------------
@@ -562,7 +256,7 @@ function drawComboFinale(buf, state, { showCallouts = true } = {}) {
   drawDitheredVignetteBars(gfx, p);
 
   const cx = 82;
-  const cy = 144;
+  const cy = 98;
 
   // Radial warm-danger Bayer-dithered aura behind central badge
   const auraR = Math.round(48 + Math.sin(t * 5) * 4);
@@ -587,10 +281,10 @@ function drawComboFinale(buf, state, { showCallouts = true } = {}) {
 
   // 4 Factor Medallions orbiting at corners inside Safe Zone
   const factors = [
-    { x: 36, y: 102, icon: ICON_CLOTH_X, tone: DENIM_TONE, col: '#82b0e8', ph: 0.0 },
-    { x: 128, y: 102, icon: ICON_FLAME, tone: p.tones.primary, col: '#f79f4a', ph: 1.4 },
-    { x: 36, y: 186, icon: ICON_BOX, tone: p.tones.danger, col: '#ff7066', ph: 2.8 },
-    { x: 128, y: 186, icon: ICON_HUMID, tone: p.tones.highlight, col: '#9eedd5', ph: 4.2 },
+    { x: 32, y: 112, icon: ICON_CLOTH_X, tone: DENIM_TONE, col: '#82b0e8', ph: 0.0 },
+    { x: 132, y: 112, icon: ICON_FLAME, tone: p.tones.primary, col: '#f79f4a', ph: 1.4 },
+    { x: 32, y: 180, icon: ICON_BOX, tone: p.tones.danger, col: '#ff7066', ph: 2.8 },
+    { x: 132, y: 180, icon: ICON_HUMID, tone: p.tones.highlight, col: '#9eedd5', ph: 4.2 },
   ];
 
   // Energy streams flowing from all 4 medallions into central odor core
@@ -638,9 +332,9 @@ function drawComboFinale(buf, state, { showCallouts = true } = {}) {
     );
   }
 
-  // Central giant 3-tone sulfur cloud core + bright "X2" pixel emblem
-  drawSulfurCloudPuff(gfx, p, cx, cy, 20, t, 0.5);
-  drawDashedRing(buf, cx, cy, 29, '#f6a84c', t * 10);
+  // The bather suffers under a giant gas cloud stamped with the "X2" emblem
+  drawBather(gfx, p, { x: cx, y: 214, t, expression: 'pain', pose: 'shock', talking: state.isSpeaking });
+  gfx.gasCloud({ x: cx, y: cy, radius: 23, t, phase: 0.5 });
 
   const badgePop = easeOutCubic(clamp(beatProgress * 2.6, 0.25, 1));
   const badgeScale = badgePop > 0.65 ? 2 : 1;
@@ -671,18 +365,18 @@ function drawComboFinale(buf, state, { showCallouts = true } = {}) {
   if (showCallouts) {
     state.ui.callout({
       label: '4 YẾU TỐ',
-      targetX: 128,
-      targetY: 94,
+      targetX: 132,
+      targetY: 102,
       labelX: 88,
       labelY: 50,
       color: '#f6a84c',
     });
     state.ui.callout({
       label: 'MÙI GẤP ĐÔI',
-      targetX: cx,
-      targetY: cy + 16,
-      labelX: 16,
-      labelY: 196,
+      targetX: cx - 22,
+      targetY: cy - 2,
+      labelX: 14,
+      labelY: 68,
       color: '#e5ff7a',
     });
   }
@@ -721,30 +415,37 @@ export const episode = {
         // 3. Chrome showerhead & hot spraying water streams at upper-right
         drawShowerheadAndHotSpray(buf, gfx, p, 134, 80, t, `${seed}:s1-shower`);
 
-        // 4. Shocked 16-bit JRPG character standing under shower
-        drawShowerCharacter(buf, gfx, p, 72, 136, t, beatProgress);
-
-        // 5. Erupting green-yellow sulfur gas plume curling straight up to character's nose!
+        // 4. Gas billows up behind the bather, who relaxes, notices, then pinches his nose
         const rise = easeOutCubic(clamp(beatProgress * 1.25, 0.15, 1));
         const cloudY = lerp(212, 146, rise);
-        drawSulfurCloudPuff(gfx, p, 52, cloudY + 34, 14, t, 0.2);
-        drawSulfurCloudPuff(gfx, p, 94, cloudY + 28, 12, t, 1.5);
-        drawSulfurCloudPuff(gfx, p, 70, cloudY + 8, 11 + rise * 4, t, 2.4);
+        gfx.gasCloud({ x: 38, y: cloudY + 26, radius: 13 + rise * 5, t, phase: 0.2 });
+        gfx.gasCloud({ x: 108, y: cloudY + 18, radius: 12 + rise * 5, t, phase: 1.5 });
+
+        const reaction =
+          beatProgress < 0.2
+            ? { expression: 'happy', pose: 'idle' }
+            : beatProgress < 0.55
+              ? { expression: 'shock', pose: 'shock' }
+              : { expression: 'disgust', pose: 'pinch_nose' };
+        drawBather(gfx, p, { x: 72, y: 213, t, talking: state.isSpeaking, ...reaction });
+
+        // 5. Fresh puffs curl around his feet in front
+        gfx.gasCloud({ x: 48, y: 210, radius: 9 + rise * 3, t, phase: 2.4 });
+        gfx.gasCloud({ x: 98, y: 211, radius: 8 + rise * 3, t, phase: 3.6 });
 
         // Wavy comic 16-bit stink ribbons curling straight upward from the clouds
-        drawStinkLines(buf, 48, cloudY + 12, 26, t, 0.3);
-        drawStinkLines(buf, 72, cloudY - 4, 28, t, 1.7);
-        drawStinkLines(buf, 96, cloudY + 8, 24, t, 3.1);
+        drawStinkLines(buf, 32, cloudY + 8, 26, t, 0.3);
+        drawStinkLines(buf, 114, cloudY + 2, 24, t, 3.1);
 
         // Flowing odor particles & wavy stink ribbons rising into nose
         const odorFlow = gfx.flow({
           seed: `${seed}:s1-odor`,
           t: t * 1.5,
           points: [
-            [70, 214],
-            [56, 184],
-            [80, 158],
-            [72, 134],
+            [106, 208],
+            [116, 184],
+            [100, 168],
+            [78, 162],
           ],
           count: 18,
           speed: 44,
@@ -756,9 +457,9 @@ export const episode = {
         }
 
         // Animated H2S molecule sprites bobbing up around the character
-        drawH2SMolecule(gfx, p, 44, lerp(200, 132, rise), t, 0.3);
-        drawH2SMolecule(gfx, p, 102, lerp(206, 140, rise), t, 1.1);
-        drawH2SMolecule(gfx, p, 60, lerp(194, 118, rise), t, 2.2);
+        drawH2SMolecule(gfx, p, 28, lerp(200, 136, rise), t, 0.3);
+        drawH2SMolecule(gfx, p, 122, lerp(206, 142, rise), t, 1.1);
+        drawH2SMolecule(gfx, p, 112, lerp(194, 118, rise), t, 2.2);
 
         // Rising hot steam motes across the shower stall
         const steamFlakes = gfx.flakes({
@@ -789,7 +490,7 @@ export const episode = {
         });
         state.ui.callout({
           label: 'KHÍ LƯU HUỲNH',
-          targetX: 52,
+          targetX: 34,
           targetY: Math.round(cloudY + 24),
           labelX: 12,
           labelY: 184,
@@ -1137,74 +838,19 @@ export const episode = {
           }
         }
 
-        // 4. Expressive 16-bit side-profile character bust inside shower cabin (facing right, nose sniffing rising gas)
-        // Neck & upper shoulder silhouette
-        gfx.rasterizePath({
-          drawPathFn(ctx) {
-            ctx.beginPath();
-            ctx.moveTo(64, 114);
-            ctx.lineTo(84, 114);
-            ctx.quadraticCurveTo(90, 122, 92, 130);
-            ctx.lineTo(58, 130);
-            ctx.quadraticCurveTo(60, 120, 64, 114);
-            ctx.closePath();
-            ctx.fill();
-          },
-          tone: SKIN_WARM_TONE,
-          outlineHex: p.outline,
-        });
-
-        // Sculpted profile head with forehead, prominent nose, lips & chin
-        gfx.rasterizePath({
-          drawPathFn(ctx) {
-            ctx.beginPath();
-            ctx.moveTo(68, 80);
-            ctx.quadraticCurveTo(86, 78, 91, 90);
-            ctx.lineTo(93, 95); // brow/bridge
-            ctx.lineTo(99, 102); // crisp nose tip
-            ctx.lineTo(93, 105); // under nose
-            ctx.lineTo(94, 109); // upper lip
-            ctx.lineTo(92, 114); // chin
-            ctx.quadraticCurveTo(80, 118, 69, 114);
-            ctx.quadraticCurveTo(61, 102, 68, 80);
-            ctx.closePath();
-            ctx.fill();
-          },
-          tone: SKIN_WARM_TONE,
-          outlineHex: p.outline,
-        });
-
-        // Wet dark spiky hair cap covering crown & back of head
-        gfx.rasterizePath({
-          drawPathFn(ctx) {
-            ctx.beginPath();
-            ctx.moveTo(64, 106);
-            ctx.quadraticCurveTo(58, 92, 66, 79);
-            ctx.quadraticCurveTo(79, 73, 91, 83);
-            ctx.lineTo(87, 89);
-            ctx.lineTo(81, 86);
-            ctx.lineTo(75, 92);
-            ctx.lineTo(71, 96);
-            ctx.lineTo(70, 106);
-            ctx.closePath();
-            ctx.fill();
-          },
-          tone: HAIR_TONE,
-          outlineHex: p.outline,
-        });
-
-        // Crisp side-profile facial details: eye, eyebrow, ear contour, gasping mouth & nostril
-        buf.fillRect(85, 93, 4, 4, '#ffffff');
-        buf.setPixel(88, 95, p.outline);
-        buf.setPixel(88, 94, p.outline);
-        buf.drawLine(84, 90, 90, 91, p.outline, 1); // furrowed brow
-        buf.drawLine(72, 99, 72, 103, SKIN_WARM_TONE.shadow, 1); // ear crease
-        buf.setPixel(95, 103, p.outline); // nostril
-        buf.fillRect(90, 108, 3, 2, '#cf2b3e'); // dismayed open mouth
+        // 4. The bather in profile: sniffs, recoils as the gas reaches his nose, then holds it shut
         if (isClosed) {
-          // Green nauseous cheek tint when cabin fills with dense gas
-          buf.fillRect(81, 100, 4, 3, '#9fd959', 0.65);
+          const fill = lerp(9, 17, beatProgress);
+          gfx.gasCloud({ x: 48, y: 112, radius: fill, t, phase: 0.4 });
+          gfx.gasCloud({ x: 116, y: 104, radius: fill, t, phase: 2.1 });
+          gfx.gasCloud({ x: 112, y: 184, radius: fill * 0.9, t, phase: 3.8 });
         }
+        const recoil = isClosed
+          ? { expression: 'disgust', pose: 'pinch_nose' }
+          : beatProgress < 0.45
+            ? { expression: 'think', pose: 'idle' }
+            : { expression: 'shock', pose: 'shock' };
+        drawBather(gfx, p, { x: 76, y: 206, t, view: 'right', ...recoil });
 
         // Subtle diagonal glass reflection streaks on enclosed shower cabin
         buf.drawLine(boxL + 10, boxT + 14, boxL + 26, boxT + 30, '#e6f5ff', 1, 0.24);
@@ -1213,11 +859,12 @@ export const episode = {
 
         // 5. H2S molecules shooting up (beat 1) vs ricocheting & piling up against cabin walls (beat 2)
         if (!isClosed) {
-          for (let i = 0; i < 7; i += 1) {
-            const prog = (t * 0.9 + i * 0.14) % 1;
-            const startX = 44 + (i % 4) * 24;
-            const mx = lerp(startX, 106, prog * 0.65) + Math.sin(t * 8 + i * 2) * 3;
-            const my = lerp(boxB - 14, 104, prog);
+          for (let i = 0; i < 4; i += 1) {
+            const prog = (t * 0.6 + i * 0.25) % 1;
+            // Rise in front of him and curl in toward the nose, keeping his body visible
+            const startX = 112 + (i % 3) * 8;
+            const mx = lerp(startX, 108, prog * prog) + Math.sin(t * 5 + i * 2) * 3;
+            const my = lerp(boxB - 14, 86, prog);
             drawH2SMolecule(gfx, p, mx, my, t, i * 0.6);
           }
           // Glowing upward chevron arrows showing thermal lift
@@ -1231,9 +878,9 @@ export const episode = {
         } else {
           // Ricocheting crowded molecules trapped around the cabin walls (kept clear of character's face!)
           const orbitZones = [
-            { x0: 34, x1: 52, y0: 84, y1: 196 },
-            { x0: 104, x1: 128, y0: 84, y1: 196 },
-            { x0: 36, x1: 126, y0: 140, y1: 198 },
+            { x0: 34, x1: 46, y0: 84, y1: 196 },
+            { x0: 112, x1: 130, y0: 84, y1: 196 },
+            { x0: 36, x1: 126, y0: 80, y1: 104 },
           ];
           for (let i = 0; i < 10; i += 1) {
             const z = orbitZones[i % orbitZones.length];
@@ -1278,7 +925,7 @@ export const episode = {
           state.ui.callout({
             label: 'BỐC LÊN MŨI',
             targetX: 98,
-            targetY: 102,
+            targetY: 153,
             labelX: 84,
             labelY: 48,
             color: '#e5ff7a',
@@ -1294,7 +941,7 @@ export const episode = {
           });
           state.ui.callout({
             label: 'KHÍ ĐẶC QUÁNH',
-            targetX: 68,
+            targetX: 42,
             targetY: 158,
             labelX: 12,
             labelY: 196,
@@ -1479,7 +1126,7 @@ export const episode = {
           const mx = rx + Math.sin(t * 3 + i * 2) * 5;
           drawH2SMolecule(gfx, p, mx, my, t, i * 0.8);
           // Pairing water droplet right beside odorant helping dissolve it
-          drawWaterDroplet(gfx, p, mx - 11, lerp(60, 120, (prog + 0.35) % 1), t, i);
+gfx.droplet({ x: mx - 13, y: lerp(60, 120, (prog + 0.35) % 1), size: 5, t, phase: i, outlineHex: p.outline });
         }
 
         // Sparkling dissolved odor particles inside mucus

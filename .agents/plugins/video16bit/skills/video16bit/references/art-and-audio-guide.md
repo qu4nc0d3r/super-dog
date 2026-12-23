@@ -53,6 +53,51 @@ state.gfx.composite(cell, 70, 120);
 state.gfx.ditherFill(0, 180, 180, 40, state.palette.bg, state.palette.bgDark, 0.5);
 ```
 
+### Shared Character & Props (use these before drawing your own)
+
+`state.gfx.character(options)` draws the shared chibi RPG character. `(x, y)` is the ground under the feet; the figure is about 62×86 px, so `y: 213` stands it just above the dialogue box. Breathing, blinking, and lip sync come from `t` and `talking`.
+
+```js
+state.gfx.character({
+  x: 72,
+  y: 213,
+  t: state.t,
+  talking: state.isSpeaking,
+  view: 'front',
+  expression: state.beatProgress < 0.3 ? 'happy' : 'shock',
+  pose: state.beatProgress < 0.3 ? 'wave' : 'shock',
+  hairStyle: 'spiky',
+  hair: 'black',
+  skin: 'light',
+  outfit: 'labcoat',
+  rim: '#ffb27a',
+  outlineHex: state.palette.outline,
+});
+```
+
+| Option | Values |
+| --- | --- |
+| `view` | `front`, `right`, `left` |
+| `expression` | `neutral`, `happy`, `shock`, `disgust`, `pain`, `think` |
+| `pose` | `idle`, `pinch_nose`, `shock`, `think`, `point`, `wave` |
+| `hairStyle` | `spiky`, `short`, `bob`, `ponytail` |
+| `hair` | `black`, `brown`, `blond`, `red`, `teal`, or a 3-tone ramp |
+| `skin` | `light`, `tan`, `brown`, `dark`, or a 3-tone ramp |
+| `outfit` | `tshirt`, `labcoat`, `towel` (recolor with `top` / `bottom` ramps) |
+| `rim` | Back-light color matching the scene's light source |
+
+Keep the default look (`spiky` + `black` + `light`) for the lead, and vary hair, skin, and outfit for other people. Change expression or pose at least once per scene.
+
+Props, all animated from `t` and offset by `phase`:
+
+- `state.gfx.gasCloud({ x, y, radius, t, phase, tone, density })`: soft churning vapor, smoke, or steam.
+- `state.gfx.molecule({ x, y, kind, t, phase, scale, outlineHex })`: `h2s`, `h2o`, `co2`, `o2`, `n2`, `ch4`.
+- `state.gfx.droplet({ x, y, size, t, phase, stretch, tone, outlineHex })`
+- `state.gfx.cell({ x, y, radius, tone, nucleus, mood, t, phase, outlineHex, rim })`: moods `calm`, `happy`, `angry`, `scared`.
+- `state.gfx.showerhead({ x, y, wallX, tone, outlineHex })`
+- `state.gfx.groundShadow(cx, cy, rx, ry)`: contact shadow under standing objects.
+- `state.gfx.solid(polygons, tone, { outlineHex, roundness, rim, ambient })`: turns any silhouette into a lit, outlined volume. `smoothClosedPath`, `ellipsePoints`, and `limbPolygons` from `engine/gfx/shading.mjs` build smooth silhouettes.
+
 ### Hard-Alpha Organic Vector Paths (`rasterizePath`)
 
 Use `state.gfx.rasterizePath(options)` for complex silhouettes (hands, needles, organs, tools, flames) without anti-aliased fringes. Alpha is hard-thresholded (`>= 128`), optionally shaded with 3-tone top-left lighting, outlined by 1px, and composited cleanly onto `buf`:

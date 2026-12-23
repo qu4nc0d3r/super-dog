@@ -12,7 +12,8 @@ Always-on constraints for authoring and editing 16-bit RPG vertical Short episod
 ## 2. 16-Bit SNES/GBA Art Direction
 
 - Pick one of the 5 calibrated presets from `PALETTES` (`medical_anatomy`, `cosmic_space`, `tech_circuit`, `chemistry_heat`, `nature_earth`).
-- Foreground subjects must use **3-tone shading** (`shadow`, `mid`, `highlight` via `applyThreeToneShading` or hand-shaded sprites) and a **1px dark outline** (`palette.outline` via `applyAutoOutline` or `outlineHex`).
+- Foreground subjects must use **3-tone shading** (`shadow`, `mid`, `highlight` via `applyThreeToneShading` or hand-shaded sprites), or the shared 5-step helpers built on it (`state.gfx.character`, `molecule`, `cell`, `solid`, ...), and a **1px dark outline** (`palette.outline` via `applyAutoOutline` or `outlineHex`).
+- Draw people with `state.gfx.character(...)` so every episode shares one cast. Do not hand-draw a new human per episode.
 - Backgrounds and large regions must use **Bayer 4×4 dithering** (`state.gfx.ditherFill(...)`) or procedural organic surfaces (`state.gfx.surface(...)`). Never ship large flat unshaded rectangles or bare circles ("programmer art").
 - Pixel art is authored at `180×320` (`6×` nearest-neighbor upscale to `1080×1920`); UI/text renders on the separate `360×640` layer (`3×` integer upscale).
 
