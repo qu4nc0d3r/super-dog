@@ -166,7 +166,8 @@ async function loadEpisodeMetaAndTiming(episodeDir, timingPath) {
   return { meta, slug, timing };
 }
 
-function waitForDevToolsPort(chromeProc, timeoutMs = 15000) {
+// A cold Chrome start on a GitHub-hosted runner can take more than 15s.
+function waitForDevToolsPort(chromeProc, timeoutMs = 60000) {
   return new Promise((resolve, reject) => {
     let stderrBuf = '';
     let settled = false;
