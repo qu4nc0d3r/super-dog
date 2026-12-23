@@ -62,9 +62,11 @@ Consult [`references/art-and-audio-guide.md`](./references/art-and-audio-guide.m
        "caption": "<engaging 1–2 sentence caption>",
        "hashtags": ["#16bit", "#pixelart", "#khoahoc"]
      },
+     "thumbnail": { "scene": "<scene id>", "beat": "<beat id>", "at": 0.95 },
      "createdAt": "YYYY-MM-DD"
    }
    ```
+   - **`thumbnail`** picks the video moment used as the cover image. `at` is the `0..1` progress through the beat; `beat` may be omitted for the scene's first beat. Choose a frame with the character, a strong expression, and finished dialogue, which usually means `at` near `0.95` (the default). Without it the cover falls at 25% of the video, wherever that lands.
 4. Write `episodes/<slug>/scenes.mjs` exporting `export const episode = { scenes: [...] }`:
    - **Dialogue limits:** Locked `12px 'Fusion Pixel'` box allows **`<= 3` lines** and **`<= 26` characters/line** (NFC-normalized). Without TTS, beat duration respects `max(minDuration, dialogue.length / 18 + 0.25 + 0.45)`.
    - **`ttsText` hygiene:** Whenever `tts.enabled === true` (or when abbreviations/numbers/units/loanwords appear), provide a dedicated `ttsText` per beat in natural spoken phrasing so `VieNeu-TTS` (~180 syllables/min) or `Kokoro-82M` (~150 words/min) pronounces every token cleanly. Each spoken beat stretches to `max(minDuration, wavDuration + 0.25 + 0.45)`.
@@ -86,7 +88,7 @@ npm run preview -- episodes/<slug> --out tmp/preview-<slug> --count 6 --safe-zon
 ```
 
 - `npm run validate` must exit `0` (`Validation: VALID`) with zero errors and prints the beat-by-beat table including `ttsText` and estimated durations (`no-TTS` vs `Estimated TTS duration`).
-- `npm run preview` uses system Chrome CDP against an ephemeral `127.0.0.1` HTTP server to capture 4–6 full `1080×1920` PNG keyframes with the `--safe-zone` overlay and verifies `fontsLoaded=true` (`Fusion Pixel` + `VT323`).
+- `npm run preview` uses system Chrome CDP against an ephemeral `127.0.0.1` HTTP server to capture 4–6 full `1080×1920` PNG keyframes with the `--safe-zone` overlay and verifies `fontsLoaded=true` (`Fusion Pixel` + `VT323`). When `meta.json` sets `thumbnail`, it also writes `thumbnail.png`, the cover image to review.
 
 ---
 

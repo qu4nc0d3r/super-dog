@@ -9,7 +9,7 @@
  *   4. Start ephemeral 127.0.0.1 HTTP server serving repo + mapped episode files + `/__timing.json` inside `try/finally`.
  *   5. Run CI-isolated `seek2mp4` -> `<tmpDir>/video-only.mp4`.
  *   6. Mux video + soundtrack via FFmpeg (`-c:v copy -c:a copy -movflags +faststart`) -> `<outDir>/<slug>.mp4`.
- *   7. Extract `<outDir>/<slug>-thumb.png` at ~25% of `totalDuration`.
+ *   7. Extract `<outDir>/<slug>-thumb.png` at `meta.thumbnail` (default ~25% of `totalDuration`).
  *   8. Verify output via `verifyMp4File` and fail loudly if `!ok`.
  *
  * Usage:
@@ -33,6 +33,7 @@ import {
 } from '../engine/core/timeline.mjs';
 import { startStaticServer } from './http-server.mjs';
 import { hashEpisodeSource } from './source-hash.mjs';
+import { resolveThumbnailTime } from './thumbnail.mjs';
 import { validateEpisode } from './validate-episode.mjs';
 import { verifyMp4File } from './verify-mp4.mjs';
 
@@ -137,6 +138,7 @@ export function applyMetaOverrides(
  *   meta: object,
  *   port: number,
  *   totalDuration: number,
+ *   timing?: object | null, // Required to honor meta.thumbnail
  *   ciDepsDir?: string | null,
  *   tmpDir?: string | null,
  *   kokoroCacheDir?: string | null,
@@ -151,6 +153,7 @@ export function buildRenderPlan({
   meta,
   port,
   totalDuration,
+  timing = null,
   ciDepsDir = null,
   tmpDir = null,
   kokoroCacheDir = null,
@@ -280,14 +283,10 @@ export function buildRenderPlan({
     ],
   };
 
-  const safeDur =
-    typeof totalDuration === 'number' && Number.isFinite(totalDuration) && totalDuration > 0
-      ? totalDuration
-      : 0;
-  const thumbTimestamp =
-    safeDur > 0
-      ? Number(Math.max(0, Math.min(safeDur * 0.25, Math.max(0, safeDur - 0.05))).toFixed(3))
-      : 0;
+  const thumbTimestamp = resolveThumbnailTime(timing ? meta?.thumbnail : null, {
+    totalDuration,
+    scenes: timing?.scenes,
+  });
 
   const thumbCmd = {
     bin: 'ffmpeg',
@@ -572,6 +571,7 @@ export async function renderEpisode({
         meta: effectiveMeta,
         port: server.port,
         totalDuration,
+        timing,
         ciDepsDir,
         tmpDir,
         kokoroCacheDir,
@@ -612,7 +612,7 @@ export async function renderEpisode({
       env,
     });
 
-    // Step 7: Extract thumbnail PNG at ~25% of totalDuration.
+    // Step 7: Extract thumbnail PNG at the moment chosen by meta.thumbnail.
     await execCmd({
       label: 'thumb',
       bin: finalPlan.thumbCmd.bin,

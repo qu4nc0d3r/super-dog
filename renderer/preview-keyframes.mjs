@@ -19,6 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { OUTPUT_HEIGHT, OUTPUT_WIDTH } from '../engine/core/constants.mjs';
 import { computeDefaultTiming } from '../engine/core/timeline.mjs';
 import { startStaticServer } from './http-server.mjs';
+import { resolveThumbnailTime } from './thumbnail.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -550,7 +551,7 @@ export async function captureKeyframes({
   }
 
   const chromeBin = findChromeBinary(env);
-  const { slug, timing } = await loadEpisodeMetaAndTiming(episodeDir, timingPath);
+  const { meta, slug, timing } = await loadEpisodeMetaAndTiming(episodeDir, timingPath);
   const resolvedOutDir = path.resolve(outDir || path.join(REPO_ROOT, 'tmp', 'preview', slug));
   await fs.mkdir(resolvedOutDir, { recursive: true });
 
@@ -715,11 +716,16 @@ export async function captureKeyframes({
       );
     }
 
-    const timestamps = sampleKeyframeTimestamps(timing, sampleCount);
+    const shots = sampleKeyframeTimestamps(timing, sampleCount).map((t, i) => ({
+      t,
+      fileName: `keyframe-${String(i + 1).padStart(2, '0')}.png`,
+    }));
+    if (meta.thumbnail) {
+      shots.push({ t: resolveThumbnailTime(meta.thumbnail, timing), fileName: 'thumbnail.png' });
+    }
     const files = [];
 
-    for (let i = 0; i < timestamps.length; i += 1) {
-      const t = timestamps[i];
+    for (const { t, fileName } of shots) {
       const seekEval = await cdp.send('Runtime.evaluate', {
         expression: `(async () => {
           if (typeof window.seek !== 'function') throw new Error('window.seek is not a function');
@@ -749,7 +755,6 @@ export async function captureKeyframes({
 
       const shot = await cdp.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
       const pngBuffer = Buffer.from(shot.data, 'base64');
-      const fileName = `keyframe-${String(i + 1).padStart(2, '0')}.png`;
       const outPath = path.join(resolvedOutDir, fileName);
       await fs.writeFile(outPath, pngBuffer);
       files.push(outPath);

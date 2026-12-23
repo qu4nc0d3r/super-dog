@@ -553,12 +553,15 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   );
   assert.ok(uploadPagesStep, 'deploy-pages must use actions/upload-pages-artifact');
   assert.equal(uploadPagesStep.with?.path, '_site');
+  // Artifacts outlive a failed attempt, so a fixed name makes "Re-run failed jobs" find two and fail.
+  assert.match(String(uploadPagesStep.with?.name), /\$\{\{ github\.run_attempt \}\}/);
 
   const deployActionStep = deployPages.steps.find((s) =>
     String(s.uses || '').startsWith('actions/deploy-pages@'),
   );
   assert.ok(deployActionStep, 'deploy-pages must use actions/deploy-pages');
   assert.equal(deployActionStep.id, 'deployment');
+  assert.equal(deployActionStep.with?.artifact_name, uploadPagesStep.with.name);
 
   // Security guardrail: never interpolate github.event.inputs.* or inputs.* directly inside run: shell scripts
   for (const [jobName, job] of [...Object.entries(doc.jobs), ...Object.entries(one.jobs)]) {
