@@ -347,15 +347,14 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   const { doc } = await parseWorkflowYaml();
   const { doc: one } = await parseWorkflowYaml(RENDER_ONE_PATH);
 
-  // Trigger configuration: push to main + workflow_dispatch with 4 typed inputs
+  // Trigger configuration: push to main + workflow_dispatch with typed inputs
   assert.ok(doc.on, 'workflow must define triggers under "on:"');
   assert.deepEqual(doc.on.push?.branches, ['main']);
   const inputs = doc.on.workflow_dispatch?.inputs ?? {};
-  for (const inputName of ['episode_slug', 'tts_override', 'lang_override', 'voice_override']) {
+  for (const inputName of ['episode_slug', 'tts_override', 'voice_override']) {
     assert.ok(inputs[inputName], `workflow_dispatch missing input "${inputName}"`);
   }
   assert.deepEqual(inputs.tts_override.options, ['auto', 'on', 'off']);
-  assert.deepEqual(inputs.lang_override.options, ['auto', 'vi', 'en']);
 
   // Four jobs: test -> plan -> render -> deploy-pages on ubuntu-24.04
   const { plan, render: caller, 'deploy-pages': deployPages } = doc.jobs ?? {};
@@ -478,7 +477,7 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
     String(s.run || '').includes('node renderer/render-episode.mjs'),
   );
   assert.ok(renderExecStep, 'render job must invoke renderer/render-episode.mjs');
-  for (const flag of ['--out-dir', '--tts', '--lang', '--voice', '--kokoro-cache', '--python-bin']) {
+  for (const flag of ['--out-dir', '--tts', '--voice', '--kokoro-cache', '--python-bin']) {
     assert.ok(
       String(renderExecStep.run || '').includes(flag),
       `render-episode.mjs invocation missing expected flag ${flag}`,
@@ -625,7 +624,7 @@ test('every run: script in the render workflows passes bash -n syntax check', as
   }
 });
 
-test('workflow resolve-meta step executes cleanly for Mode 1 (VI no-TTS), Mode 2 (VI TTS override), Mode 3 (EN Kokoro), and lang override', async () => {
+test('workflow resolve-meta step executes cleanly for Mode 1 (VI no-TTS), Mode 2 (VI TTS override), and Mode 3 (EN Kokoro)', async () => {
   const { doc } = await parseWorkflowYaml(RENDER_ONE_PATH);
   const resolveStep = doc.jobs.render.steps.find((s) => s.id === 'resolve-meta');
   assert.ok(resolveStep?.run, 'render job must have a resolve-meta step with run script');
@@ -641,7 +640,6 @@ test('workflow resolve-meta step executes cleanly for Mode 1 (VI no-TTS), Mode 2
           ...process.env,
           GITHUB_OUTPUT: ghOut,
           TTS_OVERRIDE: '',
-          LANG_OVERRIDE: '',
           VOICE_OVERRIDE: '',
           ...envOverrides,
         },
@@ -668,7 +666,6 @@ test('workflow resolve-meta step executes cleanly for Mode 1 (VI no-TTS), Mode 2
       await runResolve({
         EPISODE_SLUG: 'tattoo-ink-skin',
         TTS_OVERRIDE: 'on',
-        LANG_OVERRIDE: 'auto',
       }),
       {
         tts_enabled: 'true',
@@ -685,21 +682,6 @@ test('workflow resolve-meta step executes cleanly for Mode 1 (VI no-TTS), Mode 2
       lang: 'en',
       voice: 'af_heart',
     });
-
-    // Mode 4: lang_override=en on VI episode resets voice cleanly to EN default af_heart
-    assert.deepEqual(
-      await runResolve({
-        EPISODE_SLUG: 'tattoo-ink-skin',
-        TTS_OVERRIDE: 'on',
-        LANG_OVERRIDE: 'en',
-      }),
-      {
-        tts_enabled: 'true',
-        tts_flag: 'on',
-        lang: 'en',
-        voice: 'af_heart',
-      },
-    );
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }

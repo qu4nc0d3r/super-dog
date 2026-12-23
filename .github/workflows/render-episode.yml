@@ -20,15 +20,6 @@ on:
           - auto
           - 'on'
           - 'off'
-      lang_override:
-        description: 'Override episode meta.json lang'
-        required: false
-        default: 'auto'
-        type: choice
-        options:
-          - auto
-          - vi
-          - en
       voice_override:
         description: 'Override episode meta.json tts.voice (leave blank for meta/language default)'
         required: false

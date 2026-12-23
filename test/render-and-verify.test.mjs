@@ -585,44 +585,23 @@ test('buildRenderPlan enables audio/tts.py iff effective tts.enabled === true an
   );
 });
 
-test('applyMetaOverrides switches default voice when lang changes without explicit --voice', () => {
+test('applyMetaOverrides applies tts and voice without mutating meta, and falls back to the default voice for the language', () => {
   const viMeta = makeFixtureMeta({
-    lang: 'vi',
-    tts: { enabled: false, voice: 'Hải Đăng', speed: 1.0, refAudio: 'audio/voices/sample.wav' },
+    tts: { enabled: false, voice: 'Hải Đăng', speed: 1.0, refAudio: null },
   });
-
-  const switchedToEn = applyMetaOverrides(viMeta, { ttsOverride: 'on', langOverride: 'en' });
-  assert.equal(switchedToEn.lang, 'en');
-  assert.equal(switchedToEn.tts.enabled, true);
-  assert.equal(switchedToEn.tts.voice, 'af_heart');
-  assert.equal(switchedToEn.tts.refAudio, null);
-  // Original meta must remain unmutated
-  assert.equal(viMeta.lang, 'vi');
+  const overridden = applyMetaOverrides(viMeta, { ttsOverride: 'on', voiceOverride: 'Mai Anh' });
+  assert.equal(overridden.lang, 'vi');
+  assert.equal(overridden.tts.enabled, true);
+  assert.equal(overridden.tts.voice, 'Mai Anh');
   assert.equal(viMeta.tts.enabled, false);
   assert.equal(viMeta.tts.voice, 'Hải Đăng');
 
-  const enMeta = makeFixtureMeta({
-    lang: 'en',
-    tts: { enabled: true, voice: 'af_heart', speed: 1.0, refAudio: null },
-  });
-  const switchedToVi = applyMetaOverrides(enMeta, { langOverride: 'vi' });
-  assert.equal(switchedToVi.lang, 'vi');
-  assert.equal(switchedToVi.tts.enabled, true);
-  assert.equal(switchedToVi.tts.voice, 'Hải Đăng');
-
-  const explicitVoice = applyMetaOverrides(viMeta, {
-    ttsOverride: 'on',
-    langOverride: 'en',
-    voiceOverride: 'bm_george',
-  });
-  assert.equal(explicitVoice.lang, 'en');
-  assert.equal(explicitVoice.tts.voice, 'bm_george');
-
+  const enMeta = makeFixtureMeta({ lang: 'en', tts: { enabled: true, speed: 1.0 } });
   const disabledTts = applyMetaOverrides(enMeta, { ttsOverride: 'off' });
+  assert.equal(disabledTts.lang, 'en');
   assert.equal(disabledTts.tts.enabled, false);
   assert.equal(disabledTts.tts.voice, 'af_heart');
 
-  assert.throws(() => applyMetaOverrides(viMeta, { langOverride: 'fr' }), /lang/i);
   assert.throws(() => applyMetaOverrides(viMeta, { ttsOverride: 'maybe' }), /tts/i);
 });
 
@@ -639,7 +618,7 @@ test('applyMetaOverrides clears refAudio when same-language --voice override is 
   // Original meta must remain unmutated
   assert.equal(viMeta.tts.refAudio, 'audio/voices/sample.wav');
 
-  // Without lang or voice override, refAudio is preserved
+  // Without voice override, refAudio is preserved
   const preserved = applyMetaOverrides(viMeta, { ttsOverride: 'on' });
   assert.equal(preserved.tts.voice, 'Hải Đăng');
   assert.equal(preserved.tts.refAudio, 'audio/voices/sample.wav');
@@ -652,8 +631,6 @@ test('parseRenderCliArgs parses all supported flags including --python-bin and -
     'dist/tattoo-ink-skin',
     '--tts',
     'on',
-    '--lang',
-    'en',
     '--voice',
     'af_heart',
     '--kokoro-cache',
@@ -665,7 +642,6 @@ test('parseRenderCliArgs parses all supported flags including --python-bin and -
     episodeDir: 'episodes/tattoo-ink-skin',
     outDir: 'dist/tattoo-ink-skin',
     ttsOverride: 'on',
-    langOverride: 'en',
     voiceOverride: 'af_heart',
     kokoroCacheDir: '/tmp/kokoro',
     pythonBin: '.venv-en/bin/python',
@@ -679,7 +655,9 @@ test('parseRenderCliArgs parses all supported flags including --python-bin and -
 // ---------------------------------------------------------------------------
 
 test('renderEpisode orchestrates TTS-enabled flow, maps external episodeDir via HTTP extraFiles, and writes effectiveMeta', async () => {
-  const epDir = await createTempEpisode();
+  const epDir = await createTempEpisode({
+    meta: makeFixtureMeta({ lang: 'en', tts: { enabled: false, voice: 'af_heart', speed: 1.0, refAudio: null } }),
+  });
   const outDir = await fs.mkdtemp(path.join(os.tmpdir(), 'video16bit-render-out-'));
   const observedSteps = [];
   let servedTimingText = null;
@@ -692,8 +670,7 @@ test('renderEpisode orchestrates TTS-enabled flow, maps external episodeDir via 
       episodeDir: epDir,
       outDir,
       ttsOverride: 'on',
-      langOverride: 'en',
-      kokoroCacheDir: '/tmp/fake-kokoro',
+        kokoroCacheDir: '/tmp/fake-kokoro',
       pythonBin: '.venv-en/bin/python',
       execCmd: async ({ label, bin, args }) => {
         observedSteps.push({ label, bin, args });

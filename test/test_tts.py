@@ -229,6 +229,37 @@ class TestTtsPipeline(unittest.TestCase):
 
             self.assertAlmostEqual(timing["totalDuration"], 5.0, places=6)
 
+    def test_change_tempo_builds_atempo_chain_and_reports_failures(self):
+        from audio import tts
+
+        ok = subprocess.CompletedProcess([], 0, stdout=b"\0" * 8, stderr=b"")
+        with mock.patch.object(tts.subprocess, "run", return_value=ok) as run:
+            self.assertEqual(tts.change_tempo([0.5, 0.25], 48000, 1.0), [0.5, 0.25])
+            run.assert_not_called()
+            self.assertEqual(tts.change_tempo([0.5, 0.25], 48000, 0.4), [0.0, 0.0])
+            args = run.call_args.args[0]
+            self.assertEqual(args[args.index("-af") + 1], "atempo=0.500000,atempo=0.800000")
+
+        failed = subprocess.CompletedProcess([], 1, stdout=b"", stderr=b"boom")
+        with mock.patch.object(tts.subprocess, "run", return_value=failed):
+            with self.assertRaisesRegex(RuntimeError, "boom"):
+                tts.change_tempo([0.5], 48000, 1.2)
+
+    def test_vieneu_adapter_applies_speed(self):
+        from audio import tts
+
+        class FakeVieneu:
+            def __init__(self, **kwargs):
+                pass
+
+            def infer(self, text, **kwargs):
+                return [0.1] * 480
+
+        adapter = tts.VieNeuAdapter(vieneu_cls=FakeVieneu)
+        with mock.patch.object(tts, "change_tempo", return_value=[0.0]) as tempo:
+            adapter.synthesize("Xin chào.", speed=1.2)
+        self.assertEqual(tempo.call_args.args[1:], (48000, 1.2))
+
     def test_vieneu_enforces_fp32_precision(self):
         from audio.tts import DEFAULT_VI_VOICE, VieNeuAdapter
 
