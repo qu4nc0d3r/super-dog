@@ -3,7 +3,7 @@
  * CI End-to-End episode render orchestrator for `video16bit`.
  *
  * Pipeline:
- *   1. Load `meta.json`, apply `--tts`/`--lang`/`--voice` overrides, and validate episode contract.
+ *   1. Load `meta.json`, apply `--tts`/`--voice` overrides, and validate episode contract.
  *   2. Run `audio/tts.py` (when effective `tts.enabled === true`) or `computeDefaultTiming` -> `<outDir>/<slug>-timing.json`.
  *   3. Run `audio/synth16bit.mjs` -> `<tmpDir>/soundtrack.m4a`.
  *   4. Start ephemeral 127.0.0.1 HTTP server serving repo + mapped episode files + `/__timing.json` inside `try/finally`.
@@ -13,7 +13,7 @@
  *   8. Verify output via `verifyMp4File` and fail loudly if `!ok`.
  *
  * Usage:
- *   node renderer/render-episode.mjs <episodeDir> --out-dir <dir> [--tts on|off] [--lang vi|en] [--voice <name>] [--kokoro-cache <dir>] [--python-bin <path>]
+ *   node renderer/render-episode.mjs <episodeDir> --out-dir <dir> [--tts on|off] [--voice <name>] [--kokoro-cache <dir>] [--python-bin <path>]
  */
 
 import fs from 'node:fs/promises';
@@ -47,19 +47,6 @@ const MAX_OUTPUT_TAIL_BYTES = 16 * 1024;
 
 let importNonce = 0;
 
-function normalizeLangOverride(raw) {
-  if (raw === null || raw === undefined) return null;
-  if (typeof raw !== 'string') {
-    throw new Error(`Invalid --lang override (${JSON.stringify(raw)}); expected "vi" or "en"`);
-  }
-  const trimmed = raw.trim().toLowerCase();
-  if (!trimmed) return null;
-  if (!VALID_LANGS.includes(trimmed)) {
-    throw new Error(`Invalid --lang override "${raw}"; expected "vi" or "en"`);
-  }
-  return trimmed;
-}
-
 function normalizeTtsOverride(raw) {
   if (raw === null || raw === undefined) return null;
   if (typeof raw === 'boolean') return raw;
@@ -87,33 +74,28 @@ function defaultVoiceForLang(lang) {
 }
 
 /**
- * Applies optional `--tts`, `--lang`, and `--voice` overrides without mutating `meta`.
- * If `lang` changes without an explicit `--voice`, resets the voice to the target
- * language's default (`Hải Đăng` for `vi`, `af_heart` for `en`) so a VI voice name is
- * never passed to Kokoro-82M or vice versa.
+ * Applies optional `--tts` and `--voice` overrides without mutating `meta`.
+ * There is no language override: narration text exists only in the episode's own language.
  *
  * @param {object} meta
- * @param {{ ttsOverride?: string | boolean | null, langOverride?: string | null, voiceOverride?: string | null }} [overrides]
+ * @param {{ ttsOverride?: string | boolean | null, voiceOverride?: string | null }} [overrides]
  * @returns {object}
  */
 export function applyMetaOverrides(
   meta,
-  { ttsOverride = null, langOverride = null, voiceOverride = null } = {},
+  { ttsOverride = null, voiceOverride = null } = {},
 ) {
   if (!meta || typeof meta !== 'object') {
     throw new TypeError('applyMetaOverrides requires a meta object');
   }
 
-  const nextLang = normalizeLangOverride(langOverride);
   const nextTtsEnabled = normalizeTtsOverride(ttsOverride);
   const nextVoice = normalizeVoiceOverride(voiceOverride);
 
-  const prevLang =
+  const lang =
     typeof meta.lang === 'string' && VALID_LANGS.includes(meta.lang.trim().toLowerCase())
       ? meta.lang.trim().toLowerCase()
       : 'vi';
-  const effectiveLang = nextLang ?? prevLang;
-  const langChanged = nextLang !== null && nextLang !== prevLang;
 
   const baseTts = meta.tts && typeof meta.tts === 'object' ? meta.tts : {};
   const effectiveTtsEnabled =
@@ -122,12 +104,10 @@ export function applyMetaOverrides(
   let effectiveVoice;
   if (nextVoice !== null) {
     effectiveVoice = nextVoice;
-  } else if (langChanged) {
-    effectiveVoice = defaultVoiceForLang(effectiveLang);
   } else if (typeof baseTts.voice === 'string' && baseTts.voice.trim().length > 0) {
     effectiveVoice = baseTts.voice;
   } else {
-    effectiveVoice = defaultVoiceForLang(effectiveLang);
+    effectiveVoice = defaultVoiceForLang(lang);
   }
 
   const effectiveSpeed =
@@ -137,13 +117,13 @@ export function applyMetaOverrides(
 
   return {
     ...meta,
-    lang: effectiveLang,
+    lang,
     tts: {
       ...baseTts,
       enabled: effectiveTtsEnabled,
       voice: effectiveVoice,
       speed: effectiveSpeed,
-      refAudio: (langChanged || nextVoice !== null) ? null : (baseTts.refAudio ?? null),
+      refAudio: nextVoice !== null ? null : (baseTts.refAudio ?? null),
     },
   };
 }
@@ -457,7 +437,6 @@ async function loadEpisodeScenes(episodeDir) {
  *   episodeDir: string,
  *   outDir: string,
  *   ttsOverride?: string | boolean | null,
- *   langOverride?: string | null,
  *   voiceOverride?: string | null,
  *   kokoroCacheDir?: string | null,
  *   pythonBin?: string | null,
@@ -473,7 +452,6 @@ export async function renderEpisode({
   episodeDir,
   outDir,
   ttsOverride = null,
-  langOverride = null,
   voiceOverride = null,
   kokoroCacheDir = null,
   pythonBin = null,
@@ -491,7 +469,6 @@ export async function renderEpisode({
   }
 
   // Validate override flag values up front before doing I/O.
-  normalizeLangOverride(langOverride);
   normalizeTtsOverride(ttsOverride);
   normalizeVoiceOverride(voiceOverride);
 
@@ -512,7 +489,6 @@ export async function renderEpisode({
   );
   const effectiveMeta = applyMetaOverrides(rawMeta, {
     ttsOverride,
-    langOverride,
     voiceOverride,
   });
   const episode = await loadEpisodeScenes(resolvedEpisodeDir);
@@ -672,7 +648,6 @@ export function parseRenderCliArgs(argv) {
   let episodeDir = null;
   let outDir = null;
   let ttsOverride = null;
-  let langOverride = null;
   let voiceOverride = null;
   let kokoroCacheDir = null;
   let pythonBin = null;
@@ -708,11 +683,6 @@ export function parseRenderCliArgs(argv) {
       if (value !== null) normalizeTtsOverride(value);
       ttsOverride = value;
       i += consumed;
-    } else if (arg === '--lang' || arg.startsWith('--lang=')) {
-      const { value, consumed } = readFlagValue('--lang', i, { allowEmpty: true });
-      if (value !== null) normalizeLangOverride(value);
-      langOverride = value;
-      i += consumed;
     } else if (arg === '--voice' || arg.startsWith('--voice=')) {
       const { value, consumed } = readFlagValue('--voice', i, { allowEmpty: true });
       voiceOverride = value;
@@ -736,7 +706,7 @@ export function parseRenderCliArgs(argv) {
 
   if (!episodeDir) {
     throw new Error(
-      'Usage: node renderer/render-episode.mjs <episodeDir> --out-dir <dir> [--tts on|off] [--lang vi|en] [--voice <name>] [--kokoro-cache <dir>] [--python-bin <path>]',
+      'Usage: node renderer/render-episode.mjs <episodeDir> --out-dir <dir> [--tts on|off] [--voice <name>] [--kokoro-cache <dir>] [--python-bin <path>]',
     );
   }
   if (!outDir) {
@@ -747,7 +717,6 @@ export function parseRenderCliArgs(argv) {
     episodeDir,
     outDir,
     ttsOverride,
-    langOverride,
     voiceOverride,
     kokoroCacheDir,
     pythonBin,

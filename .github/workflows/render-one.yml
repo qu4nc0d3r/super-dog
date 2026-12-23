@@ -40,7 +40,6 @@ jobs:
         env:
           EPISODE_SLUG: ${{ inputs.slug }}
           TTS_OVERRIDE: ${{ github.event.inputs.tts_override }}
-          LANG_OVERRIDE: ${{ github.event.inputs.lang_override }}
           VOICE_OVERRIDE: ${{ github.event.inputs.voice_override }}
         run: |
           set -euo pipefail
@@ -54,12 +53,10 @@ jobs:
             const rawMeta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
 
             const rawTts = (process.env.TTS_OVERRIDE || "").trim();
-            const rawLang = (process.env.LANG_OVERRIDE || "").trim();
             const rawVoice = (process.env.VOICE_OVERRIDE || "").replace(/[\r\n]+/g, " ").trim();
 
             const effective = applyMetaOverrides(rawMeta, {
               ttsOverride: rawTts && rawTts.toLowerCase() !== "auto" ? rawTts : null,
-              langOverride: rawLang && rawLang.toLowerCase() !== "auto" ? rawLang : null,
               voiceOverride: rawVoice || null,
             });
 
@@ -171,7 +168,6 @@ jobs:
             "episodes/${EPISODE_SLUG}"
             "--out-dir" "dist/${EPISODE_SLUG}"
             "--tts" "${RESOLVED_TTS_FLAG}"
-            "--lang" "${RESOLVED_LANG}"
             "--kokoro-cache" "${HOME}/.cache/kokoro-v1.1"
           )
           if [ -n "${RESOLVED_VOICE}" ]; then
