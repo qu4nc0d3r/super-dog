@@ -54,12 +54,12 @@ async function runGit(cwd, args) {
   return stdout.trim();
 }
 
-async function parseWorkflowYaml() {
-  const raw = await fs.readFile(WORKFLOW_PATH, 'utf8');
+async function parseWorkflowYaml(workflowPath = WORKFLOW_PATH) {
+  const raw = await fs.readFile(workflowPath, 'utf8');
 
   // Prefer yq (YAML 1.2), falling back to Ruby Psych (YAML 1.1 where unquoted `on:` parses as boolean true).
   try {
-    const { stdout } = await execFileAsync('yq', ['.', WORKFLOW_PATH]);
+    const { stdout } = await execFileAsync('yq', ['.', workflowPath]);
     const doc = JSON.parse(stdout);
     return { raw, doc };
   } catch {
@@ -70,7 +70,7 @@ async function parseWorkflowYaml() {
       'doc["on"] = doc.delete(true) if doc.is_a?(Hash) && doc.key?(true) && !doc.key?("on")',
       'puts JSON.generate(doc)',
     ].join('; ');
-    const { stdout } = await execFileAsync('ruby', ['-e', rubyScript, WORKFLOW_PATH]);
+    const { stdout } = await execFileAsync('ruby', ['-e', rubyScript, workflowPath]);
     return { raw, doc: JSON.parse(stdout) };
   }
 }
@@ -162,11 +162,6 @@ test('parseDispatchSlugs trims, deduplicates in input order, handles empty input
 });
 
 test('discoverAllEpisodes finds valid episodes/*/ directories and ignores incomplete or hidden entries', async () => {
-  assert.deepEqual(
-    discoverAllEpisodes(REPO_ROOT),
-    ['black-hole-evaporation', 'tattoo-ink-skin'],
-  );
-
   const tmpDir = await makeTempDir('video16bit-discover-');
   try {
     await writeEpisodeFixture(tmpDir, 'zeta-ep');
@@ -186,23 +181,26 @@ test('discoverAllEpisodes finds valid episodes/*/ directories and ignores incomp
 });
 
 test('initial push (before === 0000...0000) discovers all valid episodes and sets deployPages true', async () => {
-  const result = detectChanges({
-    rootDir: REPO_ROOT,
-    before: ZERO_SHA,
-    after: 'HEAD',
-  });
-  assert.deepEqual(result.episodes, ['black-hole-evaporation', 'tattoo-ink-skin']);
-  assert.equal(result.deployPages, true);
-
   const tmpOutDir = await makeTempDir('video16bit-ghout-');
   try {
+    await writeEpisodeFixture(tmpOutDir, 'zeta-ep');
+    await writeEpisodeFixture(tmpOutDir, 'alpha-ep');
+
+    const result = detectChanges({
+      rootDir: tmpOutDir,
+      before: ZERO_SHA,
+      after: 'HEAD',
+    });
+    assert.deepEqual(result.episodes, ['alpha-ep', 'zeta-ep']);
+    assert.equal(result.deployPages, true);
+
     const ghOut = path.join(tmpOutDir, 'github_output.txt');
     await fs.writeFile(ghOut, '', 'utf8');
 
     const { stdout } = await execFileAsync(process.execPath, [
       DETECT_CLI_PATH,
       '--root',
-      REPO_ROOT,
+      tmpOutDir,
       '--before',
       '0000000000000000000000000000000000000000',
       '--after',
@@ -211,12 +209,12 @@ test('initial push (before === 0000...0000) discovers all valid episodes and set
       ghOut,
     ]);
     const parsed = JSON.parse(stdout);
-    assert.deepEqual(parsed.episodes, ['black-hole-evaporation', 'tattoo-ink-skin']);
+    assert.deepEqual(parsed.episodes, ['alpha-ep', 'zeta-ep']);
     assert.equal(parsed.hasEpisodes, true);
     assert.equal(parsed.deployPages, true);
 
     const ghOutText = await fs.readFile(ghOut, 'utf8');
-    assert.match(ghOutText, /^episodes_json=\["black-hole-evaporation","tattoo-ink-skin"\]$/m);
+    assert.match(ghOutText, /^episodes_json=\["alpha-ep","zeta-ep"\]$/m);
     assert.match(ghOutText, /^has_episodes=true$/m);
     assert.match(ghOutText, /^deploy_pages=true$/m);
   } finally {
@@ -356,7 +354,7 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.deepEqual(inputs.tts_override.options, ['auto', 'on', 'off']);
   assert.deepEqual(inputs.lang_override.options, ['auto', 'vi', 'en']);
 
-  // Three jobs: plan -> render -> deploy-pages on ubuntu-24.04
+  // Four jobs: test -> plan -> render -> deploy-pages on ubuntu-24.04
   const { plan, render, 'deploy-pages': deployPages } = doc.jobs ?? {};
   assert.ok(plan, 'missing "plan" job');
   assert.ok(render, 'missing "render" job');
@@ -364,6 +362,10 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.equal(plan['runs-on'], 'ubuntu-24.04');
   assert.equal(render['runs-on'], 'ubuntu-24.04');
   assert.equal(deployPages['runs-on'], 'ubuntu-24.04');
+
+  // Failing tests must block plan, and therefore render and deploy-pages
+  assert.equal(doc.jobs.test?.uses, './.github/workflows/test.yml');
+  assert.deepEqual(plan.needs, ['test']);
 
   // plan job: fetch-depth: 0
   const planCheckout = plan.steps.find((s) => String(s.uses || '').startsWith('actions/checkout@'));
@@ -550,6 +552,17 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.ok(raw.includes('ep-${{ matrix.slug }}'));
 });
 
+test('.github/workflows/test.yml runs Node and Python tests read-only on PRs and as a reusable workflow', async () => {
+  const { doc } = await parseWorkflowYaml(path.join(REPO_ROOT, '.github', 'workflows', 'test.yml'));
+  assert.ok('pull_request' in doc.on, 'test.yml must run on pull_request');
+  assert.ok('workflow_call' in doc.on, 'test.yml must be callable from render-episode.yml');
+  assert.deepEqual(doc.permissions, { contents: 'read' });
+
+  const runs = doc.jobs.test.steps.map((s) => String(s.run || '')).join('\n');
+  assert.match(runs, /npm test/);
+  assert.match(runs, /python3 -m unittest test\.test_tts/);
+});
+
 test('every run: script in render-episode.yml passes bash -n syntax check', async () => {
   const { doc } = await parseWorkflowYaml();
   const tmpDir = await makeTempDir('video16bit-bash-syntax-');
@@ -699,7 +712,7 @@ test('workflow Publish GitHub Release step generates shortCopy notes and atomica
       PATH: `${binDir}:${process.env.PATH}`,
       GH_LOG: ghLogPath,
       GH_TOKEN: 'dummy-token',
-      REPO_SLUG: 'qu4nc0d3r/super-dog',
+      REPO_SLUG: 'tonny-yah/super-dog',
       RELEASE_TAG: 'ep-tattoo-ink-skin',
       EPISODE_SLUG: 'tattoo-ink-skin',
       RESOLVED_TTS_ENABLED: 'false',
@@ -716,7 +729,7 @@ test('workflow Publish GitHub Release step generates shortCopy notes and atomica
     });
     const createCalls = (await fs.readFile(ghLogPath, 'utf8')).trim().split('\n');
     assert.equal(createCalls.length, 2);
-    assert.match(createCalls[0], /^release view ep-tattoo-ink-skin --repo qu4nc0d3r\/super-dog$/);
+    assert.match(createCalls[0], /^release view ep-tattoo-ink-skin --repo tonny-yah\/super-dog$/);
     assert.match(createCalls[1], /^release create ep-tattoo-ink-skin /);
     assert.match(createCalls[1], /--target deadbeef1234567890/);
     assert.match(createCalls[1], /--notes-file dist\/tattoo-ink-skin\/release-notes\.md/);
@@ -738,7 +751,7 @@ test('workflow Publish GitHub Release step generates shortCopy notes and atomica
     });
     const updateCalls = (await fs.readFile(ghLogPath, 'utf8')).trim().split('\n');
     assert.equal(updateCalls.length, 3);
-    assert.match(updateCalls[0], /^release view ep-tattoo-ink-skin --repo qu4nc0d3r\/super-dog$/);
+    assert.match(updateCalls[0], /^release view ep-tattoo-ink-skin --repo tonny-yah\/super-dog$/);
     assert.match(updateCalls[1], /^release upload ep-tattoo-ink-skin .*--clobber$/);
     assert.match(updateCalls[2], /^release edit ep-tattoo-ink-skin .*--notes-file dist\/tattoo-ink-skin\/release-notes\.md$/);
 
