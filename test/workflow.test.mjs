@@ -54,6 +54,8 @@ async function runGit(cwd, args) {
   return stdout.trim();
 }
 
+const RENDER_ONE_PATH = path.join(REPO_ROOT, '.github', 'workflows', 'render-one.yml');
+
 async function parseWorkflowYaml(workflowPath = WORKFLOW_PATH) {
   const raw = await fs.readFile(workflowPath, 'utf8');
 
@@ -342,7 +344,8 @@ test('detect-changes CLI handles git diffs, deleted episodes, and workflow_dispa
 });
 
 test('.github/workflows/render-episode.yml is valid YAML and enforces all critical CI & security guardrails', async () => {
-  const { raw, doc } = await parseWorkflowYaml();
+  const { doc } = await parseWorkflowYaml();
+  const { doc: one } = await parseWorkflowYaml(RENDER_ONE_PATH);
 
   // Trigger configuration: push to main + workflow_dispatch with 4 typed inputs
   assert.ok(doc.on, 'workflow must define triggers under "on:"');
@@ -355,7 +358,8 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.deepEqual(inputs.lang_override.options, ['auto', 'vi', 'en']);
 
   // Four jobs: test -> plan -> render -> deploy-pages on ubuntu-24.04
-  const { plan, render, 'deploy-pages': deployPages } = doc.jobs ?? {};
+  const { plan, render: caller, 'deploy-pages': deployPages } = doc.jobs ?? {};
+  const { render, publish } = one.jobs ?? {};
   assert.ok(plan, 'missing "plan" job');
   assert.ok(render, 'missing "render" job');
   assert.ok(deployPages, 'missing "deploy-pages" job');
@@ -372,17 +376,26 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.ok(planCheckout, 'plan job must use actions/checkout');
   assert.equal(planCheckout.with?.['fetch-depth'], 0, 'plan checkout must set fetch-depth: 0');
 
-  // render job: permissions, strategy, matrix, apt packages, caches, conditional TTS, release upload
-  assert.equal(render.permissions?.contents, 'write');
-  assert.equal(render.strategy?.['max-parallel'], 2);
-  assert.deepEqual(render.concurrency, {
+  // Third-party code runs with a read-only token; only the publish job can write, and only on main
+  assert.equal(caller.uses, './.github/workflows/render-one.yml');
+  assert.deepEqual(caller.with, { slug: '${{ matrix.slug }}' });
+  assert.deepEqual(render.permissions, { contents: 'read' });
+  assert.deepEqual(publish.permissions, { contents: 'write' });
+  assert.deepEqual(publish.needs, ['render']);
+  assert.equal(publish.if, "github.ref == 'refs/heads/main'");
+  const publishRunText = publish.steps.map((s) => s.run || '').join('\n');
+  assert.doesNotMatch(publishRunText, /npm (ci|install)|pip install|apt-get|seek2mp4/);
+  assert.doesNotMatch(JSON.stringify(render), /github\.token|secrets\./);
+
+  assert.equal(caller.strategy?.['max-parallel'], 2);
+  assert.deepEqual(caller.concurrency, {
     group: 'render-${{ matrix.slug }}',
     'cancel-in-progress': false,
   });
-  assert.equal(render.strategy?.['fail-fast'], false);
-  assert.match(String(render.if ?? ''), /needs\.plan\.outputs\.has_episodes == 'true'/);
+  assert.equal(caller.strategy?.['fail-fast'], false);
+  assert.match(String(caller.if ?? ''), /needs\.plan\.outputs\.has_episodes == 'true'/);
   assert.match(
-    String(render.strategy?.matrix?.slug ?? ''),
+    String(caller.strategy?.matrix?.slug ?? ''),
     /fromJson\(needs\.plan\.outputs\.episodes_json\)/,
   );
 
@@ -428,7 +441,7 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   );
   assert.ok(viCacheStep, 'render job must cache .venv-vi & ~/.cache/huggingface');
   assert.match(String(viCacheStep.with?.path || ''), /~\/\.cache\/huggingface/);
-  assert.match(String(viCacheStep.with?.key || ''), /hashFiles\('audio\/requirements-vi\.txt'\)/);
+  assert.match(String(viCacheStep.with?.key || ''), /hashFiles\('audio\/requirements-vi\.lock'\)/);
   assert.match(
     String(viCacheStep.with?.key || ''),
     /py\$\{\{\s*steps\.setup-python\.outputs\.python-version\s*\}\}/,
@@ -443,7 +456,7 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   );
   assert.ok(enCacheStep, 'render job must cache .venv-en & ~/.cache/kokoro-v1.1');
   assert.match(String(enCacheStep.with?.path || ''), /~\/\.cache\/kokoro-v1\.1/);
-  assert.match(String(enCacheStep.with?.key || ''), /audio\/requirements-en\.txt/);
+  assert.match(String(enCacheStep.with?.key || ''), /audio\/requirements-en\.lock/);
   assert.match(
     String(enCacheStep.with?.key || ''),
     /py\$\{\{\s*steps\.setup-python\.outputs\.python-version\s*\}\}/,
@@ -478,10 +491,10 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   );
 
   // Atomic GitHub Release step uses ep-${{ matrix.slug }}, --clobber, GH_TOKEN
-  const releaseStep = render.steps.find((s) => String(s.run || '').includes('gh release'));
+  const releaseStep = publish.steps.find((s) => String(s.run || '').includes('gh release'));
   assert.ok(releaseStep, 'render job must publish via gh release');
   assert.equal(releaseStep.env?.GH_TOKEN, '${{ github.token }}');
-  assert.equal(releaseStep.env?.RELEASE_TAG, 'ep-${{ matrix.slug }}');
+  assert.equal(releaseStep.env?.RELEASE_TAG, 'ep-${{ inputs.slug }}');
   assert.match(String(releaseStep.run || ''), /gh release view/);
   assert.match(String(releaseStep.run || ''), /gh release upload[\s\S]*--clobber/);
   assert.match(String(releaseStep.run || ''), /gh release edit[\s\S]*--notes-file/);
@@ -491,7 +504,7 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.deepEqual(deployPages.needs, ['plan', 'render']);
   assert.equal(
     deployPages.if,
-    "always() && !cancelled() && needs.plan.outputs.deploy_pages == 'true' && needs.plan.result == 'success'",
+    "always() && !cancelled() && github.ref == 'refs/heads/main' && needs.plan.outputs.deploy_pages == 'true' && needs.plan.result == 'success'",
   );
   assert.match(
     String(deployPages.if),
@@ -541,7 +554,7 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.equal(deployActionStep.id, 'deployment');
 
   // Security guardrail: never interpolate github.event.inputs.* or inputs.* directly inside run: shell scripts
-  for (const [jobName, job] of Object.entries(doc.jobs)) {
+  for (const [jobName, job] of [...Object.entries(doc.jobs), ...Object.entries(one.jobs)]) {
     for (const step of job.steps ?? []) {
       const runText = String(step.run || '');
       assert.doesNotMatch(
@@ -551,9 +564,32 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
       );
     }
   }
+});
 
-  // Also ensure workflow contains literal ep-${{ matrix.slug }} marker cleanly
-  assert.ok(raw.includes('ep-${{ matrix.slug }}'));
+test('workflows pin actions to commit SHAs, drop checkout credentials, and hash-lock Python packages', async () => {
+  const dir = path.join(REPO_ROOT, '.github', 'workflows');
+  for (const name of await fs.readdir(dir)) {
+    const { raw, doc } = await parseWorkflowYaml(path.join(dir, name));
+    for (const [, ref] of raw.matchAll(/uses: (.+)/g)) {
+      assert.match(ref, /^\.\/|^[\w-]+\/[\w-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, `${name}: ${ref}`);
+    }
+    for (const step of Object.values(doc.jobs).flatMap((job) => job.steps ?? [])) {
+      if (String(step.uses).startsWith('actions/checkout@')) {
+        assert.equal(step.with?.['persist-credentials'], false, `${name}: checkout must not persist the token`);
+      }
+      for (const line of String(step.run || '').split('\n').filter((l) => l.includes('pip install'))) {
+        assert.match(line, /--require-hashes .*\.lock$/);
+      }
+    }
+  }
+
+  for (const lang of ['vi', 'en']) {
+    const read = (ext) => fs.readFile(path.join(REPO_ROOT, 'audio', `requirements-${lang}.${ext}`), 'utf8');
+    const [source, lock] = await Promise.all([read('txt'), read('lock')]);
+    for (const [, pkg, version] of source.matchAll(/^([\w-]+)(?:==(\S+))?/gm)) {
+      assert.ok(lock.includes(`\n${pkg}==${version ?? ''}`), `requirements-${lang}.lock is missing ${pkg}`);
+    }
+  }
 });
 
 test('.github/workflows/test.yml runs Node and Python tests read-only on PRs and as a reusable workflow', async () => {
@@ -567,12 +603,14 @@ test('.github/workflows/test.yml runs Node and Python tests read-only on PRs and
   assert.match(runs, /python3 -m unittest discover -s test/);
 });
 
-test('every run: script in render-episode.yml passes bash -n syntax check', async () => {
-  const { doc } = await parseWorkflowYaml();
+test('every run: script in the render workflows passes bash -n syntax check', async () => {
+  const { doc: main } = await parseWorkflowYaml();
+  const { doc: one } = await parseWorkflowYaml(RENDER_ONE_PATH);
+  const jobs = [...Object.entries(main.jobs), ...Object.entries(one.jobs)];
   const tmpDir = await makeTempDir('video16bit-bash-syntax-');
   try {
     let checked = 0;
-    for (const [jobName, job] of Object.entries(doc.jobs ?? {})) {
+    for (const [jobName, job] of jobs) {
       for (const [idx, step] of (job.steps ?? []).entries()) {
         if (!step.run) continue;
         const scriptPath = path.join(tmpDir, `${jobName}-${idx}.sh`);
@@ -588,7 +626,7 @@ test('every run: script in render-episode.yml passes bash -n syntax check', asyn
 });
 
 test('workflow resolve-meta step executes cleanly for Mode 1 (VI no-TTS), Mode 2 (VI TTS override), Mode 3 (EN Kokoro), and lang override', async () => {
-  const { doc } = await parseWorkflowYaml();
+  const { doc } = await parseWorkflowYaml(RENDER_ONE_PATH);
   const resolveStep = doc.jobs.render.steps.find((s) => s.id === 'resolve-meta');
   assert.ok(resolveStep?.run, 'render job must have a resolve-meta step with run script');
 
@@ -668,8 +706,8 @@ test('workflow resolve-meta step executes cleanly for Mode 1 (VI no-TTS), Mode 2
 });
 
 test('workflow Publish GitHub Release step generates shortCopy notes and atomically creates or updates via --clobber', async () => {
-  const { doc } = await parseWorkflowYaml();
-  const releaseStep = doc.jobs.render.steps.find((s) =>
+  const { doc } = await parseWorkflowYaml(RENDER_ONE_PATH);
+  const releaseStep = doc.jobs.publish.steps.find((s) =>
     String(s.run || '').includes('gh release view'),
   );
   assert.ok(releaseStep?.run, 'render job must have a Publish GitHub Release step');

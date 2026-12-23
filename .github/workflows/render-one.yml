@@ -1,0 +1,304 @@
+name: Render & publish one episode
+
+on:
+  workflow_call:
+    inputs:
+      slug:
+        description: 'Episode directory name under episodes/'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs third-party packages, so it only ever gets a read-only token.
+  render:
+    name: Render
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      tts_enabled: ${{ steps.resolve-meta.outputs.tts_enabled }}
+      lang: ${{ steps.resolve-meta.outputs.lang }}
+      voice: ${{ steps.resolve-meta.outputs.voice }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22 & npm cache (CI renderer deps)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: renderer/ci-deps/package-lock.json
+
+      - name: Resolve episode metadata & dispatch overrides
+        id: resolve-meta
+        env:
+          EPISODE_SLUG: ${{ inputs.slug }}
+          TTS_OVERRIDE: ${{ github.event.inputs.tts_override }}
+          LANG_OVERRIDE: ${{ github.event.inputs.lang_override }}
+          VOICE_OVERRIDE: ${{ github.event.inputs.voice_override }}
+        run: |
+          set -euo pipefail
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import path from "node:path";
+            import { applyMetaOverrides } from "./renderer/render-episode.mjs";
+
+            const slug = process.env.EPISODE_SLUG;
+            const metaPath = path.join("episodes", slug, "meta.json");
+            const rawMeta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+
+            const rawTts = (process.env.TTS_OVERRIDE || "").trim();
+            const rawLang = (process.env.LANG_OVERRIDE || "").trim();
+            const rawVoice = (process.env.VOICE_OVERRIDE || "").replace(/[\r\n]+/g, " ").trim();
+
+            const effective = applyMetaOverrides(rawMeta, {
+              ttsOverride: rawTts && rawTts.toLowerCase() !== "auto" ? rawTts : null,
+              langOverride: rawLang && rawLang.toLowerCase() !== "auto" ? rawLang : null,
+              voiceOverride: rawVoice || null,
+            });
+
+            const ttsEnabled = Boolean(effective.tts?.enabled);
+            const lang = effective.lang;
+            const voice = String(effective.tts?.voice || "").replace(/[\r\n]+/g, " ").trim();
+
+            const lines = [
+              `tts_enabled=${ttsEnabled ? "true" : "false"}`,
+              `tts_flag=${ttsEnabled ? "on" : "off"}`,
+              `lang=${lang}`,
+              `voice=${voice}`,
+            ];
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`, "utf8");
+            console.log(`[resolve-meta] ${slug}: tts_enabled=${ttsEnabled} lang=${lang} voice=${voice}`);
+          '
+
+      - name: Validate episode contract (fast-fail before heavy installs)
+        env:
+          EPISODE_SLUG: ${{ inputs.slug }}
+        run: |
+          set -euo pipefail
+          node renderer/validate-episode.mjs "episodes/${EPISODE_SLUG}"
+
+      - name: Install Linux packages (FFmpeg, libsndfile1, Electron runtime libs)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ffmpeg \
+            libsndfile1 \
+            libnss3 \
+            libgtk-3-0t64 \
+            libgbm1 \
+            libasound2t64 \
+            libxkbcommon0 \
+            libdrm2
+
+      - name: Cache Electron runtime
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/electron
+          key: electron-v1-${{ runner.os }}-${{ hashFiles('renderer/ci-deps/package-lock.json') }}
+
+      - name: Install CI renderer dependencies & setup seek2mp4
+        run: |
+          set -euo pipefail
+          export ELECTRON_CACHE="${HOME}/.cache/electron"
+          npm ci --prefix renderer/ci-deps
+          renderer/ci-deps/node_modules/.bin/seek2mp4 setup
+
+      - name: Set up Python 3.12 (TTS enabled)
+        id: setup-python
+        if: steps.resolve-meta.outputs.tts_enabled == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Cache Vietnamese TTS venv & Hugging Face models
+        id: cache-tts-vi
+        if: steps.resolve-meta.outputs.tts_enabled == 'true' && steps.resolve-meta.outputs.lang == 'vi'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .venv-vi
+            ~/.cache/huggingface
+          key: tts-vi-v2-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('audio/requirements-vi.lock') }}
+
+      - name: Install Vietnamese TTS dependencies (VieNeu-TTS v3 Turbo ONNX CPU)
+        if: steps.resolve-meta.outputs.tts_enabled == 'true' && steps.resolve-meta.outputs.lang == 'vi' && steps.cache-tts-vi.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          python3 -m venv .venv-vi
+          .venv-vi/bin/pip install --require-hashes --only-binary :all: -r audio/requirements-vi.lock
+
+      - name: Cache English TTS venv & Kokoro-82M ONNX models
+        id: cache-tts-en
+        if: steps.resolve-meta.outputs.tts_enabled == 'true' && steps.resolve-meta.outputs.lang == 'en'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .venv-en
+            ~/.cache/kokoro-v1.1
+          key: tts-en-v2-${{ runner.os }}-py${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('audio/requirements-en.lock', 'audio/download_kokoro_models.py') }}
+
+      - name: Install English TTS dependencies (Kokoro-82M ONNX CPU)
+        if: steps.resolve-meta.outputs.tts_enabled == 'true' && steps.resolve-meta.outputs.lang == 'en' && steps.cache-tts-en.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          python3 -m venv .venv-en
+          .venv-en/bin/pip install --require-hashes --only-binary :all: -r audio/requirements-en.lock
+
+      - name: Ensure SHA-256 verified Kokoro-82M ONNX models
+        if: steps.resolve-meta.outputs.tts_enabled == 'true' && steps.resolve-meta.outputs.lang == 'en'
+        run: |
+          set -euo pipefail
+          .venv-en/bin/python audio/download_kokoro_models.py --cache-dir "$HOME/.cache/kokoro-v1.1"
+
+      - name: Render & verify episode MP4
+        env:
+          EPISODE_SLUG: ${{ inputs.slug }}
+          RESOLVED_TTS_ENABLED: ${{ steps.resolve-meta.outputs.tts_enabled }}
+          RESOLVED_TTS_FLAG: ${{ steps.resolve-meta.outputs.tts_flag }}
+          RESOLVED_LANG: ${{ steps.resolve-meta.outputs.lang }}
+          RESOLVED_VOICE: ${{ steps.resolve-meta.outputs.voice }}
+        run: |
+          set -euo pipefail
+          ARGS=(
+            "episodes/${EPISODE_SLUG}"
+            "--out-dir" "dist/${EPISODE_SLUG}"
+            "--tts" "${RESOLVED_TTS_FLAG}"
+            "--lang" "${RESOLVED_LANG}"
+            "--kokoro-cache" "${HOME}/.cache/kokoro-v1.1"
+          )
+          if [ -n "${RESOLVED_VOICE}" ]; then
+            ARGS+=("--voice" "${RESOLVED_VOICE}")
+          fi
+          if [ "${RESOLVED_TTS_ENABLED}" = "true" ]; then
+            if [ "${RESOLVED_LANG}" = "vi" ]; then
+              ARGS+=("--python-bin" ".venv-vi/bin/python")
+            elif [ "${RESOLVED_LANG}" = "en" ]; then
+              ARGS+=("--python-bin" ".venv-en/bin/python")
+            fi
+          fi
+          node renderer/render-episode.mjs "${ARGS[@]}"
+
+      - name: Upload rendered files for the publish job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: episode-${{ inputs.slug }}
+          path: |
+            dist/${{ inputs.slug }}/${{ inputs.slug }}.mp4
+            dist/${{ inputs.slug }}/${{ inputs.slug }}-thumb.png
+            dist/${{ inputs.slug }}/${{ inputs.slug }}-timing.json
+          if-no-files-found: error
+          retention-days: 3
+
+  # Holds the write token and runs no third-party packages. Dispatching from another branch is a dry run.
+  publish:
+    name: Publish
+    needs:
+      - render
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Download rendered files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: episode-${{ inputs.slug }}
+          path: dist/${{ inputs.slug }}
+
+      - name: Publish GitHub Release (ep-${{ inputs.slug }})
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_SLUG: ${{ github.repository }}
+          RELEASE_TAG: ep-${{ inputs.slug }}
+          EPISODE_SLUG: ${{ inputs.slug }}
+          RESOLVED_TTS_ENABLED: ${{ needs.render.outputs.tts_enabled }}
+          RESOLVED_LANG: ${{ needs.render.outputs.lang }}
+          RESOLVED_VOICE: ${{ needs.render.outputs.voice }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          OUT_DIR="dist/${EPISODE_SLUG}"
+          MP4_FILE="${OUT_DIR}/${EPISODE_SLUG}.mp4"
+          THUMB_FILE="${OUT_DIR}/${EPISODE_SLUG}-thumb.png"
+          TIMING_FILE="${OUT_DIR}/${EPISODE_SLUG}-timing.json"
+          TITLE_FILE="${OUT_DIR}/release-title.txt"
+          NOTES_FILE="${OUT_DIR}/release-notes.md"
+
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import path from "node:path";
+
+            const slug = process.env.EPISODE_SLUG;
+            const outDir = path.join("dist", slug);
+            const meta = JSON.parse(fs.readFileSync(path.join("episodes", slug, "meta.json"), "utf8"));
+            const timing = JSON.parse(fs.readFileSync(path.join(outDir, `${slug}-timing.json`), "utf8"));
+
+            const title = String(meta.title || slug).replace(/[\r\n]+/g, " ").trim();
+            const caption = String(meta.shortCopy?.caption || "").trim();
+            const hashtags = Array.isArray(meta.shortCopy?.hashtags)
+              ? meta.shortCopy.hashtags.map((h) => String(h).trim()).filter(Boolean)
+              : [];
+            const ttsEnabled = process.env.RESOLVED_TTS_ENABLED === "true";
+            const lang = process.env.RESOLVED_LANG || meta.lang || "vi";
+            const voice = process.env.RESOLVED_VOICE || "";
+            const duration = Number(timing.totalDuration || 0).toFixed(2);
+            const ttsSummary = ttsEnabled
+              ? `ON (${lang}, voice: ${voice || "default"})`
+              : `OFF (pure 16-bit audio, ${lang})`;
+
+            const lines = [];
+            if (caption) lines.push(caption, "");
+            if (hashtags.length > 0) lines.push(hashtags.join(" "), "");
+            lines.push(
+              "---",
+              `- **Episode:** \`${slug}\``,
+              `- **Duration:** ${duration}s @ ${timing.fps || 30} fps (1080x1920)`,
+              `- **Narration (TTS):** ${ttsSummary}`,
+              `- **Palette / Mood:** \`${meta.palette || "default"}\` / \`${meta.musicMood || "default"}\``,
+              `- **Commit:** \`${process.env.COMMIT_SHA || ""}\``,
+            );
+
+            fs.writeFileSync(path.join(outDir, "release-title.txt"), title, "utf8");
+            fs.writeFileSync(path.join(outDir, "release-notes.md"), `${lines.join("\n")}\n`, "utf8");
+          '
+
+          RELEASE_TITLE="$(cat "${TITLE_FILE}")"
+          if gh release view "${RELEASE_TAG}" --repo "${REPO_SLUG}" >/dev/null 2>&1; then
+            gh release upload "${RELEASE_TAG}" \
+              "${MP4_FILE}" \
+              "${THUMB_FILE}" \
+              "${TIMING_FILE}" \
+              --repo "${REPO_SLUG}" \
+              --clobber
+            gh release edit "${RELEASE_TAG}" \
+              --repo "${REPO_SLUG}" \
+              --title "${RELEASE_TITLE}" \
+              --notes-file "${NOTES_FILE}"
+          else
+            gh release create "${RELEASE_TAG}" \
+              "${MP4_FILE}" \
+              "${THUMB_FILE}" \
+              "${TIMING_FILE}" \
+              --repo "${REPO_SLUG}" \
+              --target "${COMMIT_SHA}" \
+              --title "${RELEASE_TITLE}" \
+              --notes-file "${NOTES_FILE}"
+          fi
