@@ -38,8 +38,6 @@ jobs:
 
   plan:
     name: Plan changed episodes
-    needs:
-      - test
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -102,9 +100,10 @@ jobs:
   deploy-pages:
     name: Build & Deploy GitHub Pages
     needs:
+      - test
       - plan
       - render
-    if: always() && !cancelled() && github.ref == 'refs/heads/main' && needs.plan.outputs.deploy_pages == 'true' && needs.plan.result == 'success'
+    if: always() && !cancelled() && github.ref == 'refs/heads/main' && needs.plan.outputs.deploy_pages == 'true' && needs.plan.result == 'success' && needs.test.result == 'success'
     runs-on: ubuntu-24.04
     concurrency:
       group: pages-deploy

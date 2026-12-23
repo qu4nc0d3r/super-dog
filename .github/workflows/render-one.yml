@@ -11,7 +11,17 @@ on:
 permissions:
   contents: read
 
+env:
+  FFMPEG_RELEASE: b6.1.1
+
 jobs:
+  # Runs alongside render so it adds no waiting time, but publish still needs it to pass.
+  test:
+    name: Test
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+
   # Runs third-party packages, so it only ever gets a read-only token.
   render:
     name: Render
@@ -81,19 +91,45 @@ jobs:
           set -euo pipefail
           node renderer/validate-episode.mjs "episodes/${EPISODE_SLUG}"
 
-      - name: Install Linux packages (FFmpeg, libsndfile1, Electron runtime libs)
+      - name: Cache static FFmpeg
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ffmpeg-static
+          key: ffmpeg-static-${{ runner.os }}-${{ env.FFMPEG_RELEASE }}
+
+      # A static build replaces about 90 apt packages. Checksums cover the cached copy too.
+      - name: Install static FFmpeg 7.0.2 (SHA-256 verified)
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            ffmpeg \
-            libsndfile1 \
-            libnss3 \
-            libgtk-3-0t64 \
-            libgbm1 \
-            libasound2t64 \
-            libxkbcommon0 \
-            libdrm2
+          BIN_DIR="${HOME}/.cache/ffmpeg-static"
+          BASE_URL="https://github.com/eugeneware/ffmpeg-static/releases/download/${FFMPEG_RELEASE}"
+          mkdir -p "${BIN_DIR}"
+          for tool in ffmpeg ffprobe; do
+            if [ ! -f "${BIN_DIR}/${tool}" ]; then
+              curl -fsSL --retry 3 --retry-all-errors -o "${RUNNER_TEMP}/${tool}.gz" "${BASE_URL}/${tool}-linux-x64.gz"
+              gunzip -c "${RUNNER_TEMP}/${tool}.gz" > "${BIN_DIR}/${tool}"
+            fi
+          done
+          (cd "${BIN_DIR}" && sha256sum --check --strict) <<'SUMS'
+          e7e7fb30477f717e6f55f9180a70386c62677ef8a4d4d1a5d948f4098aa3eb99  ffmpeg
+          4f231a1960d83e403d08f7971e271707bec278a9ae18e21b8b5b03186668450d  ffprobe
+          SUMS
+          chmod +x "${BIN_DIR}/ffmpeg" "${BIN_DIR}/ffprobe"
+          echo "${BIN_DIR}" >> "${GITHUB_PATH}"
+
+      # The runner image normally ships all of these, so apt only runs if one goes missing.
+      - name: Ensure Electron runtime libraries
+        run: |
+          set -euo pipefail
+          MISSING=()
+          for pkg in libnss3 libgtk-3-0t64 libgbm1 libasound2t64 libxkbcommon0 libdrm2; do
+            dpkg-query -W -f='${Status}' "${pkg}" 2>/dev/null | grep -q 'ok installed' || MISSING+=("${pkg}")
+          done
+          if [ "${#MISSING[@]}" -gt 0 ]; then
+            echo "Installing missing packages: ${MISSING[*]}"
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends "${MISSING[@]}"
+          fi
 
       - name: Cache Electron runtime
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -197,6 +233,7 @@ jobs:
   publish:
     name: Publish
     needs:
+      - test
       - render
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04

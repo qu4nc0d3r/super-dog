@@ -551,16 +551,8 @@ export async function renderEpisode({
       );
     }
 
-    // Step 3: Synthesize 16-bit chiptune bed, SFX, and FFmpeg-ducked soundtrack.m4a.
-    await execCmd({
-      label: 'synth',
-      bin: prePlan.synthCmd.bin,
-      args: prePlan.synthCmd.args,
-      cwd: resolvedRootDir,
-      env,
-    });
-
-    // Step 4 & 5: Serve player + mapped episode files + /__timing.json over ephemeral HTTP and render video-only.mp4.
+    // Step 3, 4 & 5: Synthesize the soundtrack while rendering video-only.mp4; both need only timing.json.
+    // Serve player + mapped episode files + /__timing.json over ephemeral HTTP.
     const extraFiles = await collectEpisodeExtraFiles(resolvedEpisodeDir, prePlan.slug);
     extraFiles[`/episodes/${prePlan.slug}/meta.json`] = {
       content: effectiveMetaJson,
@@ -588,13 +580,25 @@ export async function renderEpisode({
         env,
       });
 
-      await execCmd({
-        label: 'seek2mp4',
-        bin: finalPlan.seek2mp4Cmd.bin,
-        args: finalPlan.seek2mp4Cmd.args,
-        cwd: resolvedRootDir,
-        env,
-      });
+      // Let both finish before failing, so neither is still writing when tmpDir is removed.
+      const results = await Promise.allSettled([
+        execCmd({
+          label: 'synth',
+          bin: prePlan.synthCmd.bin,
+          args: prePlan.synthCmd.args,
+          cwd: resolvedRootDir,
+          env,
+        }),
+        execCmd({
+          label: 'seek2mp4',
+          bin: finalPlan.seek2mp4Cmd.bin,
+          args: finalPlan.seek2mp4Cmd.args,
+          cwd: resolvedRootDir,
+          env,
+        }),
+      ]);
+      const failed = results.find((r) => r.status === 'rejected');
+      if (failed) throw failed.reason;
     } finally {
       await server.close();
     }

@@ -366,9 +366,10 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.equal(render['runs-on'], 'ubuntu-24.04');
   assert.equal(deployPages['runs-on'], 'ubuntu-24.04');
 
-  // Failing tests must block plan, and therefore render and deploy-pages
+  // Tests run alongside plan and render, but must still block publish and deploy-pages
   assert.equal(doc.jobs.test?.uses, './.github/workflows/test.yml');
-  assert.deepEqual(plan.needs, ['test']);
+  assert.equal(one.jobs.test?.uses, './.github/workflows/test.yml');
+  assert.equal(plan.needs, undefined);
 
   // plan job: fetch-depth: 0
   const planCheckout = plan.steps.find((s) => String(s.uses || '').startsWith('actions/checkout@'));
@@ -380,7 +381,7 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.deepEqual(caller.with, { slug: '${{ matrix.slug }}' });
   assert.deepEqual(render.permissions, { contents: 'read' });
   assert.deepEqual(publish.permissions, { contents: 'write' });
-  assert.deepEqual(publish.needs, ['render']);
+  assert.deepEqual(publish.needs, ['test', 'render']);
   assert.equal(publish.if, "github.ref == 'refs/heads/main'");
   const publishRunText = publish.steps.map((s) => s.run || '').join('\n');
   assert.doesNotMatch(publishRunText, /npm (ci|install)|pip install|apt-get|seek2mp4/);
@@ -400,8 +401,6 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
 
   const renderRunText = render.steps.map((s) => s.run || '').join('\n');
   for (const pkg of [
-    'ffmpeg',
-    'libsndfile1',
     'libnss3',
     'libgtk-3-0t64',
     'libgbm1',
@@ -409,7 +408,16 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
     'libxkbcommon0',
     'libdrm2',
   ]) {
-    assert.match(renderRunText, new RegExp(`\\b${pkg}\\b`), `apt-get missing required package: ${pkg}`);
+    assert.match(renderRunText, new RegExp(`\\b${pkg}\\b`), `render job must ensure required package: ${pkg}`);
+  }
+
+  // Static FFmpeg is pinned by checksum, and checked on every run including cache hits
+  const ffmpegStep = render.steps.find((s) => String(s.run || '').includes('ffmpeg-static'));
+  assert.ok(ffmpegStep, 'render job must install static FFmpeg');
+  assert.equal(ffmpegStep.if, undefined);
+  assert.match(ffmpegStep.run, /sha256sum --check --strict/);
+  for (const tool of ['ffmpeg', 'ffprobe']) {
+    assert.match(ffmpegStep.run, new RegExp(`[0-9a-f]{64}  ${tool}\\n`));
   }
 
   // Node 22 + renderer/ci-deps/package-lock.json + ~/.cache/electron + seek2mp4 setup
@@ -500,10 +508,10 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.match(String(releaseStep.run || ''), /gh release create[\s\S]*--notes-file/);
 
   // deploy-pages job: Review Focus #5 resilience, concurrency, permissions, environment, GH_TOKEN, Pages actions
-  assert.deepEqual(deployPages.needs, ['plan', 'render']);
+  assert.deepEqual(deployPages.needs, ['test', 'plan', 'render']);
   assert.equal(
     deployPages.if,
-    "always() && !cancelled() && github.ref == 'refs/heads/main' && needs.plan.outputs.deploy_pages == 'true' && needs.plan.result == 'success'",
+    "always() && !cancelled() && github.ref == 'refs/heads/main' && needs.plan.outputs.deploy_pages == 'true' && needs.plan.result == 'success' && needs.test.result == 'success'",
   );
   assert.match(
     String(deployPages.if),
