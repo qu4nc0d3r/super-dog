@@ -22,6 +22,14 @@ python3 -m unittest discover -s test -p "test_*.py"
 
 Render MP4 đầy đủ chỉ chạy trên GitHub Actions.
 
+## Dùng với Claude Code
+
+```
+/plugin install video16bit --marketplace tonny-yah/super-dog
+```
+
+Sau đó gọi `/video16bit:video16bit <chủ đề>` trong thư mục repo này.
+
 ## Thêm một tập
 
 1. Tạo `episodes/<slug>/meta.json` và `episodes/<slug>/scenes.mjs`. `slug` phải trùng tên thư mục.

@@ -1,0 +1,12 @@
+{
+  "name": "super-dog",
+  "description": "Plugins for authoring 16-bit vertical Short episodes",
+  "owner": { "name": "tonny-yah" },
+  "plugins": [
+    {
+      "name": "video16bit",
+      "source": "./.agents/plugins/video16bit",
+      "description": "Create and edit 16-bit RPG vertical Short episodes in the super-dog repository"
+    }
+  ]
+}
