@@ -32,6 +32,7 @@ import {
   exportBeatsForTts,
 } from '../engine/core/timeline.mjs';
 import { startStaticServer } from './http-server.mjs';
+import { hashEpisodeSource } from './source-hash.mjs';
 import { validateEpisode } from './validate-episode.mjs';
 import { verifyMp4File } from './verify-mp4.mjs';
 
@@ -538,7 +539,6 @@ export async function renderEpisode({
     await fs.writeFile(prePlan.paths.effectiveMetaPath, effectiveMetaJson, 'utf8');
 
     // Step 2: Produce authoritative timing.json (via audio/tts.py or computeDefaultTiming).
-    let timingJsonText;
     let timing;
     if (prePlan.ttsEnabled && prePlan.ttsCmd) {
       const beatsSpec = exportBeatsForTts(effectiveMeta, episode);
@@ -554,13 +554,19 @@ export async function renderEpisode({
         cwd: resolvedRootDir,
         env,
       });
-      timingJsonText = await fs.readFile(prePlan.paths.timingPath, 'utf8');
-      timing = JSON.parse(timingJsonText);
+      timing = JSON.parse(await fs.readFile(prePlan.paths.timingPath, 'utf8'));
     } else {
       timing = computeDefaultTiming(effectiveMeta, episode, { estimateTts: false });
-      timingJsonText = `${JSON.stringify(timing, null, 2)}\n`;
-      await fs.writeFile(prePlan.paths.timingPath, timingJsonText, 'utf8');
     }
+
+    // Record what was actually rendered so the site builder can label it and detect stale timing.
+    timing = {
+      ...timing,
+      ttsVoice: prePlan.ttsEnabled ? effectiveMeta.tts.voice : null,
+      sourceHash: await hashEpisodeSource(resolvedEpisodeDir),
+    };
+    const timingJsonText = `${JSON.stringify(timing, null, 2)}\n`;
+    await fs.writeFile(prePlan.paths.timingPath, timingJsonText, 'utf8');
 
     const totalDuration = Number(timing?.totalDuration);
     if (!Number.isFinite(totalDuration) || totalDuration <= 0) {

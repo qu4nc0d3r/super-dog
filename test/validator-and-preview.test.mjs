@@ -93,7 +93,9 @@ export const episode = {
 }
 
 async function createTempEpisode({ meta = validMeta(), scenesSrc = validScenesSource() } = {}) {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'video16bit-ep-'));
+  const parent = await fs.mkdtemp(path.join(os.tmpdir(), 'video16bit-ep-'));
+  const dir = path.join(parent, 'fixture-ep');
+  await fs.mkdir(dir);
   if (meta !== null) {
     const metaText = typeof meta === 'string' ? meta : JSON.stringify(meta, null, 2);
     await fs.writeFile(path.join(dir, 'meta.json'), metaText, 'utf8');
@@ -253,7 +255,7 @@ test('validateEpisode passes a valid multi-beat + shorthand fixture and computes
     assert.match(stdout, /Cơ thể coi mực xăm/);
     assert.match(stdout, /Estimated TTS/i);
   } finally {
-    await fs.rm(epDir, { recursive: true, force: true });
+    await fs.rm(path.dirname(epDir), { recursive: true, force: true });
   }
 });
 
@@ -315,7 +317,7 @@ export const episode = {
     assert.ok(r4.errors.some((e) => /meters.*from/i.test(e)), `Expected meters[].from range error, got: ${r4.errors}`);
     assert.ok(r4.errors.some((e) => /meters.*to/i.test(e)), `Expected meters[].to range error, got: ${r4.errors}`);
   } finally {
-    await Promise.all(dirs.map((d) => fs.rm(d, { recursive: true, force: true })));
+    await Promise.all(dirs.map((d) => fs.rm(path.dirname(d), { recursive: true, force: true })));
   }
 });
 
@@ -391,8 +393,57 @@ export const episode = {
       (err) => err.code === 1,
     );
   } finally {
-    await Promise.all(dirs.map((d) => fs.rm(d, { recursive: true, force: true })));
+    await Promise.all(dirs.map((d) => fs.rm(path.dirname(d), { recursive: true, force: true })));
   }
+});
+
+test('validateEpisode rejects a slug that differs from the directory name', async () => {
+  const dir = await createTempEpisode({ meta: validMeta({ slug: 'other-slug' }) });
+  try {
+    const result = await validateEpisode(dir);
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((e) => /"other-slug".*directory name.*"fixture-ep"/.test(e)), String(result.errors));
+  } finally {
+    await fs.rm(path.dirname(dir), { recursive: true, force: true });
+  }
+});
+
+test('validateEpisode runs draw() and rejects crashes and nondeterministic output', async () => {
+  const scenesWithDraw = (body, prelude = '') => `${prelude}
+export const episode = {
+  scenes: [{ id: 'probe', dialogue: 'OK', minDuration: 2, draw(buf, state) { ${body} } }],
+};
+`;
+  const cases = [
+    { src: scenesWithDraw('if (state.sceneProgress > 0.6) state.missing.x;'), expected: /"probe": draw\(\) threw/ },
+    {
+      src: scenesWithDraw(
+        "state.gfx.rasterizePath({ fillHex: '#ffffff', drawPathFn(ctx) { ctx.rect(0, 0, 4, 4); ctx.fill(); null.x; } });",
+      ),
+      expected: /"probe": draw\(\) threw/,
+    },
+    {
+      src: scenesWithDraw("buf.fillRect(Math.floor(Math.random() * 150), 90, 20, 20, '#ff0000');"),
+      expected: /"probe": draw\(\) is not deterministic/,
+    },
+    {
+      src: scenesWithDraw("x += 1; state.ui.callout({ x, y: 90, label: 'A' });", 'let x = 0;'),
+      expected: /"probe": draw\(\) is not deterministic/,
+    },
+  ];
+  await Promise.all(
+    cases.map(async ({ src, expected }) => {
+      const dir = await createTempEpisode({ scenesSrc: src });
+      try {
+        const result = await validateEpisode(dir);
+        assert.equal(result.ok, false);
+        assert.equal(result.errors.length, 1, String(result.errors));
+        assert.match(result.errors[0], expected);
+      } finally {
+        await fs.rm(path.dirname(dir), { recursive: true, force: true });
+      }
+    }),
+  );
 });
 
 test('validateEpisode fails on unknown transitionIn, duplicate IDs, empty beats[], and missing episode files', async () => {
@@ -436,7 +487,7 @@ export const episode = {
     assert.ok(r3.errors.some((e) => /Missing meta\.json/i.test(e)));
     assert.ok(r3.errors.some((e) => /Missing scenes\.mjs/i.test(e)));
   } finally {
-    await Promise.all(dirs.map((d) => fs.rm(d, { recursive: true, force: true })));
+    await Promise.all(dirs.map((d) => fs.rm(path.dirname(d), { recursive: true, force: true })));
   }
 });
 
@@ -560,7 +611,7 @@ test('[Review Focus #1] captureKeyframes renders 2 real 1080x1920 PNGs via Chrom
     const cliPng = await fs.readFile(path.join(cliOutDir, 'keyframe-01.png'));
     assert.deepEqual(parsePngDimensions(cliPng), { width: OUTPUT_WIDTH, height: OUTPUT_HEIGHT });
   } finally {
-    await fs.rm(epDir, { recursive: true, force: true });
+    await fs.rm(path.dirname(epDir), { recursive: true, force: true });
     await fs.rm(outDir, { recursive: true, force: true });
     await fs.rm(cliOutDir, { recursive: true, force: true });
   }

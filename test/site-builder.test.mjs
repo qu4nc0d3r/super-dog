@@ -555,6 +555,65 @@ test('[Review Focus #5] buildStaticSite preserves all previously released episod
   }
 });
 
+test('buildStaticSite labels TTS from the released timing and drops timing that predates the episode source', async () => {
+  const { buildStaticSite } = await import('../site/build-site.mjs');
+  const { hashEpisodeSource } = await import('../renderer/source-hash.mjs');
+
+  const tmpRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'video16bit-site-stale-'));
+  try {
+    await fs.cp(path.join(ROOT, 'site'), path.join(tmpRoot, 'site'), { recursive: true });
+    await fs.cp(path.join(ROOT, 'engine'), path.join(tmpRoot, 'engine'), { recursive: true });
+
+    const slugs = ['fresh-ep', 'stale-ep', 'legacy-ep'];
+    const hashes = {};
+    for (const slug of slugs) {
+      const epDir = path.join(tmpRoot, 'episodes', slug);
+      await fs.mkdir(epDir, { recursive: true });
+      const meta = makeEpisodeMeta(slug, { tts: { enabled: false, voice: 'meta-voice', speed: 1.0 } });
+      await fs.writeFile(path.join(epDir, 'meta.json'), JSON.stringify(meta), 'utf8');
+      await fs.writeFile(path.join(epDir, 'scenes.mjs'), 'export const episode = { scenes: [] };\n', 'utf8');
+      hashes[slug] = await hashEpisodeSource(epDir);
+    }
+    await fs.appendFile(path.join(tmpRoot, 'episodes/stale-ep/scenes.mjs'), '// edited after render\n', 'utf8');
+    delete hashes['legacy-ep'];
+
+    const warnings = [];
+    const outDir = path.join(tmpRoot, '_site');
+    const { catalogPath } = await buildStaticSite({
+      rootDir: tmpRoot,
+      outDir,
+      releases: slugs.map((slug) => makeRelease(slug)),
+      repoSlug: 'tonny-yah/super-dog',
+      basePath: '/super-dog',
+      downloadAssets: true,
+      onWarn: (msg) => warnings.push(msg),
+      fetchImpl: async (url) => {
+        const slug = slugs.find((s) => String(url).includes(s));
+        const body = String(url).endsWith('-timing.json')
+          ? JSON.stringify({ totalDuration: 3, scenes: [], ttsEnabled: true, ttsVoice: 'real-voice', sourceHash: hashes[slug] })
+          : 'png';
+        return new Response(body);
+      },
+    });
+
+    const { episodes } = JSON.parse(await fs.readFile(catalogPath, 'utf8'));
+    const bySlug = Object.fromEntries(episodes.map((e) => [e.slug, e]));
+    for (const slug of slugs) {
+      assert.equal(bySlug[slug].tts.enabled, true);
+      assert.equal(bySlug[slug].tts.voice, 'real-voice');
+    }
+    assert.equal(bySlug['fresh-ep'].timingRelFromEngine, '../assets/fresh-ep-timing.json');
+    assert.equal(bySlug['legacy-ep'].timingRelFromEngine, '../assets/legacy-ep-timing.json');
+    assert.equal(bySlug['stale-ep'].timingRelFromEngine, null);
+    assert.equal(bySlug['stale-ep'].playerRel, './engine/player.html?episode=stale-ep');
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /stale-ep/);
+    await assert.rejects(fs.stat(path.join(outDir, 'assets/stale-ep-timing.json')), /ENOENT/);
+  } finally {
+    await fs.rm(tmpRoot, { recursive: true, force: true });
+  }
+});
+
 test('buildStaticSite supports downloadAssets: false, graceful 404 fallback, empty episodes/, and CLI invocation', async () => {
   const { buildStaticSite } = await import('../site/build-site.mjs');
 

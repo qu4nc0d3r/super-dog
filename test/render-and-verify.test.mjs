@@ -1,4 +1,6 @@
 import test from 'node:test';
+
+import { hashEpisodeSource } from '../renderer/source-hash.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -141,7 +143,9 @@ export const episode = {
 }
 
 async function createTempEpisode({ meta = makeFixtureMeta(), scenesSrc = makeFixtureScenesSource() } = {}) {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'video16bit-render-ep-'));
+  const parent = await fs.mkdtemp(path.join(os.tmpdir(), 'video16bit-render-ep-'));
+  const dir = path.join(parent, meta.slug);
+  await fs.mkdir(dir);
   await fs.writeFile(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2), 'utf8');
   await fs.writeFile(path.join(dir, 'scenes.mjs'), scenesSrc, 'utf8');
   return dir;
@@ -781,7 +785,10 @@ test('renderEpisode orchestrates TTS-enabled flow, maps external episodeDir via 
     assert.equal(servedMeta?.lang, 'en');
     assert.equal(servedMeta?.tts?.voice, 'af_heart');
     assert.equal(servedScenesOk, true);
-    assert.equal(JSON.parse(servedTimingText).totalDuration, 6.2);
+    const servedTiming = JSON.parse(servedTimingText);
+    assert.equal(servedTiming.totalDuration, 6.2);
+    assert.equal(servedTiming.ttsVoice, 'af_heart');
+    assert.equal(servedTiming.sourceHash, await hashEpisodeSource(epDir));
     assert.equal(result.mp4Path, path.join(outDir, 'tattoo-ink-skin.mp4'));
     assert.equal(result.thumbPath, path.join(outDir, 'tattoo-ink-skin-thumb.png'));
     assert.equal(result.timingPath, path.join(outDir, 'tattoo-ink-skin-timing.json'));
@@ -790,7 +797,7 @@ test('renderEpisode orchestrates TTS-enabled flow, maps external episodeDir via 
     assert.ok(capturedTmpDir);
     await assert.rejects(() => fs.stat(capturedTmpDir), /ENOENT/);
   } finally {
-    await fs.rm(epDir, { recursive: true, force: true });
+    await fs.rm(path.dirname(epDir), { recursive: true, force: true });
     await fs.rm(outDir, { recursive: true, force: true });
   }
 });
@@ -818,7 +825,7 @@ test('renderEpisode skips TTS when disabled and throws if verifyMp4File reports 
     );
     assert.deepEqual(labels, ['synth', 'seek2mp4', 'mux', 'thumb']);
   } finally {
-    await fs.rm(epDir, { recursive: true, force: true });
+    await fs.rm(path.dirname(epDir), { recursive: true, force: true });
     await fs.rm(outDir, { recursive: true, force: true });
   }
 });
@@ -902,7 +909,7 @@ test('renderEpisode fails fast on invalid episode before spawning any subprocess
     );
     assert.equal(invoked, false);
   } finally {
-    await fs.rm(invalidEpDir, { recursive: true, force: true });
+    await fs.rm(path.dirname(invalidEpDir), { recursive: true, force: true });
     await fs.rm(outDir, { recursive: true, force: true });
   }
 });
@@ -939,7 +946,7 @@ test('renderEpisode closes ephemeral HTTP server and cleans tmpDir even when see
     assert.ok(capturedTmpDir);
     await assert.rejects(() => fs.stat(capturedTmpDir), /ENOENT/);
   } finally {
-    await fs.rm(epDir, { recursive: true, force: true });
+    await fs.rm(path.dirname(epDir), { recursive: true, force: true });
     await fs.rm(outDir, { recursive: true, force: true });
   }
 });

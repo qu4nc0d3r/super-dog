@@ -22,7 +22,8 @@ import {
   estimateSpeechDuration,
   resolveTimelineState,
 } from '../engine/core/timeline.mjs';
-import { PALETTES, PALETTE_NAMES } from '../engine/gfx/palettes.mjs';
+import { PALETTES, PALETTE_NAMES, getPalette } from '../engine/gfx/palettes.mjs';
+import { drawSceneStage } from '../engine/player.mjs';
 import {
   DIALOGUE_BOX_TEXT_RECT,
   MAX_DIALOGUE_CHARS_PER_LINE,
@@ -40,6 +41,9 @@ const VALID_LANGS = Object.freeze(['vi', 'en']);
 const VALID_TRANSITIONS = Object.freeze(['none', 'hard_cut', 'zoom_dive', 'glitch_rewind']);
 const VALID_HUD_ICONS = Object.freeze(['play', 'ff', 'rewind', 'pause', 'clock']);
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Points inside each beat (as a fraction of its duration) where draw() is exercised. */
+const DRAW_SAMPLE_FRACTIONS = Object.freeze([0, 0.25, 0.5, 0.75, 0.999]);
 
 let importNonce = 0;
 
@@ -352,6 +356,77 @@ function verifyOutOfOrderTimeline(episode, timing, errors) {
 }
 
 /**
+ * Stand-in 2D context so `gfx.rasterizePath` callbacks run under Node: drawing calls are
+ * no-ops and the rasterized layer is blank.
+ */
+function createNoopScratchCtx(width = 180, height = 320) {
+  const gradient = () => ({ addColorStop() {} });
+  const target = {
+    canvas: { width, height },
+    getImageData: (x, y, w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
+    measureText: (text) => ({ width: String(text).length * 6 }),
+    createLinearGradient: gradient,
+    createRadialGradient: gradient,
+  };
+  return new Proxy(target, {
+    get: (obj, prop) => (prop in obj ? obj[prop] : () => {}),
+  });
+}
+
+/**
+ * Draws every beat at several timestamps, then again in reverse order, to catch draw() crashes
+ * and output that depends on anything other than `t` (Math.random(), cross-frame state).
+ */
+function verifySceneDrawing(meta, episode, timing, errors) {
+  const normalized = normalizeEpisode(episode);
+  const palette = getPalette(meta?.palette);
+  const scratchCtx = createNoopScratchCtx();
+  const samples = timing.scenes.flatMap((scene) =>
+    scene.beats.flatMap((beat) =>
+      DRAW_SAMPLE_FRACTIONS.map((f) => ({
+        sceneId: scene.id,
+        t: beat.start + (beat.end - beat.start) * f,
+      })),
+    ),
+  );
+  const failedScenes = new Set();
+
+  const drawAt = ({ sceneId, t }) => {
+    if (failedScenes.has(sceneId)) return null;
+    try {
+      const { buf, callouts } = drawSceneStage({
+        meta,
+        episode: normalized,
+        timing,
+        t,
+        palette,
+        scratchCtx,
+      });
+      return { pixels: Buffer.from(buf.data), callouts };
+    } catch (err) {
+      failedScenes.add(sceneId);
+      errors.push(
+        `scene "${sceneId}": draw() threw at t=${t.toFixed(2)}s: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return null;
+    }
+  };
+
+  const firstPass = samples.map(drawAt);
+  for (let i = samples.length - 1; i >= 0; i -= 1) {
+    const first = firstPass[i];
+    const second = drawAt(samples[i]);
+    if (!first || !second) continue;
+    if (!first.pixels.equals(second.pixels) || !isDeepStrictEqual(first.callouts, second.callouts)) {
+      failedScenes.add(samples[i].sceneId);
+      errors.push(
+        `scene "${samples[i].sceneId}": draw() is not deterministic at t=${samples[i].t.toFixed(2)}s (same t gave different output; avoid Math.random() and cross-frame state)`,
+      );
+    }
+  }
+}
+
+/**
  * Validates an episode directory (`meta.json` + `scenes.mjs`) against the video16bit contract.
  *
  * @param {string} episodeDir
@@ -393,6 +468,10 @@ export async function validateEpisode(episodeDir) {
     const rawMeta = await fs.readFile(metaPath, 'utf8');
     meta = JSON.parse(rawMeta);
     validateMeta(meta, errors, warnings);
+    const dirSlug = path.basename(resolvedDir);
+    if (isNonEmptyString(meta?.slug) && meta.slug !== dirSlug) {
+      errors.push(`meta.json: "slug" ("${meta.slug}") must match the episode directory name ("${dirSlug}")`);
+    }
   } catch (err) {
     if (err && err.code === 'ENOENT') {
       errors.push(`Missing meta.json in ${resolvedDir}`);
@@ -443,6 +522,9 @@ export async function validateEpisode(episodeDir) {
   const estimatedTiming = computeDefaultTiming(safeMeta, episode, { estimateTts: true });
 
   verifyOutOfOrderTimeline(episode, defaultTiming, errors);
+  if (errors.length === 0) {
+    verifySceneDrawing(safeMeta, episode, defaultTiming, errors);
+  }
 
   if (defaultTiming.totalDuration > 60) {
     warnings.push(
