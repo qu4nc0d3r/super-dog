@@ -560,7 +560,7 @@ test('.github/workflows/test.yml runs Node and Python tests read-only on PRs and
 
   const runs = doc.jobs.test.steps.map((s) => String(s.run || '')).join('\n');
   assert.match(runs, /npm test/);
-  assert.match(runs, /python3 -m unittest test\.test_tts/);
+  assert.match(runs, /python3 -m unittest discover -s test/);
 });
 
 test('every run: script in render-episode.yml passes bash -n syntax check', async () => {

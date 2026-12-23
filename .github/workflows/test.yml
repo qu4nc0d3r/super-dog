@@ -27,4 +27,4 @@ jobs:
         run: npm test
 
       - name: Run Python tests (stdlib only)
-        run: python3 -m unittest test.test_tts
+        run: python3 -m unittest discover -s test -p "test_*.py"
