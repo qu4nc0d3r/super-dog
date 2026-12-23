@@ -27,6 +27,36 @@ export {
 } from './sprites.mjs';
 
 export {
+  applyVolumeShading,
+  drawGroundShadow,
+  drawSolid,
+  ellipsePoints,
+  limbPolygons,
+  makeRamp,
+  smoothClosedPath,
+} from './shading.mjs';
+
+export {
+  EXPRESSIONS,
+  HAIR_STYLES,
+  HAIR_TONES,
+  OUTFITS,
+  POSES,
+  SKIN_TONES,
+  drawCharacter,
+} from './characters.mjs';
+
+export {
+  CELL_MOODS,
+  MOLECULE_KINDS,
+  drawCell,
+  drawDroplet,
+  drawGasCloud,
+  drawMolecule,
+  drawShowerhead,
+} from './props.mjs';
+
+export {
   ORGANIC_SURFACE_KINDS,
   drawOrganicSurface,
 } from './surfaces.mjs';
@@ -55,6 +85,9 @@ import {
   selectSpriteFrame,
 } from './sprites.mjs';
 import { drawOrganicSurface } from './surfaces.mjs';
+import { drawGroundShadow, drawSolid } from './shading.mjs';
+import { drawCharacter } from './characters.mjs';
+import { drawCell, drawDroplet, drawGasCloud, drawMolecule, drawShowerhead } from './props.mjs';
 import {
   sampleParticleBurst,
   sampleFlowAlongPath,
@@ -128,6 +161,38 @@ export function createGfxToolkit(buf, scratchCtx = null) {
 
     surface(kind, rect, palette, t = 0, seed = 0) {
       return drawOrganicSurface(buf, kind, rect, palette, t, seed);
+    },
+
+    solid(polygons, tone, options) {
+      return drawSolid(buf, polygons, tone, options);
+    },
+
+    groundShadow(cx, cy, rx, ry, color) {
+      return drawGroundShadow(buf, cx, cy, rx, ry, color);
+    },
+
+    character(options) {
+      return drawCharacter(buf, options);
+    },
+
+    gasCloud(options) {
+      return drawGasCloud(buf, options);
+    },
+
+    molecule(options) {
+      return drawMolecule(buf, options);
+    },
+
+    droplet(options) {
+      return drawDroplet(buf, options);
+    },
+
+    cell(options) {
+      return drawCell(buf, options);
+    },
+
+    showerhead(options) {
+      return drawShowerhead(buf, options);
     },
 
     rasterizePath(options) {
