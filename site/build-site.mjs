@@ -14,6 +14,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { hashEpisodeSource } from '../renderer/source-hash.mjs';
+
 const SLUG_RE = /^[a-zA-Z0-9_-]+$/;
 const STATIC_SITE_FILES = Object.freeze(['index.html', 'style.css', 'app.js']);
 const DEFAULT_BASE_PATH = '/super-dog';
@@ -520,9 +522,27 @@ export async function buildStaticSite({
             fetchImpl,
           });
           if (result.ok && result.bytes && result.bytes.length > 0) {
-            const text = result.bytes.toString('utf8');
-            JSON.parse(text); // Validate timing JSON integrity before staging
-            await fs.writeFile(path.join(assetsDir, `${entry.slug}-timing.json`), result.bytes);
+            const timing = JSON.parse(result.bytes.toString('utf8'));
+
+            // The released MP4 may have been rendered with a TTS override, so trust its manifest over meta.json.
+            if (typeof timing?.ttsEnabled === 'boolean') {
+              entry.tts.enabled = timing.ttsEnabled;
+            }
+            if (typeof timing?.ttsVoice === 'string' && timing.ttsVoice.trim()) {
+              entry.tts.voice = timing.ttsVoice.trim();
+            }
+
+            // Releases rendered before sourceHash existed are assumed to be current.
+            const isStale =
+              typeof timing?.sourceHash === 'string' &&
+              timing.sourceHash !== (await hashEpisodeSource(path.join(episodesSrcDir, entry.slug)));
+            if (isStale) {
+              onWarn(`[build-site] Released timing.json for ${entry.slug} predates the current episode source; player will use default timing.`);
+              entry.timingRelFromEngine = null;
+              entry.playerRel = buildRelativePlayerUrl(entry.slug, null);
+            } else {
+              await fs.writeFile(path.join(assetsDir, `${entry.slug}-timing.json`), result.bytes);
+            }
           } else {
             onWarn(`[build-site] Could not download timing.json for ${entry.slug} (HTTP ${result.status}); player will use default timing.`);
             entry.timingRelFromEngine = null;

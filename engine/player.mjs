@@ -52,6 +52,59 @@ export function parsePlayerParams(search = '') {
 }
 
 /**
+ * Runs one scene's `draw(buf, state)` at time `t` into a fresh PixelBuffer, before transitions
+ * and the UI layer. Shared by the player and the episode validator.
+ *
+ * @param {{ meta: object, episode: object, timing: object, t: number, palette: object, scratchCtx?: object|null }} options
+ *   `episode` must already be normalized.
+ */
+export function drawSceneStage({ meta, episode, timing, t, palette, scratchCtx = null }) {
+  const timelineState = resolveTimelineState(episode, timing, t);
+  const scene =
+    episode.scenes.find((s) => s.id === timelineState.sceneId) ??
+    episode.scenes[timelineState.sceneIndex] ??
+    null;
+  const beat =
+    scene?.beats?.find((b) => b.id === timelineState.beatId) ??
+    scene?.beats?.[timelineState.beatIndex] ??
+    null;
+
+  // Fresh unified 180x320 framebuffer per seek(t)
+  const buf = new PixelBuffer(PIXEL_WIDTH, PIXEL_HEIGHT);
+  buf.clear(palette.bgDark);
+
+  const gfx = createGfxToolkit(buf, scratchCtx);
+  const callouts = [];
+  const ui = {
+    callouts,
+    callout(item) {
+      if (item && typeof item === 'object') {
+        callouts.push(item);
+      }
+    },
+  };
+
+  const episodeSeed = meta?.slug ?? timing?.episodeSlug ?? 'episode';
+  const state = {
+    ...timelineState,
+    scene,
+    beat,
+    meta,
+    buf,
+    gfx,
+    ui,
+    palette,
+    seed: `${episodeSeed}:${timelineState.sceneId}`,
+  };
+
+  if (typeof scene?.draw === 'function') {
+    scene.draw(buf, state);
+  }
+
+  return { buf, state, callouts };
+}
+
+/**
  * Creates a stateless, deterministic frame renderer for a loaded episode.
  * Pre-renders frame 0 into a fresh PixelBuffer(180, 320) and stores its snapshot
  * so `glitch_rewind` transitions converge seamlessly to frame 0.
@@ -87,47 +140,16 @@ export function createEpisodeRenderer({
   let frame0Snapshot = null;
 
   function renderPixelStage(t, { skipRewind = false } = {}) {
-    const timelineState = resolveTimelineState(normalizedEpisode, timing, t);
-    const scene =
-      normalizedEpisode.scenes.find((s) => s.id === timelineState.sceneId) ??
-      normalizedEpisode.scenes[timelineState.sceneIndex] ??
-      null;
-    const beat =
-      scene?.beats?.find((b) => b.id === timelineState.beatId) ??
-      scene?.beats?.[timelineState.beatIndex] ??
-      null;
-
-    // Fresh unified 180x320 framebuffer per seek(t)
-    const buf = new PixelBuffer(PIXEL_WIDTH, PIXEL_HEIGHT);
-    buf.clear(palette.bgDark);
-
-    const gfx = createGfxToolkit(buf, compositor.scratchCtx);
-    const callouts = [];
-    const ui = {
-      callouts,
-      callout(item) {
-        if (item && typeof item === 'object') {
-          callouts.push(item);
-        }
-      },
-    };
-
-    const seed = `${episodeSeed}:${timelineState.sceneId}`;
-    const state = {
-      ...timelineState,
-      scene,
-      beat,
+    const { buf, state, callouts } = drawSceneStage({
       meta,
-      buf,
-      gfx,
-      ui,
+      episode: normalizedEpisode,
+      timing,
+      t,
       palette,
-      seed,
-    };
-
-    if (typeof scene?.draw === 'function') {
-      scene.draw(buf, state);
-    }
+      scratchCtx: compositor.scratchCtx,
+    });
+    const { scene, seed } = state;
+    const timelineState = state;
 
     const transitionIn = scene?.transitionIn ?? timelineState.transitionIn ?? 'none';
 

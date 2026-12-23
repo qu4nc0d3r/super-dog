@@ -375,6 +375,10 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   // render job: permissions, strategy, matrix, apt packages, caches, conditional TTS, release upload
   assert.equal(render.permissions?.contents, 'write');
   assert.equal(render.strategy?.['max-parallel'], 2);
+  assert.deepEqual(render.concurrency, {
+    group: 'render-${{ matrix.slug }}',
+    'cancel-in-progress': false,
+  });
   assert.equal(render.strategy?.['fail-fast'], false);
   assert.match(String(render.if ?? ''), /needs\.plan\.outputs\.has_episodes == 'true'/);
   assert.match(
