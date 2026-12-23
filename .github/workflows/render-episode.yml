@@ -93,6 +93,10 @@ jobs:
       - plan
     if: needs.plan.outputs.has_episodes == 'true'
     runs-on: ubuntu-24.04
+    # Never let two runs overwrite the same episode's release assets at once
+    concurrency:
+      group: render-${{ matrix.slug }}
+      cancel-in-progress: false
     permissions:
       contents: write
     strategy:
