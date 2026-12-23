@@ -97,6 +97,23 @@ test('rules/AGENTS.md enforces pure draw(buf, state), 16-bit art rules, Safe Zon
   assert.match(rules, /920/, 'Must state Safe Zone right bound (920)');
   assert.match(rules, /public/i, 'Must include public-repo hygiene constraint');
   assert.match(rules, /\.mp4/i, 'Must prohibit committing binary media such as .mp4');
+
+  const rootAgentsPath = path.join(ROOT, 'AGENTS.md');
+  assert.ok(fs.existsSync(rootAgentsPath), 'Missing root AGENTS.md for Remote Agents auto-load');
+  assert.equal(
+    fs.readFileSync(rootAgentsPath, 'utf8'),
+    rules,
+    'Root AGENTS.md must stay in sync with .agents/plugins/video16bit/rules/AGENTS.md',
+  );
+
+  const skillsJsonPath = path.join(ROOT, '.agents/skills.json');
+  assert.ok(fs.existsSync(skillsJsonPath), 'Missing .agents/skills.json');
+  const skillsConfig = JSON.parse(fs.readFileSync(skillsJsonPath, 'utf8'));
+  assert.ok(
+    Array.isArray(skillsConfig.entries) &&
+      skillsConfig.entries.some((entry) => entry?.path === '.agents/plugins/video16bit/skills'),
+    '.agents/skills.json must register .agents/plugins/video16bit/skills',
+  );
 });
 
 test('SKILL.md has valid YAML frontmatter with name: video16bit and non-empty description', () => {
