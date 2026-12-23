@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 const SLUG_RE = /^[a-zA-Z0-9_-]+$/;
 const STATIC_SITE_FILES = Object.freeze(['index.html', 'style.css', 'app.js']);
 const DEFAULT_BASE_PATH = '/super-dog';
-const DEFAULT_REPO_SLUG = 'qu4nc0d3r/super-dog';
+const DEFAULT_REPO_SLUG = 'tonny-yah/super-dog';
 
 /**
  * Normalizes a GitHub Pages base path (e.g. '/super-dog/' -> '/super-dog', '/' -> '').
@@ -625,7 +625,7 @@ function printHelp() {
       'Options:',
       '  --out <dir>              Output staging directory (default: _site)',
       '  --root <dir>             Repository root directory (default: cwd)',
-      '  --repo <owner/repo>      GitHub repository slug (default: qu4nc0d3r/super-dog)',
+      '  --repo <owner/repo>      GitHub repository slug (default: tonny-yah/super-dog)',
       '  --base-path <path>       GitHub Pages base path (default: /super-dog)',
       '  --releases-json <file>   Path to pre-fetched GitHub Releases JSON file',
       '  --no-download            Skip downloading thumbnail/timing assets from Releases',
