@@ -506,6 +506,7 @@ class TestTtsPipeline(unittest.TestCase):
         self.assertIn("vieneu==3.9.0", vi_reqs)
         self.assertIn("onnxruntime>=1.20.1,<2.0", vi_reqs)
         self.assertIn("soundfile>=0.12.1", vi_reqs)
+        self.assertIn("tokenizers>=0.20,<1.0", vi_reqs)
 
         self.assertIn("kokoro-onnx==0.6.1", en_reqs)
         self.assertIn("onnxruntime>=1.20.1,<2.0", en_reqs)

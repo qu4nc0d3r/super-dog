@@ -3,3 +3,5 @@
 vieneu==3.9.0
 onnxruntime>=1.20.1,<2.0
 soundfile>=0.12.1
+# VieNeu-TTS 3.9.0 calls tokenizers.Tokenizer.encode(), which was removed in tokenizers 1.0.0.
+tokenizers>=0.20,<1.0
