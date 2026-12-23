@@ -1,0 +1,10 @@
+{
+  "extraKnownMarketplaces": {
+    "super-dog": {
+      "source": { "source": "github", "repo": "tonny-yah/super-dog" }
+    }
+  },
+  "enabledPlugins": {
+    "video16bit@super-dog": true
+  }
+}
