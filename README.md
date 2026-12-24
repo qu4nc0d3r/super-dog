@@ -25,10 +25,18 @@ Render MP4 đầy đủ chỉ chạy trên GitHub Actions.
 ## Dùng với Claude Code
 
 ```
-/plugin install video16bit --marketplace tonny-yah/super-dog
+claude plugin marketplace add tonny-yah/super-dog
+claude plugin install video16bit@super-dog --scope user
 ```
 
-Sau đó gọi `/video16bit:video16bit <chủ đề>` trong thư mục repo này.
+Chạy hai lệnh trên trong terminal. Plugin được cài cho mọi thư mục trên máy. Gọi `/video16bit:video16bit <chủ đề>` ở bất kỳ đâu: nếu không đứng trong repo này, plugin dùng `~/super-dog` và tự clone về nếu chưa có.
+
+Cập nhật lên bản mới nhất:
+
+```
+claude plugin marketplace update super-dog
+claude plugin update video16bit@super-dog
+```
 
 ## Thêm một tập
 

@@ -134,6 +134,13 @@ test('SKILL.md covers create/edit modes, defaults, PixelBuffer seek(t), 5-point 
   assert.match(content, /\/video16bit/, 'Must document /video16bit invocation');
   assert.match(content, /sửa tập <slug>/i, 'Must explicitly document edit mode "sửa tập <slug>"');
 
+  // Installed globally, the skill must locate the repository instead of assuming the cwd is it
+  assert.match(content, /## 0\. Find the super-dog Workspace/);
+  for (const marker of ['engine/player.mjs', 'renderer/validate-episode.mjs']) {
+    assert.ok(content.includes(marker), `Workspace check must look for ${marker}`);
+    assert.ok(fs.existsSync(path.join(ROOT, marker)), `Workspace marker ${marker} no longer exists`);
+  }
+
   // Defaults: tts: false, Hải Đăng (VI), af_heart (EN)
   assert.match(content, /tts(?:\.enabled)?\s*[:=]\s*false/i, 'Must document default tts: false');
   assert.match(content, /Hải Đăng/, 'Must document default Vietnamese voice Hải Đăng');

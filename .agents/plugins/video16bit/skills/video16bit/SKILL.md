@@ -11,6 +11,24 @@ Consult [`references/art-and-audio-guide.md`](./references/art-and-audio-guide.m
 
 ---
 
+## 0. Find the super-dog Workspace
+
+This skill may be installed globally and invoked from any folder, but episodes only build inside the `tonny-yah/super-dog` repository. Before anything else, settle on `<repo>`, the first of these that contains both `engine/player.mjs` and `renderer/validate-episode.mjs`:
+
+1. The current git repository root (`git rev-parse --show-toplevel`).
+2. `~/super-dog`.
+3. Otherwise, tell the user in one line, then get a copy: in a Claude Code cloud session, attach `tonny-yah/super-dog` with the `add_repo` tool and clone it as that tool says; elsewhere, run `git clone https://github.com/tonny-yah/super-dog.git ~/super-dog`.
+
+Then:
+
+- Run every command below from `<repo>` and write files only under `<repo>`. Never create `episodes/` in the folder the user happened to be in.
+- Read `<repo>/AGENTS.md`. It is not loaded automatically when the session started elsewhere.
+- If the copy already existed, on a clean `main` run `git pull --ff-only`. If it has uncommitted changes or another branch checked out, leave them alone and tell the user.
+- The files in `<repo>` win over this installed copy of the skill. If `<repo>/.agents/plugins/video16bit/skills/video16bit/SKILL.md` differs, follow the repository's version.
+- Node.js 22.12+ is required. No `npm install` is needed.
+
+---
+
 ## 1. Parse Command Mode & Options
 
 ### Supported Modes
@@ -121,7 +139,7 @@ If **any** point fails, refine `episodes/<slug>/scenes.mjs` or `meta.json` and r
 ## 6. Commit, Push & Report Public Delivery URLs
 
 1. Verify `git status` stages **only** `episodes/<slug>/meta.json` and `episodes/<slug>/scenes.mjs` (never commit `tmp/`, `.png`, `.mp4`, `.wav`, or any binary/secret files).
-2. Commit and push to `main`:
+2. Commit and push to `main`. If the session's own instructions name a working branch or forbid pushing to `main`, push that branch and open a pull request instead; rendering starts once it is merged. If the user cannot push to `tonny-yah/super-dog`, stop and say so:
    ```bash
    git add episodes/<slug>/
    git commit -m "feat(episode): add <slug>"
