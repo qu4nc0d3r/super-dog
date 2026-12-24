@@ -1,0 +1,21 @@
+{
+  "slug": "wrinkly-fingers-bath",
+  "title": "Vì sao ngâm nước lâu ngón tay lại nhăn?",
+  "topic": "why fingers wrinkle after soaking in water",
+  "lang": "vi",
+  "fps": 30,
+  "palette": "medical_anatomy",
+  "musicMood": "curious_science",
+  "tts": {
+    "enabled": true,
+    "voice": "Hải Đăng",
+    "speed": 1.0,
+    "refAudio": null
+  },
+  "shortCopy": {
+    "caption": "Tắm lâu là tay nhăn như tay cụ già? Không chỉ vì da ngấm nước đâu, chính dây thần kinh của bạn ra lệnh đấy!",
+    "hashtags": ["#16bit", "#pixelart", "#khoahoc", "#giaithich", "#cothenguoi"]
+  },
+  "thumbnail": { "scene": "wrinkle-hook", "at": 0.95 },
+  "createdAt": "2026-12-24"
+}

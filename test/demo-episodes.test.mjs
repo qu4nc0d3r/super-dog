@@ -207,7 +207,7 @@ test('episodes/tattoo-ink-skin passes validation, bilingual VI contract, multi-b
   assert.equal(meta.fps, 30);
   assert.equal(meta.palette, 'medical_anatomy');
   assert.equal(meta.musicMood, 'curious_science');
-  assert.equal(meta.tts.enabled, false);
+  assert.equal(meta.tts.enabled, true);
   assert.equal(meta.tts.voice, 'Hải Đăng');
   const codeOnly = scenesSource.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
   assert.equal(/\bMath\.random\s*\(/.test(codeOnly), false, 'scenes.mjs must not use Math.random()');
