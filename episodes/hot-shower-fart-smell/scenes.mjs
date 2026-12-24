@@ -1,5 +1,5 @@
 /**
- * Episode (Vietnamese): "Vì sao rắm khi tắm nước nóng thối gấp đôi?"
+ * Episode (Vietnamese): "Vì sao rắm khi tắm nước nóng nặng mùi hơn?"
  * 7 scenes (including 2 multi-beat scenes, zoom_dive into nasal mucosa, and glitch_rewind seamless loop).
  * Pure stateless seek(t) PixelBuffer(180x320) art — zero Math.random(), zero cross-frame state.
  */
@@ -98,18 +98,18 @@ const ICON_HUMID = [
   '..SSSS.SS..',
 ];
 
-// Crisp pixel "X2" badge sprite (17x11)
-const X2_BADGE_SPRITE = [
-  'HH...HH...HHHHHH.',
-  'HH...HH..HHMMMMHH',
-  '.HH.HH...HH....HH',
-  '..HHH.........HH.',
-  '...H.........HH..',
-  '..HHH.......HH...',
-  '.HH.HH.....HH....',
-  'MM...MM...HH.....',
-  'SS...SS..HHHHHHHH',
-  'SS...SS..SSSSSSSS',
+// Crisp pixel "!!!" badge sprite (17x11)
+const ALERT_BADGE_SPRITE = [
+  '.HHH...HHH...HHH.',
+  '.HHH...HHH...HHH.',
+  '.HHH...HHH...HHH.',
+  '.HMM...HMM...HMM.',
+  '.HMM...HMM...HMM.',
+  '..M.....M.....M..',
+  '.................',
+  '.HHH...HHH...HHH.',
+  '.HMM...HMM...HMM.',
+  '.SSS...SSS...SSS.',
 ];
 
 // ---------------------------------------------------------------------------
@@ -332,7 +332,7 @@ function drawComboFinale(buf, state, { showCallouts = true } = {}) {
     );
   }
 
-  // The bather suffers under a giant gas cloud stamped with the "X2" emblem
+  // The bather suffers under a giant gas cloud stamped with the "!!!" emblem
   drawBather(gfx, p, { x: cx, y: 214, t, expression: 'pain', pose: 'shock', talking: state.isSpeaking });
   gfx.gasCloud({ x: cx, y: cy, radius: 23, t, phase: 0.5 });
 
@@ -341,7 +341,7 @@ function drawComboFinale(buf, state, { showCallouts = true } = {}) {
   const bw = 17 * badgeScale;
   const bh = 10 * badgeScale;
   gfx.sprite(
-    X2_BADGE_SPRITE,
+    ALERT_BADGE_SPRITE,
     { H: '#fff8c4', M: '#ff7066', S: '#87182b' },
     Math.round(cx - bw / 2),
     Math.round(cy - bh / 2),
@@ -372,7 +372,7 @@ function drawComboFinale(buf, state, { showCallouts = true } = {}) {
       color: '#f6a84c',
     });
     state.ui.callout({
-      label: 'MÙI GẤP ĐÔI',
+      label: 'NẶNG MÙI HƠN',
       targetX: cx - 22,
       targetY: cy - 2,
       labelX: 14,
@@ -394,8 +394,8 @@ export const episode = {
       transitionIn: 'none',
       hudTime: { icon: 'play', label: 'PHÚT 0' },
       meters: [{ label: 'MÙI', from: 0.12, to: 0.96, color: '#cf2b3e' }],
-      dialogue: 'XÌ HƠI KHI TẮM NƯỚC NÓNG SAO LẠI THỐI GẤP ĐÔI BÌNH THƯỜNG?',
-      ttsText: 'Xì hơi khi tắm nước nóng sao lại thối gấp đôi bình thường?',
+      dialogue: 'XÌ HƠI KHI TẮM NƯỚC NÓNG SAO LẠI NẶNG MÙI HƠN BÌNH THƯỜNG?',
+      ttsText: 'Xì hơi khi tắm nước nóng sao lại nặng mùi hơn bình thường?',
       minDuration: 4.5,
       sfxCues: [
         { at: 0.16, name: 'pop' },
@@ -1164,14 +1164,14 @@ gfx.droplet({ x: mx - 13, y: lerp(60, 120, (prog + 0.35) % 1), size: 5, t, phase
       },
     },
 
-    // Scene 6: Payoff — 4 factors combining into X2 smell multiplier
+    // Scene 6: Payoff — 4 factors combining into a stronger smell
     {
       id: 'combo-verdict',
       transitionIn: 'hard_cut',
       hudTime: { icon: 'clock', label: 'KẾT QUẢ' },
       meters: [{ label: 'ĐỘ THỐI', from: 0.5, to: 1.0, color: '#cf2b3e' }],
-      dialogue: 'KHÔNG VẢI, NÓNG, KÍN VÀ ẨM ĐẨY MÙI THỐI MẠNH GẤP ĐÔI!',
-      ttsText: 'Không vải, nóng, kín và ẩm đẩy mùi thối mạnh gấp đôi!',
+      dialogue: 'KHÔNG VẢI, NÓNG, KÍN VÀ ẨM KHIẾN MÙI NẶNG HƠN HẲN!',
+      ttsText: 'Không vải, nóng, kín và ẩm khiến mùi nặng hơn hẳn!',
       minDuration: 5.0,
       sfxCues: [
         { at: 0.16, name: 'pop' },
