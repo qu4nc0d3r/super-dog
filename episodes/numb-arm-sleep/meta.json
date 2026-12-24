@@ -7,7 +7,7 @@
   "palette": "medical_anatomy",
   "musicMood": "curious_science",
   "tts": {
-    "enabled": false,
+    "enabled": true,
     "voice": "Hải Đăng",
     "speed": 1.0,
     "refAudio": null
