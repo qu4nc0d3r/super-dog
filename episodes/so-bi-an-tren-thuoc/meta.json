@@ -1,0 +1,16 @@
+{
+  "slug": "so-bi-an-tren-thuoc",
+  "title": "Con số bí ẩn trên vỏ thước cuộn để làm gì?",
+  "topic": "the case length printed on a tape measure and how to use it for inside measurements",
+  "lang": "vi",
+  "fps": 30,
+  "palette": "tech_circuit",
+  "musicMood": "curious_science",
+  "tts": { "enabled": true, "voice": "Hải Đăng", "speed": 1.0, "refAudio": null },
+  "shortCopy": {
+    "caption": "Nhà nào cũng có thước cuộn, mà ít ai để ý con số in trên vỏ. Lật thước nhà bạn lên xem: vỏ dài bao nhiêu phân?",
+    "hashtags": ["#meohay", "#thuoccuon", "#suanha", "#16bit", "#pixelart"]
+  },
+  "thumbnail": { "scene": "number-hook", "at": 0.95 },
+  "createdAt": "2026-12-24"
+}

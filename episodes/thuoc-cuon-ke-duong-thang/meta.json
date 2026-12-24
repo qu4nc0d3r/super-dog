@@ -1,0 +1,16 @@
+{
+  "slug": "thuoc-cuon-ke-duong-thang",
+  "title": "Kẻ đường thẳng tắp chỉ với thước cuộn",
+  "topic": "using a tape measure and pencil as a marking gauge to draw a parallel line",
+  "lang": "vi",
+  "fps": 30,
+  "palette": "tech_circuit",
+  "musicMood": "curious_science",
+  "tts": { "enabled": true, "voice": "Hải Đăng", "speed": 1.0, "refAudio": null },
+  "shortCopy": {
+    "caption": "Không có thước dài vẫn kẻ được đường thẳng tắp: chỉ cần thước cuộn và một cây bút chì. Lưu lại, lúc sửa nhà sẽ cần!",
+    "hashtags": ["#meohay", "#thuoccuon", "#suanha", "#diy", "#16bit"]
+  },
+  "thumbnail": { "scene": "slide", "beat": "pull", "at": 0.9 },
+  "createdAt": "2026-12-24"
+}

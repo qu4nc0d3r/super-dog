@@ -1,0 +1,16 @@
+{
+  "slug": "nam-cham-sac-dien-thoai",
+  "title": "Nam châm sạc được điện thoại? Sự thật là...",
+  "topic": "debunking the viral magnet and bolts free phone charging trick",
+  "lang": "vi",
+  "fps": 30,
+  "palette": "tech_circuit",
+  "musicMood": "retro_action",
+  "tts": { "enabled": true, "voice": "Hải Đăng", "speed": 1.0, "refAudio": null },
+  "shortCopy": {
+    "caption": "Clip nam châm + hai con ốc sạc đầy điện thoại: tin được không? Gửi cho người bạn suýt làm theo nhé! Đừng bao giờ quấn dây trần vào củ sạc.",
+    "hashtags": ["#bocme", "#meohay", "#namcham", "#vatly", "#16bit"]
+  },
+  "thumbnail": { "scene": "magnet-hook", "at": 0.95 },
+  "createdAt": "2026-12-24"
+}
