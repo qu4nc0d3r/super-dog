@@ -12,6 +12,10 @@ import {
   TEXT_HEIGHT,
   SAFE_ZONE,
   SAFE_ZONE_TEXT,
+  REEL_BUTTONS_TEXT,
+  WATERMARK_TEXT,
+  WATERMARK_TEXT_RECT,
+  drawWatermark,
   isRectInsideSafeZone,
   drawSafeZoneOverlay,
   DIALOGUE_FONT_PX,
@@ -169,18 +173,18 @@ test('Safe Zone constants match exact 1080x1920 and 360x640 coordinates and encl
   assert.equal(TEXT_WIDTH, 360);
   assert.equal(TEXT_HEIGHT, 640);
 
-  assert.deepEqual(SAFE_ZONE, { left: 48, top: 180, right: 920, bottom: 1560 });
-  assert.deepEqual(SAFE_ZONE_TEXT, { left: 16, top: 60, right: 306, bottom: 520 });
+  assert.deepEqual(SAFE_ZONE, { left: 48, top: 180, right: 920, bottom: 1500 });
+  assert.deepEqual(SAFE_ZONE_TEXT, { left: 16, top: 60, right: 306, bottom: 500 });
   assert.equal(Object.isFrozen(SAFE_ZONE), true);
   assert.equal(Object.isFrozen(SAFE_ZONE_TEXT), true);
 
   // DIALOGUE_BOX_TEXT_RECT scaled x3 must lie strictly inside SAFE_ZONE
   const rect = DIALOGUE_BOX_TEXT_RECT;
-  assert.deepEqual(rect, { x: 18, y: 438, w: 286, h: 78 });
+  assert.deepEqual(rect, { x: 18, y: 434, w: 264, h: 64 });
   assert.ok(rect.x * 3 >= SAFE_ZONE.left, `x*3 (${rect.x * 3}) must be >= 48`);
   assert.ok(rect.y * 3 >= SAFE_ZONE.top, `y*3 (${rect.y * 3}) must be >= 180`);
   assert.ok((rect.x + rect.w) * 3 <= SAFE_ZONE.right, `(x+w)*3 (${(rect.x + rect.w) * 3}) must be <= 920`);
-  assert.ok((rect.y + rect.h) * 3 <= SAFE_ZONE.bottom, `(y+h)*3 (${(rect.y + rect.h) * 3}) must be <= 1560`);
+  assert.ok((rect.y + rect.h) * 3 <= SAFE_ZONE.bottom, `(y+h)*3 (${(rect.y + rect.h) * 3}) must be <= 1500`);
 
   assert.equal(isRectInsideSafeZone(rect, 'text'), true);
   assert.equal(
@@ -439,6 +443,25 @@ test('drawCallouts scales 180x320 targets x2 to 360x640, clamps label boxes insi
   }
   const strokeOps = canvas.ctx.ops.filter((o) => o.op === 'stroke');
   assert.ok(strokeOps.length >= 2, 'Callouts must draw leader lines');
+});
+
+test('text stays clear of the Reel button column and the copyright mark', () => {
+  const box = DIALOGUE_BOX_TEXT_RECT;
+  assert.ok(box.x + box.w + 2 <= REEL_BUTTONS_TEXT.left);
+
+  const low = computeCalloutLayout({ x: 170, y: 200, labelX: 170, labelY: 215, label: 'BÀN TAY' });
+  assert.ok(low.box.x + low.box.w <= REEL_BUTTONS_TEXT.left);
+
+  const high = computeCalloutLayout({ x: 170, y: 40, labelX: 170, labelY: 0, label: 'BÀN TAY' });
+  assert.ok(high.box.y >= WATERMARK_TEXT_RECT.y + WATERMARK_TEXT_RECT.h);
+
+  const canvas = createMockCanvas(TEXT_WIDTH, TEXT_HEIGHT);
+  drawWatermark(canvas.ctx);
+  assert.equal(WATERMARK_TEXT, 'GIẢI MÃ QUANH TA');
+  assert.ok(canvas.ctx.ops.some((o) => o.op === 'fillText' && o.text === WATERMARK_TEXT));
+  for (const r of canvas.ctx.ops.filter((o) => o.op === 'fillRect')) {
+    assert.equal(isRectInsideSafeZone(r, 'text'), true);
+  }
 });
 
 test('createStageCompositor wires 180x320 pixel/scratch + 360x640 text and composites 6x/3x with smoothing disabled', () => {

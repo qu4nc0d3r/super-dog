@@ -22,12 +22,12 @@ export {
   TEXT_HEIGHT,
 };
 
-/** Safe Zone bounds in final 1080x1920 output space (top >= 180, bottom <= 1560, left >= 48, right <= 920). */
+/** Safe Zone bounds in final 1080x1920 output space (top >= 180, bottom <= 1500, left >= 48, right <= 920). */
 export const SAFE_ZONE = Object.freeze({
   left: 48,
   top: 180,
   right: 920,
-  bottom: 1560,
+  bottom: 1500,
 });
 
 /** Safe Zone bounds in 360x640 text-layer space (scales exact 3x to 1080x1920 inside SAFE_ZONE). */
@@ -35,7 +35,7 @@ export const SAFE_ZONE_TEXT = Object.freeze({
   left: 16,
   top: 60,
   right: 306,
-  bottom: 520,
+  bottom: 500,
 });
 
 /** Safe Zone bounds in 180x320 pixel-art space (scales exact 6x to 1080x1920 inside SAFE_ZONE). */
@@ -43,8 +43,14 @@ export const SAFE_ZONE_PIXEL = Object.freeze({
   left: 8,
   top: 30,
   right: 153,
-  bottom: 260,
+  bottom: 250,
 });
+
+/**
+ * Like / comment / share column shown over the lower right of a Reel, in 360x640 text space
+ * (x >= 852, y >= 1152 on 1080x1920). Text must stay left of it.
+ */
+export const REEL_BUTTONS_TEXT = Object.freeze({ left: 284, top: 384 });
 
 function getBoundsForSpace(space) {
   if (space === 'output') return SAFE_ZONE;
@@ -134,6 +140,8 @@ export function drawSafeZoneOverlay(textCtx) {
     textCtx.fillRect(0, bottom, TEXT_WIDTH, TEXT_HEIGHT - bottom);
     textCtx.fillRect(0, top, left, safeH);
     textCtx.fillRect(right, top, TEXT_WIDTH - right, safeH);
+
+    textCtx.fillRect(REEL_BUTTONS_TEXT.left, REEL_BUTTONS_TEXT.top, right - REEL_BUTTONS_TEXT.left, bottom - REEL_BUTTONS_TEXT.top);
 
     // Crisp dashed Safe Zone perimeter frame
     if (typeof textCtx.setLineDash === 'function') {

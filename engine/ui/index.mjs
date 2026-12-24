@@ -13,6 +13,7 @@ export {
   SAFE_ZONE,
   SAFE_ZONE_TEXT,
   SAFE_ZONE_PIXEL,
+  REEL_BUTTONS_TEXT,
   isRectInsideSafeZone,
   drawSafeZoneOverlay,
 } from './safe-zone.mjs';
@@ -39,3 +40,10 @@ export {
   computeCalloutLayout,
   drawCallouts,
 } from './callouts.mjs';
+
+export {
+  CHANNEL_NAME,
+  WATERMARK_TEXT,
+  WATERMARK_TEXT_RECT,
+  drawWatermark,
+} from './watermark.mjs';

@@ -25,6 +25,7 @@ import {
   drawHud,
   drawDialogueBox,
   drawCallouts,
+  drawWatermark,
   drawSafeZoneOverlay,
 } from './ui/index.mjs';
 
@@ -201,6 +202,8 @@ export function createEpisodeRenderer({
       palette,
     });
 
+    drawWatermark(compositor.textCtx);
+
     if (showSafeZone) {
       drawSafeZoneOverlay(compositor.textCtx);
     }
@@ -237,7 +240,7 @@ async function ensureFontsReady() {
     await Promise.allSettled([
       document.fonts.load('12px "Fusion Pixel"', 'TẾ BÀO ĐẠI THỰC BÀO NHỮNG Ữ Ệ Ắ Ồ Ợ Ử ▼'),
       document.fonts.load('16px "VT323"', 'GIỜ NGÀY TUA LẠI SƯNG 0123456789%'),
-      document.fonts.load('12px "VT323"', 'BIỂU BÌ MỰC XĂM SAFE ZONE 1080x1920'),
+      document.fonts.load('12px "VT323"', 'BIỂU BÌ MỰC XĂM © GIẢI MÃ QUANH TA SAFE ZONE 1080x1920'),
     ]);
   }
   if (document.fonts.ready) {

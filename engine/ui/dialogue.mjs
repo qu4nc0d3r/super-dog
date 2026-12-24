@@ -21,14 +21,15 @@ export const MAX_DIALOGUE_LINES = 3;
 
 /**
  * Dialogue box rectangle in 360x640 text space.
- * Strictly inside SAFE_ZONE_TEXT ({ left: 16, top: 60, right: 306, bottom: 520 }):
- * x=18 (>=16), x+w=304 (<=306), y=438 (>=60), y+h=516 (<=520).
+ * Strictly inside SAFE_ZONE_TEXT ({ left: 16, top: 60, right: 306, bottom: 500 }):
+ * x=18 (>=16), y=434 (>=60), y+h=498 (<=500). With its 2px shadow it ends at x=284,
+ * left of the Reel button column (REEL_BUTTONS_TEXT).
  */
 export const DIALOGUE_BOX_TEXT_RECT = Object.freeze({
   x: 18,
-  y: 438,
-  w: 286,
-  h: 78,
+  y: 434,
+  w: 264,
+  h: 64,
 });
 
 function codePointLength(str) {
@@ -162,7 +163,7 @@ export function drawDialogueBox(
 
   if (typeof textCtx.save === 'function') textCtx.save();
   try {
-    // 1. Crisp 2px pixel drop shadow (x+w+2 = 306 <= SAFE_ZONE_TEXT.right, y+h+2 = 518 <= bottom)
+    // 1. Crisp 2px pixel drop shadow (x+w+2 = 284, y+h+2 = 500 <= SAFE_ZONE_TEXT.bottom)
     textCtx.fillStyle = 'rgba(5, 8, 18, 0.76)';
     textCtx.fillRect(x + 2, y + 2, w, h);
 
@@ -217,7 +218,7 @@ export function drawDialogueBox(
 
     let remaining = Array.from(visibleText).length;
     const textX = x + 12;
-    const textStartY = y + 12;
+    const textStartY = y + 9;
 
     for (let i = 0; i < displayLines.length; i += 1) {
       if (remaining <= 0) break;
