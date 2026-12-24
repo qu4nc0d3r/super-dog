@@ -635,7 +635,7 @@ test('every run: script in the render workflows passes bash -n syntax check', as
   }
 });
 
-test('workflow resolve-meta step executes cleanly for Mode 1 (VI no-TTS), Mode 2 (VI TTS override), and Mode 3 (EN Kokoro)', async () => {
+test('workflow resolve-meta step executes cleanly for Mode 1 (VI TTS), Mode 2 (VI no-TTS override), and Mode 3 (EN Kokoro)', async () => {
   const { doc } = await parseWorkflowYaml(RENDER_ONE_PATH);
   const resolveStep = doc.jobs.render.steps.find((s) => s.id === 'resolve-meta');
   assert.ok(resolveStep?.run, 'render job must have a resolve-meta step with run script');
@@ -664,23 +664,23 @@ test('workflow resolve-meta step executes cleanly for Mode 1 (VI no-TTS), Mode 2
       return out;
     };
 
-    // Mode 1: push tattoo-ink-skin (VI pure 16-bit no-TTS)
+    // Mode 1: push tattoo-ink-skin (VI VieNeu-TTS)
     assert.deepEqual(await runResolve({ EPISODE_SLUG: 'tattoo-ink-skin' }), {
-      tts_enabled: 'false',
-      tts_flag: 'off',
+      tts_enabled: 'true',
+      tts_flag: 'on',
       lang: 'vi',
       voice: 'Hải Đăng',
     });
 
-    // Mode 2: workflow_dispatch tattoo-ink-skin with tts_override=on
+    // Mode 2: workflow_dispatch tattoo-ink-skin with tts_override=off
     assert.deepEqual(
       await runResolve({
         EPISODE_SLUG: 'tattoo-ink-skin',
-        TTS_OVERRIDE: 'on',
+        TTS_OVERRIDE: 'off',
       }),
       {
-        tts_enabled: 'true',
-        tts_flag: 'on',
+        tts_enabled: 'false',
+        tts_flag: 'off',
         lang: 'vi',
         voice: 'Hải Đăng',
       },

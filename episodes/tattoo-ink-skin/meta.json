@@ -7,7 +7,7 @@
   "palette": "medical_anatomy",
   "musicMood": "curious_science",
   "tts": {
-    "enabled": false,
+    "enabled": true,
     "voice": "Hải Đăng",
     "speed": 1.0,
     "refAudio": null
@@ -16,5 +16,6 @@
     "caption": "Vì sao hình xăm tồn tại cả đời dù da bạn thay mới liên tục?",
     "hashtags": ["#16bit", "#pixelart", "#khoahoc", "#giaithich"]
   },
+  "thumbnail": { "scene": "surface-tattooing", "at": 0.95 },
   "createdAt": "2026-12-22"
 }
