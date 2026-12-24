@@ -1,0 +1,21 @@
+{
+  "slug": "pham-nhan-tu-tien",
+  "title": "Tư chất tệ, sao Hàn Lập vẫn thành tiên?",
+  "topic": "story analysis of A Record of a Mortal's Journey to Immortality: how a low-talent hero wins",
+  "lang": "vi",
+  "fps": 30,
+  "palette": "cosmic_space",
+  "musicMood": "cosmic_wonder",
+  "tts": {
+    "enabled": true,
+    "voice": "Hải Đăng",
+    "speed": 1.0,
+    "refAudio": null
+  },
+  "shortCopy": {
+    "caption": "Bốn linh căn lẫn lộn, tu chậm như rùa, vậy mà Hàn Lập vẫn đi tới cùng. Nếu nhặt được chiếc bình nhỏ, bạn sẽ khoe hay giấu?",
+    "hashtags": ["#phamnhantutien", "#hanlap", "#tutien", "#16bit", "#pixelart"]
+  },
+  "thumbnail": { "scene": "moon-bottle", "beat": "moonlight", "at": 0.95 },
+  "createdAt": "2026-12-24"
+}
