@@ -20,9 +20,11 @@ Always-on constraints for authoring and editing 16-bit RPG vertical Short episod
 ## 3. Shorts Safe Zone & Locked Vietnamese Pixel Typography
 
 - Keep all HUD, dialogue, callouts, and focal visual subjects inside the Shorts Safe Zone on `1080×1920`:
-  - **Output (`1080×1920`):** `left >= 48`, `top >= 180`, `right <= 920`, `bottom <= 1560`.
-  - **Text layer (`360×640`):** `x: 16..306`, `y: 60..520`.
-  - **Pixel buffer (`180×320`):** `x: 8..153`, `y: 30..260` (keep primary focal art around `y: 65..215` so top HUD and bottom dialogue box never obscure it).
+  - **Output (`1080×1920`):** `left >= 48`, `top >= 180`, `right <= 920`, `bottom <= 1500`.
+  - **Text layer (`360×640`):** `x: 16..306`, `y: 60..500`.
+  - **Pixel buffer (`180×320`):** `x: 8..153`, `y: 30..250` (keep primary focal art around `y: 65..215` so top HUD and bottom dialogue box never obscure it).
+  - Keep text left of the Reel button column (`x < 852` once `y >= 1152` on `1080×1920`).
+- The engine draws the channel copyright mark (`engine/ui/watermark.mjs`) top-right on every frame. Do not draw another one or cover it (text layer `x: 200..304`, `y: 64..78`).
 - JRPG dialogue uses the locally bundled `12px 'Fusion Pixel'` font (`engine/fonts/`) and is capped at **`<= 3` lines** and **`<= 26` characters per line** (NFC-normalized). Never load external web fonts.
 
 ## 4. Local Devbox vs GitHub Actions Split

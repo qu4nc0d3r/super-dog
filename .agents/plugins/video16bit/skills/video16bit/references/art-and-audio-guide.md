@@ -8,9 +8,9 @@ Grounded reference for authoring `episodes/<slug>/meta.json` and `episodes/<slug
 
 | Layer | Native Size | Scale to Output | Safe Zone Bounds |
 | --- | --- | --- | --- |
-| Output MP4 (`DEFAULT_FPS = 30`) | `1080×1920` | `1×` | `left >= 48`, `top >= 180`, `right <= 920`, `bottom <= 1560` |
-| UI / Text (`Fusion Pixel 12px`, `VT323`) | `360×640` | `3×` nearest | `x: 16..306`, `y: 60..520` (HUD at `x: 18, y: 64`; Dialogue box `x: 18, y: 438, w: 286, h: 78`) |
-| Pixel Art (`PixelBuffer`) | `180×320` | `6×` nearest | `x: 8..153`, `y: 30..260` (keep focal subjects inside `y: 65..215`) |
+| Output MP4 (`DEFAULT_FPS = 30`) | `1080×1920` | `1×` | `left >= 48`, `top >= 180`, `right <= 920`, `bottom <= 1500` |
+| UI / Text (`Fusion Pixel 12px`, `VT323`) | `360×640` | `3×` nearest | `x: 16..306`, `y: 60..500` (HUD at `x: 18, y: 64`; Dialogue box `x: 18, y: 434, w: 264, h: 64`) |
+| Pixel Art (`PixelBuffer`) | `180×320` | `6×` nearest | `x: 8..153`, `y: 30..250` (keep focal subjects inside `y: 65..215`) |
 
 - Locked dialogue typography: `12px 'Fusion Pixel'`, max **`3` lines**, max **`26` chars/line** (NFC-normalized).
 - Reading-speed & TTS padding constants (`engine/core/constants.mjs`): `PAD_BEFORE = 0.25`, `PAD_AFTER = 0.45`, `MAX_READ_CPS = 18`.

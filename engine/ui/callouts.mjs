@@ -6,7 +6,8 @@
 
 import { clamp } from '../core/easing.mjs';
 import { getPalette } from '../gfx/palettes.mjs';
-import { SAFE_ZONE_TEXT } from './safe-zone.mjs';
+import { SAFE_ZONE_TEXT, REEL_BUTTONS_TEXT } from './safe-zone.mjs';
+import { WATERMARK_TEXT_RECT } from './watermark.mjs';
 
 export const CALLOUT_FONT_PX = 12;
 
@@ -92,6 +93,15 @@ export function computeCalloutLayout(callout, measureWidthFn = null) {
 
   bx = Math.round(clamp(bx, minX, maxX));
   by = Math.round(clamp(by, minY, maxY));
+
+  // Keep labels left of the Reel buttons and below the copyright mark
+  if (by + boxH > REEL_BUTTONS_TEXT.top) {
+    bx = Math.max(minX, Math.min(bx, REEL_BUTTONS_TEXT.left - boxW - 1));
+  }
+  const watermarkBottom = WATERMARK_TEXT_RECT.y + WATERMARK_TEXT_RECT.h;
+  if (bx + boxW >= WATERMARK_TEXT_RECT.x && by < watermarkBottom + 2) {
+    by = watermarkBottom + 2;
+  }
 
   const anchorX =
     targetX < bx ? bx : targetX > bx + boxW ? bx + boxW : Math.round(bx + boxW / 2);

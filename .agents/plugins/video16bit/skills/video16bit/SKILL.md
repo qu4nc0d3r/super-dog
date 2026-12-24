@@ -118,7 +118,7 @@ Open every generated keyframe PNG (`tmp/preview-<slug>/keyframe-01.png` … `key
 2. **No large flat untextured areas:** Backdrops and structures use Bayer 4×4 dithering (`ditherFill`) or procedural organic surfaces (`gfx.surface(...)`) — no large unshaded solid fills.
 3. **Primary motion + secondary particles:** Keyframes show clear action progression across beats plus deterministic secondary detail (particles, flows, flakes, pulses, or multi-frame sprites).
 4. **Crisp Vietnamese/English diacritics & zero overflow:** Text renders cleanly in `Fusion Pixel` / `VT323` with full diacritics, zero fallback system fonts, and zero dialogue box overflow (`<= 3` lines, `<= 26` chars/line).
-5. **Safe Zone compliance:** Top-left HUD, meters, diagram callouts, JRPG dialogue box, and main subjects lie strictly inside the green dashed Safe Zone (`top >= 180`, `bottom <= 1560`, `left >= 48`, `right <= 920` on `1080×1920`) with zero label collisions.
+5. **Safe Zone compliance:** Top-left HUD, meters, diagram callouts, JRPG dialogue box, and main subjects lie strictly inside the green dashed Safe Zone (`top >= 180`, `bottom <= 1500`, `left >= 48`, `right <= 920` on `1080×1920`) with zero label collisions.
 
 If **any** point fails, refine `episodes/<slug>/scenes.mjs` or `meta.json` and re-run Step 3 and Step 4 until all 5 points pass cleanly.
 

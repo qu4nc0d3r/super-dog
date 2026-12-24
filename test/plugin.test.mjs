@@ -93,7 +93,7 @@ test('rules/AGENTS.md enforces pure draw(buf, state), 16-bit art rules, Safe Zon
   assert.match(rules, /Bayer/i, 'Must require Bayer dithering');
   assert.match(rules, /Safe Zone/i, 'Must enforce Shorts Safe Zone');
   assert.match(rules, /180/, 'Must state Safe Zone top margin (180)');
-  assert.match(rules, /1560/, 'Must state Safe Zone bottom bound (1560)');
+  assert.match(rules, /1500/, 'Must state Safe Zone bottom bound (1500)');
   assert.match(rules, /920/, 'Must state Safe Zone right bound (920)');
   assert.match(rules, /public/i, 'Must include public-repo hygiene constraint');
   assert.match(rules, /\.mp4/i, 'Must prohibit committing binary media such as .mp4');
