@@ -1,6 +1,6 @@
 ---
 name: video16bit
-description: "Create or edit 16-bit RPG educational 9:16 Short episodes in episodes/<slug>/, run local validation and Chrome CDP --safe-zone keyframe previews with a 5-point visual self-audit, pause for a 1-step user review gate unless auto is requested, and push to GitHub Actions for zero-cost MP4 rendering, Release publishing, and GitHub Pages deployment."
+description: "Create or edit 16-bit RPG educational 9:16 Short episodes for the super-dog repository from any folder, run local validation and Chrome CDP --safe-zone keyframe previews with a 5-point visual self-audit, pause for a 1-step user review gate unless auto is requested, and push to GitHub Actions for zero-cost MP4 rendering, Release publishing, and GitHub Pages deployment."
 ---
 
 # `/video16bit` — 16-Bit RPG Short Production Runbook

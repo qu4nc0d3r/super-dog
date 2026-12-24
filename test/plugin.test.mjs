@@ -125,6 +125,9 @@ test('SKILL.md has valid YAML frontmatter with name: video16bit and non-empty de
     typeof fm.description === 'string' && fm.description.length >= 20,
     'SKILL.md frontmatter description must be non-empty and descriptive',
   );
+  // claude.ai refuses to save a plugin whose skill description looks like it contains XML tags
+  assert.doesNotMatch(fm.description, /[<>]/, 'description must not contain < or >');
+  assert.ok(fm.description.length <= 1024, 'description must be at most 1024 characters');
 });
 
 test('SKILL.md covers create/edit modes, defaults, PixelBuffer seek(t), 5-point audit, 1-step gate, auto flag, and public URLs', () => {
