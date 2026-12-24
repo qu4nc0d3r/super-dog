@@ -1,0 +1,21 @@
+{
+  "slug": "numb-arm-sleep",
+  "title": "Vì sao ngủ đè lên tay lại bị tê?",
+  "topic": "why your arm goes numb when you sleep on it",
+  "lang": "vi",
+  "fps": 30,
+  "palette": "medical_anatomy",
+  "musicMood": "curious_science",
+  "tts": {
+    "enabled": false,
+    "voice": "Hải Đăng",
+    "speed": 1.0,
+    "refAudio": null
+  },
+  "shortCopy": {
+    "caption": "3 giờ sáng tỉnh dậy, cánh tay như của người khác? Thủ phạm chính không phải nghẽn máu mà là dây thần kinh bị đè!",
+    "hashtags": ["#16bit", "#pixelart", "#khoahoc", "#giaithich", "#cothenguoi"]
+  },
+  "thumbnail": { "scene": "numb-hook", "at": 0.95 },
+  "createdAt": "2026-12-24"
+}
