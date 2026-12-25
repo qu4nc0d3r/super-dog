@@ -5,6 +5,10 @@
  */
 
 import { parseHexColor } from '../palettes.mjs';
+import hanLapRecoil from './figures/han-lap-recoil.mjs';
+import hanLapStand from './figures/han-lap-stand.mjs';
+import macDaiPhuStand from './figures/mac-dai-phu-stand.mjs';
+import macDaiPhuStrike from './figures/mac-dai-phu-strike.mjs';
 import hanLap from './portraits/han-lap.mjs';
 import macDaiPhu from './portraits/mac-dai-phu.mjs';
 import tanTu from './portraits/tan-tu.mjs';
@@ -35,6 +39,12 @@ function compile({ label, width, height, neckY, chars, colors, base, parts }) {
 
 export const PORTRAITS = { tan_tu: compile(tanTu), han_lap: compile(hanLap), mac_dai_phu: compile(macDaiPhu) };
 
+/** Full figures in the portraits' style, by person and pose, for scenes with action. */
+export const FIGURES = {
+  han_lap: { stand: compile(hanLapStand), recoil: compile(hanLapRecoil) },
+  mac_dai_phu: { stand: compile(macDaiPhuStand), strike: compile(macDaiPhuStrike) },
+};
+
 const isBlinking = (t) => (((t + 0.9) % 2.7) + 2.7) % 2.7 < 0.12;
 
 function mouthShape(t, rest) {
@@ -54,9 +64,22 @@ function mouthShape(t, rest) {
 export function drawPortrait(
   fine,
   id,
+  options,
+) {
+  drawTalkingArt(fine, pick(PORTRAITS, id, 'portrait'), id, options);
+}
+
+/** Same options as `drawPortrait`, plus `pose`. */
+export function drawFigure(fine, id, { pose = 'stand', y = 213, ...options } = {}) {
+  drawTalkingArt(fine, pick(pick(FIGURES, id, 'figure'), pose, 'figure pose'), id, { y, ...options });
+}
+
+function drawTalkingArt(
+  fine,
+  art,
+  id,
   { x = 81.5, y = 217, t = 0, beatTime = Infinity, expression = 'neutral', eyes = expression, mouth = expression, talking = false, flip = false, glow } = {},
 ) {
-  const art = pick(PORTRAITS, id, 'portrait');
   if (!Number.isFinite(x) || !Number.isFinite(y)) {
     throw new Error(`xianxia portrait "${id}" requires numeric x and y`);
   }

@@ -27,10 +27,10 @@ Tập `pham-nhan-tu-tien` thuộc trang "Giải Mã Quanh Ta". Muốn làm lại
 | --- | --- | --- | --- |
 | **Tán tu** (nhân vật riêng của kênh, không có trong truyện) | Người dẫn chuyện, hỏi thay người xem | Hài và đời: ví von chuyện thường ngày, nhắc lại câu đùa ở cuối tập, hay giật mình, xưng "ta" | `kit.portrait('tan_tu')`: nón lá, áo choàng nâu, mắt xanh |
 | **Hàn Lập** | Người trả lời, luôn tính đường lui | Ít lời, tỉnh khô, thực dụng, xưng "ta" | `kit.portrait('han_lap')`: áo lam nhiều lớp, viền vàng, búi tóc trâm gỗ |
-| **Mặc đại phu** | Sư phụ, kẻ mưu đoạt xá | Trang trọng, đậm Hán Việt, xưng "lão phu" | `kit.portrait('mac_dai_phu')`: tóc búi bạc, râu dê, áo vàng nâu |
+| **Mặc đại phu** | Sư phụ, kẻ mưu đoạt xá | Trang trọng, đậm Hán Việt, xưng "lão phu" | `kit.portrait('mac_dai_phu')`: tóc búi bạc, râu dê, áo than chì, cổ đỏ thẫm, viền đồng |
 | Nam Cung Uyển, trưởng lão, đệ tử, ma tu | Vai phụ | Giọng cổ trang, trang trọng; một câu là đủ | Chưa có chân dung: kể qua lời người khác và đạo cụ, hoặc làm chân dung trước theo `new-portrait.md` |
 
-**Một nét vẽ cho cả tập:** mọi người xuất hiện trong tập đều vẽ bằng `kit.portrait`. Không dùng `kit.person` hay `kit.flying` (người nhỏ đầu to), vì đặt cạnh chân dung sẽ lệch hẳn phong cách. `npm test` kiểm tra điều này.
+**Một nét vẽ cho cả tập:** cảnh hành động, kể chuyện vẽ **cả người** bằng `kit.figure`; cảnh đối thoại vẽ **nửa người** bằng `kit.portrait`. Hai hàm này cùng một nét. Không dùng `kit.person` hay `kit.flying` (người nhỏ đầu to), vì đặt cạnh chân dung sẽ lệch hẳn phong cách. `npm test` kiểm tra điều này.
 
 Tán tu hỏi, Hàn Lập đáp: mỗi nhịp một chân dung, đổi người thì đổi cảnh bằng `hard_cut`. `hudTime.label` ghi tên người đang nói, vì khung thoại không hiện tên. Mỗi tập chỉ có một giọng đọc (`tts.voice`), nên câu chữ phải đủ khác để nghe ra ai đang nói.
 
@@ -85,16 +85,18 @@ Xem chuyển động trong `engine/xianxia-gallery.html`; tham số nằm ở m�
 
 | Hàm | Có sẵn | Dùng khi |
 | --- | --- | --- |
-| `kit.portrait` | `tan_tu`, `han_lap`, `mac_dai_phu` | Mọi cảnh có người |
+| `kit.portrait` | `tan_tu`, `han_lap`, `mac_dai_phu` | Cảnh đối thoại: nửa người, nhìn rõ nét mặt |
+| `kit.figure` | `han_lap`, `mac_dai_phu` | Cảnh hành động: cả người |
 | `kit.person` | `han_lap`, `nam_cung_uyen`, `mac_dai_phu`, `truong_lao`, `de_tu`, `ma_tu` | Không dùng cho kênh này (chỉ dùng cho tập cũ của trang khác) |
 | `kit.backdrop` | `son_mon`, `dong_phu`, `truc_lam`, `phuong_thi`, `bien_may`, `bi_canh` | Môn phái, tu luyện, đêm trăng, mua bán, bay, cấm địa |
 | `kit.prop` | `binh_nho`, `lo_dan`, `dan_duoc`, `phi_kiem`, `tui_tru_vat`, `phu_luc`, `linh_thach`, `ngoc_gian` | Vật chứng cho từng lý do |
 | `kit.effect` | `linh_khi`, `dot_pha`, `loi_kiep`, `kiem_quang`, `ho_thuan` | Tu luyện, lên cảnh giới, giao chiến |
 
 - Nét mặt đổi theo câu: `neutral`, `talk`, `open`, `closed`, `smile`, `shock`, `angry`, `think`. Hai nhịp liền nhau của một người dùng hai nét khác nhau.
-- **Đối đầu hai người:** `kit.portrait('mac_dai_phu', { x: 34 })` và `kit.portrait('han_lap', { x: 126, flip: true })`. `flip` quay mặt sang trái; người vẽ sau đứng phía trước.
+- **Đối đầu hai người:** `kit.figure('mac_dai_phu', { x: 44 })` và `kit.figure('han_lap', { x: 118, flip: true })`. `flip` quay mặt sang trái; người vẽ sau đứng phía trước.
+- **Dáng của `kit.figure`:** `pose: 'stand'` cho cả hai, `'recoil'` (Hàn Lập giật mình) và `'strike'` (Mặc đại phu vươn tay, đặt `x: 49`). Nhấc bổng một người: giảm `y`, giữ `ground: 213` để bóng ở lại mặt đất. Nhân vật chưa có dáng cả người thì làm theo [new-portrait.md](references/new-portrait.md) trước.
 - **Ánh sáng lên người:** `glow: { color, strength }` hắt màu của chiêu thức, độc, linh khí lên mặt và áo.
-- **Cướp hồn, đoạt xá:** `kit.soulStream({ x, y, x2, y2, reach })` vẽ đè lên chân dung; thêm `shatter` 0..1 khi bị phá. Cho luồng chạm miệng, đừng che mắt.
+- **Cướp hồn, đoạt xá:** `kit.soulStream({ x, y, x2, y2, reach })` vẽ đè lên người; thêm `shatter` 0..1 khi bị phá. Nối từ bàn tay người ra đòn tới cổ người kia, đừng che mắt.
 - **Người và đạo cụ:** dời chân dung sang `x: 62`, đặt đạo cụ và chú thích ở `x` 130 trở lên. Chân dung cao tới khoảng `y` 80, chú thích đặt trên đó.
 - Nói về cảnh giới thì dùng `realmMeter('luyen_khi', 'truc_co')`.
 - **Phong cách đã chốt:** pixel 16-bit, mặt có khối sáng tối. Không đề xuất lại 3D, thủy mặc, anime mịn hay dáng cao.
@@ -165,7 +167,7 @@ function drawBottleNight(buf, state) {
   kit.effect('linh_khi', { x: 132, y: 128, radius: 44 });
   kit.prop('binh_nho', { x: 132, y: 128 + Math.sin(state.t * 2.4) * 2, scale: 1.2 });
   kit.vignette();
-  kit.portrait('han_lap', { x: 60, expression: 'shock', talking: state.isSpeaking, glow: { color: '#a4f5bc', strength: 0.3 } });
+  kit.figure('han_lap', { x: 60, pose: 'recoil', glow: { color: '#a4f5bc', strength: 0.3 } });
 }
 
 export const episode = {
@@ -209,6 +211,6 @@ Ngoài 5 điểm của `video16bit`:
 - [ ] Tắt tiếng vẫn hiểu ai đang nói (nhãn HUD) và câu trả lời là gì.
 - [ ] Cú mở đầu là khoảnh khắc điểm cao nhất, đang diễn ra ngay khung đầu, chưa lộ kết quả; ba ứng viên đã ghi lại.
 - [ ] Câu thoại cuối cùng mời theo dõi kênh TikTok Thế Giới Donghua (`npm test` kiểm tra).
-- [ ] Mọi người trong tập cùng nét chân dung, không có người nhỏ `kit.person`; ảnh bìa có nét mặt mạnh.
+- [ ] Cảnh hành động có cả người (`kit.figure`), cảnh đối thoại nửa người (`kit.portrait`), không có người nhỏ `kit.person`; ảnh bìa có nét mặt mạnh.
 - [ ] `channel` là `donghua`; dấu bản quyền hiện "THẾ GIỚI DONGHUA".
 - [ ] Bản đưa duyệt nói rõ phần nào là dữ kiện truyện, phần nào là nhận định của kênh.

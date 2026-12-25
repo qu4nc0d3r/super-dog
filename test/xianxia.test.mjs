@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PixelBuffer, drawCharacter, getPalette } from '../engine/gfx/index.mjs';
-import { BACKDROPS, CAST, EFFECTS, PORTRAITS, PROPS, REALMS, createXianxiaKit, realmMeter, realmValue } from '../engine/gfx/xianxia/index.mjs';
+import { BACKDROPS, CAST, EFFECTS, FIGURES, PORTRAITS, PROPS, REALMS, createXianxiaKit, realmMeter, realmValue } from '../engine/gfx/xianxia/index.mjs';
 import { drawHud, drawWatermark, watermarkTextFor } from '../engine/ui/index.mjs';
 
 function paint(fn, t = 1.3) {
@@ -156,6 +156,34 @@ for (const [id, { eyes, mouth }] of Object.entries(PORTRAITS)) test(`every pair 
     }
   }
   assert.equal(seen.size, 64);
+});
+
+test('every full figure draws head to toe in every expression, repeatably, inside the Safe Zone and with its shadow on the ground', () => {
+  const paint = (id, options) => {
+    const fine = new PixelBuffer(360, 640);
+    const buf = new PixelBuffer(180, 320);
+    createXianxiaKit({ buf, fineLayer: () => fine, t: 1 }).figure(id, options);
+    return { fine, buf };
+  };
+  for (const [id, poses] of Object.entries(FIGURES)) {
+    for (const [pose, { eyes }] of Object.entries(poses)) {
+      for (const expression of Object.keys(eyes)) {
+        const { fine } = paint(id, { pose, expression, x: 72 });
+        assert.ok(samePixels(fine, paint(id, { pose, expression, x: 72 }).fine), `${id}/${pose} must be deterministic`);
+        const rows = [];
+        for (let i = 3; i < fine.data.length; i += 4) {
+          if (!fine.data[i]) continue;
+          const px = (i >> 2) % 360;
+          assert.ok(px >= 16 && px < 306, `${id}/${pose}/${expression} leaves the Safe Zone at x ${px}`);
+          rows.push(Math.floor((i >> 2) / 360));
+        }
+        assert.ok(rows[0] >= 60 && rows.at(-1) - rows[0] > 280, `${id}/${pose} must show the whole person`);
+      }
+    }
+  }
+  assert.ok(samePixels(paint('han_lap', { y: 200, ground: 213 }).buf, paint('han_lap').buf), 'the shadow stays on the ground when lifted');
+  assert.throws(() => paint('han_lap', { pose: 'x' }), /recoil/);
+  assert.throws(() => paint('tan_tu'), /han_lap/);
 });
 
 test('portrait blinks, talks and hops from time alone', () => {

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { MUSIC_MOODS, SFX_NAMES } from '../engine/core/constants.mjs';
 import { PALETTE_NAMES } from '../engine/gfx/palettes.mjs';
 import { ORGANIC_SURFACE_KINDS } from '../engine/gfx/surfaces.mjs';
-import { BACKDROPS, CAST, EFFECTS, PORTRAITS, PROPS, REALMS } from '../engine/gfx/xianxia/index.mjs';
+import { BACKDROPS, CAST, EFFECTS, FIGURES, PORTRAITS, PROPS, REALMS } from '../engine/gfx/xianxia/index.mjs';
 
 const ROOT = process.cwd();
 const PLUGIN_DIR = path.join(ROOT, '.agents/plugins/video16bit');
@@ -274,7 +274,7 @@ test('pham-nhan-tu-tien skill has valid frontmatter and working references', () 
 
 test('pham-nhan-tu-tien skill lists exactly the assets the xianxia kit offers', () => {
   const content = fs.readFileSync(path.join(STORY_SKILL_DIR, 'SKILL.md'), 'utf8');
-  const kit = { portrait: PORTRAITS, person: CAST, backdrop: BACKDROPS, prop: PROPS, effect: EFFECTS };
+  const kit = { portrait: PORTRAITS, figure: FIGURES, person: CAST, backdrop: BACKDROPS, prop: PROPS, effect: EFFECTS };
   for (const [method, table] of Object.entries(kit)) {
     const row = content.split('\n').find((line) => line.startsWith(`| \`kit.${method}\``));
     assert.ok(row, `Missing asset row for kit.${method}`);
@@ -352,7 +352,7 @@ test('donghua episodes keep one art style, open on the action and end by invitin
     const opening = episode.scenes[0];
     assert.ok(opening.dialogue ?? opening.beats?.[0].dialogue, `${name}: the hook needs a spoken line`);
     assert.match(opening.draw.toString(), /\.(prop|effect|soulStream)\(/, `${name}: the hook shows an action or evidence, not only a face`);
-    assert.doesNotMatch(text, /kit\.(person|flying)\(/, `${name}: draw people with kit.portrait so the art style matches`);
+    assert.doesNotMatch(text, /kit\.(person|flying)\(/, `${name}: draw people with kit.figure or kit.portrait so the art style matches`);
     assert.equal(episode.scenes.at(-1).draw, opening.draw, `${name}: the rewind returns to the hook`);
     const last = episode.scenes.flatMap((scene) => scene.beats ?? [scene]).filter((b) => b.dialogue).at(-1);
     assert.match(last.dialogue, /THEO DÕI.*TIKTOK.*THẾ GIỚI DONGHUA/, `${name}: end with the follow line`);

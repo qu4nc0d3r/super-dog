@@ -11,3 +11,12 @@ Kết quả cần có: `engine/gfx/xianxia/portraits/<id>.mjs`, cùng định d�
 6. **Kiểm tra.** `npm test` thử mọi cặp mắt và miệng, vùng an toàn và tính tất định. Rồi mở `engine/xianxia-gallery.html`, xem đủ 8 nét mặt trên nền tối và nền sáng: tìm viền nền còn sót, tóc rời, mắt mất màu.
 
 Trang phục: lấy màu và số lớp áo từ bản donghua, tự vẽ hoa văn, tự thiết kế mặt và tóc.
+
+## Dáng cả người cho cảnh hành động
+
+Kết quả: `engine/gfx/xianxia/figures/<id>-<dáng>.mjs`, cùng định dạng, đăng ký trong `FIGURES` ở `portraits.mjs`.
+
+1. Đặt chân dung (phóng 2 lần) lên nền xám phẳng, dùng công cụ mở rộng ảnh (Adobe generative expand) nới xuống dưới khoảng 1600 điểm ảnh. Thử vài seed, chọn bản mặc đúng đồ cổ trang, đủ chân.
+2. Đối chiếu màu và lớp áo với ảnh bản donghua, sửa bảng màu ở cả chân dung lẫn cả người để hai bản khớp nhau. Không commit ảnh tham khảo.
+3. Dán lại đầu của từng biểu cảm từ chân dung, xóa nền, thu còn cao 300 đến 318 hàng, viền tối 1 pixel, dưới 95 màu.
+4. Kiểm tra trong cảnh thật: đứng cạnh người khác không đè mặt nhau, chân chạm `y: 213`, nằm trong vùng an toàn.
