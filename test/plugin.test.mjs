@@ -6,6 +6,7 @@ import path from 'node:path';
 import { MUSIC_MOODS, SFX_NAMES } from '../engine/core/constants.mjs';
 import { PALETTE_NAMES } from '../engine/gfx/palettes.mjs';
 import { ORGANIC_SURFACE_KINDS } from '../engine/gfx/surfaces.mjs';
+import { BACKDROPS, CAST, EFFECTS, PORTRAITS, PROPS } from '../engine/gfx/xianxia/index.mjs';
 
 const ROOT = process.cwd();
 const PLUGIN_DIR = path.join(ROOT, '.agents/plugins/video16bit');
@@ -253,4 +254,46 @@ test('references/art-and-audio-guide.md documents all 5 PALETTES, 6 surfaces, 4 
       `art-and-audio-guide.md missing core API/pattern "${token}"`,
     );
   }
+});
+
+const STORY_SKILL_DIR = path.join(PLUGIN_DIR, 'skills/pham-nhan-tu-tien');
+
+test('pham-nhan-tu-tien skill has valid frontmatter and working references', () => {
+  const content = fs.readFileSync(path.join(STORY_SKILL_DIR, 'SKILL.md'), 'utf8');
+  const fm = parseFrontmatter(content);
+  assert.equal(fm.name, 'pham-nhan-tu-tien');
+  assert.match(fm.description, /^Use when/);
+  assert.doesNotMatch(fm.description, /[<>]/);
+  assert.ok(fm.description.length <= 1024);
+  for (const [, file] of content.matchAll(/\]\(\.\/([^)#]+)\)/g)) {
+    assert.ok(fs.existsSync(path.join(STORY_SKILL_DIR, file)), `Broken link: ${file}`);
+  }
+  assert.match(content, /"channel": "donghua"/);
+  assert.match(content, /"palette": "xianxia_jade"/);
+});
+
+test('pham-nhan-tu-tien skill lists exactly the assets the xianxia kit offers', () => {
+  const content = fs.readFileSync(path.join(STORY_SKILL_DIR, 'SKILL.md'), 'utf8');
+  const kit = { portrait: PORTRAITS, person: CAST, backdrop: BACKDROPS, prop: PROPS, effect: EFFECTS };
+  for (const [method, table] of Object.entries(kit)) {
+    const row = content.split('\n').find((line) => line.startsWith(`| \`kit.${method}\``));
+    assert.ok(row, `Missing asset row for kit.${method}`);
+    const listed = [...row.split('|')[2].matchAll(/`([a-z_]+)`/g)].map((m) => m[1]);
+    assert.deepEqual(listed.sort(), Object.keys(table).sort(), `kit.${method} ids are out of date`);
+  }
+});
+
+test('pham-nhan-tu-tien starter scenes normalize into a valid episode', async () => {
+  const content = fs.readFileSync(path.join(STORY_SKILL_DIR, 'SKILL.md'), 'utf8');
+  const [, code] = content.match(/```js\n([\s\S]*?)```/);
+  const engine = new URL('../engine/', import.meta.url).href;
+  const source = code.replaceAll('../../engine/', engine);
+  const { episode } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+  for (const scene of episode.scenes) {
+    assert.equal(typeof scene.draw, 'function');
+    for (const { dialogue } of scene.beats ?? [scene]) {
+      assert.equal(dialogue, dialogue.toUpperCase().normalize('NFC'));
+    }
+  }
+  assert.equal(episode.scenes.at(-1).transitionIn, 'glitch_rewind');
 });

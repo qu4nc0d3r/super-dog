@@ -9,6 +9,8 @@ Use this skill whenever the user invokes `/video16bit` to create a new 16-bit RP
 
 Consult [`references/art-and-audio-guide.md`](./references/art-and-audio-guide.md) before authoring `scenes.mjs` for exact `PALETTES`, `PixelBuffer` / `state.gfx` helpers, organic surface kinds, `MUSIC_MOODS`, and `SFX_NAMES`.
 
+For Phàm Nhân Tu Tiên (Hàn Lập, tu tiên, the donghua channel), also follow [`../pham-nhan-tu-tien/SKILL.md`](../pham-nhan-tu-tien/SKILL.md): it sets the cast, tone, story facts and channel for those episodes.
+
 ---
 
 ## 0. Find the super-dog Workspace

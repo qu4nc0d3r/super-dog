@@ -31,6 +31,8 @@ claude plugin install video16bit@super-dog --scope user
 
 Chạy hai lệnh trên trong terminal. Plugin được cài cho mọi thư mục trên máy. Gọi `/video16bit:video16bit <chủ đề>` ở bất kỳ đâu: nếu không đứng trong repo này, plugin dùng `~/super-dog` và tự clone về nếu chưa có.
 
+Với truyện Phàm Nhân Tu Tiên (kênh donghua), gọi `/video16bit:pham-nhan-tu-tien <chủ đề>`, hoặc `/video16bit:pham-nhan-tu-tien gợi ý` để nhận ý tưởng tập. Skill này giữ sẵn dàn nhân vật, giọng kể và dữ kiện truyện.
+
 Cập nhật lên bản mới nhất:
 
 ```
