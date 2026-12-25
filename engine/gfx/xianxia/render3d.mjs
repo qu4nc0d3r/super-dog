@@ -1,10 +1,12 @@
 /**
  * Pre-rendered-3D look in pixels: figures are painted with soft light on a smooth canvas, then
- * reduced to a 270x480 grid and a fixed palette with ordered dithering. Hand-authored shapes only.
+ * reduced to a 270x480 grid and a fixed palette with ordered dithering. Faces are lit 3D meshes
+ * (head3d.mjs); hair and clothes are hand-authored shapes.
  * Pure functions of `t`.
  */
 
 import { seededValue } from '../../core/random.mjs';
+import { poseHead, renderHead } from './head3d.mjs';
 
 export const PIXEL3D_WIDTH = 270;
 export const PIXEL3D_HEIGHT = 480;
@@ -16,7 +18,7 @@ const PALETTE = [
   // eye whites
   '#6e5752', '#a58f88', '#d2c3bb', '#efe6e0',
   // hair
-  '#07070b', '#110e12', '#1d1617', '#2d201d', '#432e26', '#5e4233', '#7f5c45', '#a37d5f',
+  '#07070b', '#110e12', '#1d1617', '#2d201d', '#432e26', '#5e4233', '#7f5c45', '#a37d5f', '#2a2328', '#40373c', '#5c5054', '#7c6d6f', '#a08f8c',
   // deep blue and teal cloth
   '#050c1f', '#081737', '#0b2453', '#0f3672', '#154c93', '#2167b0', '#3a86c8',
   '#052f40', '#08495a', '#0c6476', '#128291', '#26a0a8', '#52bfc0',
@@ -39,7 +41,7 @@ const path = (d) => new Path2D(d);
 const f = (n) => n.toFixed(1);
 
 /** Reduce a painted canvas to the pixel grid and palette; returns a canvas of 270x480. */
-export function pixelize3d(source, { dither = 11, sharpen = 0.5 } = {}) {
+export function pixelize3d(source, { dither = 11, sharpen = 0.38 } = {}) {
   const w = PIXEL3D_WIDTH;
   const h = PIXEL3D_HEIGHT;
   const [canvas, ctx] = makeCanvas(w, h);
@@ -112,51 +114,90 @@ function line(ctx, d, color, w, alpha = 1, blur = 0) {
 
 const lerp = (a, b, u) => a + (b - a) * u;
 
-/**
- * Strands between two guide curves (four points each). The light hits `shineAt` along the length;
- * the tips sway with `sway`.
- */
-function strands(ctx, a, b, n, seed, t, { sway = 0, width = 11, shine = 0.35, shineAt = 0.3, warm = 0.5, base = '#0d0b10' } = {}) {
-  const pts = (u, j) => {
-    const wave = sway * (Math.sin(t * 1.5 + u * 1.3 + seed.length) + 0.4 * Math.sin(t * 2.7 + u * 3));
-    return [0, 1, 2, 3].map((i) => {
-      const amp = [0, 0.12, 0.5, 1][i];
-      return [lerp(a[i][0], b[i][0], u) + wave * amp + j * i * (i === 3 ? 0.5 : 1.6), lerp(a[i][1], b[i][1], u)];
+/** Points along a Catmull-Rom curve through `pts`. */
+function spline(pts, steps = 16) {
+  const at = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
+  return Array.from({ length: steps + 1 }, (_, n) => {
+    const q = (n / steps) * (pts.length - 1);
+    const i = Math.min(pts.length - 2, Math.floor(q));
+    const u = q - i;
+    return [0, 1].map((k) => {
+      const [a, b, c, d] = [at(i - 1)[k], at(i)[k], at(i + 1)[k], at(i + 2)[k]];
+      return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3);
     });
-  };
-  const curve = (p) => `M${f(p[0][0])},${f(p[0][1])}C${p.slice(1).map((q) => `${f(q[0])},${f(q[1])}`).join(' ')}`;
-  const left = pts(0, 0);
-  const right = pts(1, 0).reverse();
-  ctx.save();
-  ctx.fillStyle = base;
-  ctx.fill(path(`${curve(left)}L${f(right[0][0])},${f(right[0][1])}C${right.slice(1).map((q) => `${f(q[0])},${f(q[1])}`).join(' ')}Z`));
-  ctx.restore();
+  });
+}
+const poly = (pts) => `M${pts.map(([x, y]) => `${f(x)},${f(y)}`).join('L')}`;
+
+/**
+ * A lock of hair between two guide curves (same number of points). `shine` is a list of
+ * [where along the lock, spread, strength]; `side` 0..1 says which edge faces the light.
+ */
+function lock(ctx, a, b, n, seed, { t = 0, sway = 0, width = 6, shine = [[0.3, 0.12, 0.8]], side = 0.6, tone = [126, 108, 102], lift = 1, steps = 20, ragged = 0.08, roots = null } = {}) {
+  const crown = ([px, py]) => [px, py < -260 ? -260 + (py + 260) * 0.8 : py];
+  const edge = roots && spline(roots, 40);
+  const guide = (u, j = 0) => a.map((p, i) => {
+    const k = i / (a.length - 1);
+    const wave = sway * k * k * (Math.sin(t * 1.5 + u * 1.3 + seed.length) + 0.4 * Math.sin(t * 2.7 + u * 3));
+    const q = crown([lerp(p[0], b[i][0], u) + wave + j * Math.sin(k * Math.PI), lerp(p[1], b[i][1], u)]);
+    if (!edge || i > 1) return q;
+    const e = edge[Math.round(u * 40)];
+    return i ? [lerp(q[0], e[0], 0.45), Math.min(q[1], e[1] - 18)] : e;
+  });
+  const l = spline(guide(0), steps);
+  const r = spline(guide(1), steps).reverse();
+  ctx.fillStyle = '#0c090c';
+  ctx.fill(path(`${poly(l)}L${poly(r).slice(1)}${edge ? `L${poly([...edge].reverse()).slice(1)}` : ''}Z`));
   for (let i = 0; i < n; i += 1) {
-    const u = (i + seededValue(`${seed}:u${i}`)) / n;
     const v = seededValue(`${seed}:v${i}`);
-    const p = pts(u, (v - 0.5) * 9);
-    const lit = Math.max(0, u * 0.75 + v * 0.45 - 0.35);
-    line(ctx, curve(p), v < 0.35 ? '#050509' : lit > warm ? '#4a3226' : '#1f1817', width * (0.5 + v * 0.7), 0.8);
-    if (lit > 0.3) {
-      // Specular dash: a short piece of the same curve
-      ctx.save();
-      const len = 900;
-      ctx.setLineDash([len * (0.1 + v * 0.13), 5000]);
-      ctx.lineDashOffset = -len * (shineAt + (v - 0.5) * 0.12);
-      line(ctx, curve(p), lit > 0.55 ? '#a37d5f' : '#6b4b39', width * 0.55, shine + lit * 0.45);
-      ctx.restore();
+    const w = seededValue(`${seed}:w${i}`);
+    const u = (i * 0.618034 + v * 0.1) % 1;
+    const pts = spline(guide(u, (v - 0.5) * 16), steps);
+    const end = Math.round(steps * (1 - ragged * w));
+    const facing = 1 - Math.min(1, Math.abs(u - side) * 1.35);
+    ctx.lineCap = 'round';
+    for (let k = 0; k < end; k += 1) {
+      const along = (k + 0.5) / steps;
+      const glow = shine.reduce((sum, [at, spread, power]) => sum + power * Math.exp(-(((along - at - (w - 0.5) * 0.1) / spread) ** 2)), 0);
+      const g = Math.min(1, (0.07 + 1.6 * glow * (0.35 + 0.65 * v)) * (0.3 + 0.7 * facing) * lift) * (v < 0.3 ? 0.25 : 1);
+      ctx.strokeStyle = `rgb(${[14, 10, 12].map((c, m) => Math.round(lerp(c, tone[m], g))).join(',')})`;
+      ctx.lineWidth = width * (0.55 + w * 0.6) * (1 - 0.6 * Math.max(0, along - 0.7) / 0.3);
+      ctx.beginPath();
+      ctx.moveTo(...pts[k]);
+      ctx.lineTo(...pts[k + 1]);
+      ctx.stroke();
     }
   }
 }
 
-/** Raised gold thread: dark edge, metal body, thin highlight. */
-function filigree(ctx, d, w) {
-  line(ctx, d, '#5a421d', w + 8, 0.85);
-  line(ctx, d, '#c2ad7e', w);
-  ctx.save();
-  ctx.translate(w * 0.16, -w * 0.22);
-  line(ctx, d, '#fffaf0', w * 0.5, 0.95);
-  ctx.restore();
+/** Moulded metal ribbon that swells and tapers; the shine changes as it turns through the light. */
+function ribbon(ctx, pts, w, dim = 0) {
+  const p = spline(pts, 34);
+  const size = (k) => w * (0.35 + 0.85 * Math.sin(Math.PI * Math.min(1, 0.08 + k / 36)) ** 0.8);
+  const tone = (g) => {
+    const stops = [[51, 36, 15], [110, 86, 46], [173, 145, 92], [221, 205, 163], [255, 250, 240]];
+    const q = Math.max(0, Math.min(3.999, g * 4));
+    return `rgb(${stops[Math.floor(q)].map((c, m) => Math.round(lerp(c, stops[Math.floor(q) + 1][m], q % 1))).join(',')})`;
+  };
+  ctx.lineCap = 'round';
+  const pass = (scale, extra, shift, color) => {
+    for (let k = 0; k < p.length - 1; k += 1) {
+      const a = Math.atan2(p[k + 1][1] - p[k][1], p[k + 1][0] - p[k][0]);
+      const n = [Math.sin(a), -Math.cos(a)];
+      const s = n[0] * 0.5 - n[1] * 0.8 < 0 ? -1 : 1;
+      const o = size(k) * shift * s;
+      ctx.strokeStyle = color(0.5 + 0.5 * Math.cos(2 * (a + 0.9)));
+      ctx.lineWidth = size(k) * scale + extra;
+      ctx.beginPath();
+      ctx.moveTo(p[k][0] + n[0] * o, p[k][1] + n[1] * o);
+      ctx.lineTo(p[k + 1][0] + n[0] * o, p[k + 1][1] + n[1] * o);
+      ctx.stroke();
+    }
+  };
+  pass(1, 9, 0, () => '#2a1d0c');
+  pass(1, 0, 0, (g) => tone(0.3 + 0.2 * g - dim * 0.12));
+  pass(0.6, 0, 0.14, (g) => tone(0.48 + 0.32 * g - dim * 0.15));
+  pass(0.24, 0, 0.26, (g) => tone(0.62 + 0.38 * g - dim * 0.15));
 }
 
 const lidOpen = (t) => {
@@ -164,110 +205,67 @@ const lidOpen = (t) => {
   return c < 3.84 ? 1 : Math.abs(c - 3.97) / 0.13;
 };
 
-function paintFace(ctx, t, talking) {
-  const face = 'M-215,-300C-262,-190 -272,-60 -266,60C-262,160 -244,244 -220,312C-200,372 -156,424 -104,466C-64,498 -30,502 26,502C84,502 116,488 160,452C202,414 226,370 238,316C260,226 276,120 280,20C284,-120 262,-230 220,-310C120,-370 -120,-370 -215,-300Z';
-  const F = path(face);
-  ctx.fillStyle = '#e2c2b5';
-  ctx.fill(F);
-  const jaw = talking ? Math.max(0, 0.5 + 0.45 * Math.sin(t * 18) + 0.25 * Math.sin(t * 29)) : 0;
-  airbrush(ctx, F, [
-    // Key light from the right and above: forehead, cheekbone, chin
-    ['M-120,-330L240,-330L250,-110L60,-70L-60,-80Z', '#ecd0c3', 42, 0.95],
-    ['M40,-260C120,-280 190,-240 200,-160C150,-120 70,-130 40,-170Z', '#fbeee7', 34, 0.7],
-    ['M70,70C150,50 240,60 250,120C220,200 130,220 70,190Z', '#f4e0d6', 34, 0.95],
-    ['M-40,412C10,392 90,398 106,430C96,474 0,482 -34,456Z', '#ecd0c3', 20, 0.8],
-    // Turned-away side falls into shade
-    ['M-300,-330L-190,-330C-215,-120 -205,60 -170,190C-150,290 -110,390 -50,520L-300,520Z', '#a88478', 42, 0.8],
-    ['M-300,-300L-236,-300C-246,-60 -240,140 -200,300L-120,460L-300,520Z', '#654541', 26, 0.6],
-    // Under cheekbones, jaw edge, temples
-    ['M170,270C216,240 250,170 290,60L290,420L130,520C176,440 190,350 170,270Z', '#b98f82', 38, 0.7],
-    ['M-110,470C-20,500 70,500 130,440L160,560L-160,560Z', '#8f6a60', 18, 0.75],
-    ['M205,-320L300,-300L300,60C262,-30 248,-180 205,-320Z', '#a67e72', 24, 0.7],
-    ['M-240,-330L240,-330L236,-262C120,-296 -90,-296 -214,-236Z', '#7a564e', 20, 0.85],
-    // Eye sockets
-    ['M-236,-52C-170,-80 -80,-60 -44,-20L-50,46C-120,54 -200,50 -236,20Z', '#8f6a60', 18, 0.75],
-    ['M40,-34C90,-72 190,-74 238,-40L226,28C170,50 90,48 50,34Z', '#a67e72', 18, 0.8],
-    ['M-70,40C-120,72 -190,70 -220,44L-214,72C-160,96 -100,90 -60,70Z', '#a67e72', 16, 0.5],
-    // Nose: lit bridge, shaded left plane
-    ['M-74,-46C-50,0 -52,90 -96,168C-90,204 -50,210 -22,196C-38,130 -36,30 -36,-40Z', '#8a5f55', 13, 0.7],
-    ['M-22,-60L12,-60C10,40 16,110 24,160L-18,170C-24,100 -26,20 -22,-60Z', '#fbeee7', 9, 0.85],
-    ['M18,-30C30,60 40,120 66,166C70,196 44,206 28,200C22,130 14,60 18,-30Z', '#c9a193', 12, 0.7],
-    ['M-40,160C-24,142 16,142 26,162C24,184 -28,186 -40,160Z', '#fbeee7', 9, 0.85],
-    ['M-92,186C-60,204 30,206 62,186C50,222 -76,226 -92,186Z', '#7a564e', 8, 0.75],
-    // Philtrum, mouth corners, under the lip
-    ['M-24,214L0,214L-4,268L-22,268Z', '#a67e72', 7, 0.6],
-    [`M-86,${f(366 + jaw * 26)}C-40,${f(384 + jaw * 26)} 20,${f(384 + jaw * 26)} 60,${f(366 + jaw * 26)}C30,${f(408 + jaw * 26)} -56,${f(408 + jaw * 26)} -86,${f(366 + jaw * 26)}Z`, '#8f6a60', 10, 0.75],
-    ['M-140,298L-104,302L-108,334L-140,330Z', '#8f6a60', 10, 0.5],
-    ['M86,300L120,292L124,330L92,334Z', '#a67e72', 10, 0.6],
-    // Faint frown between the brows
-    ['M-34,-80L-28,-82L-24,-40L-30,-38Z', '#a67e72', 5, 0.6],
-    ['M8,-84L16,-84L14,-36L6,-36Z', '#a67e72', 5, 0.55],
-  ]);
-  airbrush(ctx, F, [['M-300,-340L300,-340L300,520L-300,520Z', '#fbe6d2', 0, 1, 'multiply']]);
-  // Nostrils
-  airbrush(ctx, F, [
-    ['M-72,190C-58,178 -40,182 -36,194C-46,202 -64,202 -72,190Z', '#2e1a1b', 3],
-    ['M8,194C16,182 34,180 44,190C36,202 18,202 8,194Z', '#4a2624', 3],
-    ['M-98,176C-104,150 -92,132 -78,130C-90,150 -90,176 -80,192Z', '#7a564e', 5, 0.8],
-  ]);
-  // Mouth
-  const o = jaw * 30;
-  if (o > 4) {
-    airbrush(ctx, F, [[`M-104,314C-50,304 30,304 76,312C50,${f(326 + o)} -60,${f(328 + o)} -104,314Z`, '#3a1218', 2]]);
-    airbrush(ctx, path(`M-104,314C-50,304 30,304 76,312C50,${f(326 + o)} -60,${f(328 + o)} -104,314Z`), [['M-70,300L50,300L44,322L-60,322Z', '#e4f3f8', 3, 0.85]]);
-  }
-  airbrush(ctx, F, [
-    ['M-106,318C-76,294 -42,276 -24,279C-14,286 -6,286 2,279C26,277 58,297 82,314C36,311 -46,312 -106,318Z', '#a85c58', 4],
-    [`M-104,${f(318 + o)}C-50,${f(314 + o)} 30,${f(314 + o)} 78,${f(316 + o)}C52,${f(346 + o)} 12,${f(353 + o)} -14,${f(353 + o)}C-44,${f(351 + o)} -76,${f(342 + o)} -104,${f(318 + o)}Z`, '#bf7069', 4],
-    [`M-30,${f(330 + o)}C0,${f(326 + o)} 34,${f(328 + o)} 46,${f(332 + o)}C34,${f(346 + o)} -10,${f(348 + o)} -30,${f(330 + o)}Z`, '#d08d82', 6, 0.9],
-    ['M20,284C40,284 60,296 74,306L20,302Z', '#c98079', 5, 0.8],
-  ]);
-  if (o <= 4) line(ctx, 'M-98,319C-70,313 -42,320 -14,318C18,318 44,313 74,315', '#6a3032', 6, 0.9, 1.6);
+const LASHES = [[33, 246, 161, 160, 159, 158, 157, 173, 133], [362, 398, 384, 385, 386, 387, 388, 466, 263]];
+const LOWER = [[33, 7, 163, 144, 145, 153, 154, 155, 133], [362, 382, 381, 380, 374, 373, 390, 249, 263]];
+const INNER_LIP = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95];
 
-  // Eyes: narrow, level, dark brown, under a heavy lid
-  const open = lidOpen(t);
-  for (const [cx, cy, w, side] of [[-142, 2, 58, -1], [138, 2, 66, 1]]) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    if (open < 0.3) {
-      airbrush(ctx, null, [[`M${-w - 6},-18C-20,-34 20,-34 ${w + 6},-18L${w},14C20,22 -20,22 ${-w},14Z`, side < 0 ? '#8f6a60' : '#c9a193', 6]]);
-      line(ctx, `M${-w},10C-20,22 20,22 ${w + 4},8`, '#1a0d10', 9);
-    } else {
-      const top = -25 * open;
-      const inner = side < 0 ? w : -w;
-      const eye = path(`M${-w},${inner < 0 ? 10 : 2}C${-w * 0.5},${f(top)} ${w * 0.4},${f(top - 3)} ${w},${inner < 0 ? 0 : 8}C${w * 0.5},22 ${-w * 0.5},24 ${-w},${inner < 0 ? 10 : 2}Z`);
-      ctx.fillStyle = side < 0 ? '#a58f88' : '#d2c3bb';
-      ctx.fill(eye);
-      airbrush(ctx, eye, [
-        ['M-90,-40L90,-40L90,-8L-90,-6Z', '#4a3434', 7, 0.8],
-        ['M-34,0A33,32 0 1 0 32,0A33,32 0 1 0 -34,0Z', '#1d1614', 2],
-        ['M-20,8A19,14 0 1 0 18,8A19,14 0 1 0 -20,8Z', '#6a5248', 5, 0.95],
-        ['M-12,-3A11,11 0 1 0 10,-3A11,11 0 1 0 -12,-3Z', '#050304', 1],
-        ['M4,-13A8,7 0 1 0 20,-13A8,7 0 1 0 4,-13Z', '#ffffff', 1],
-      ]);
-      airbrush(ctx, null, [
-        [`M${-w - 8},${inner < 0 ? 12 : 0}C${-w * 0.5},${f(top - 12)} ${w * 0.4},${f(top - 14)} ${w + 8},${inner < 0 ? -4 : 12}C${w * 0.4},${f(top + 3)} ${-w * 0.5},${f(top + 5)} ${-w - 8},${inner < 0 ? 12 : 0}Z`, '#150a0d', 1.5],
-      ]);
-      line(ctx, `M${-w * 0.8},19C${-w * 0.3},28 ${w * 0.4},27 ${w * 0.9},14`, '#4a2f2e', 4, 0.7, 1.5);
-      line(ctx, `M${-w * 0.95},${f(top - 8)}C${-w * 0.4},${f(top - 24)} ${w * 0.4},${f(top - 25)} ${w},${f(top - 8)}`, '#7a564e', 5, 0.8, 2);
-    }
-    ctx.restore();
+function paintFace(ctx, t, talking, pose, gaze) {
+  const jaw = talking ? Math.max(0, 0.42 + 0.4 * Math.sin(t * 18) + 0.25 * Math.sin(t * 29)) : 0;
+  const lids = lidOpen(t);
+  const head = renderHead(makeCanvas, { pose, jaw, lids });
+  const pick = (list) => list.map((i) => head.at(i));
+  // Mouth cavity and teeth sit behind the lips
+  const mouth = path(`${poly(pick(INNER_LIP))}Z`);
+  ctx.fillStyle = '#2a0d12';
+  ctx.fill(mouth);
+  if (jaw > 0.12) {
+    const [x, y] = head.at(13);
+    airbrush(ctx, mouth, [[`M${f(x - 62)},${f(y - 20)}h124v${f(24 + jaw * 6)}q-62,10 -124,0Z`, '#d2c3bb', 3, 0.9]]);
   }
-  // Thick straight brows, low at the inner end
-  for (const [d, x0, y0, x1, y1] of [
-    ['M-62,-30C-84,-56 -138,-80 -186,-84C-214,-82 -234,-68 -248,-50C-208,-58 -152,-50 -108,-32C-88,-22 -70,-20 -62,-30Z', -70, -34, -240, -56],
-    ['M20,-32C40,-56 98,-80 156,-86C196,-88 230,-72 246,-50C208,-60 156,-54 104,-34C66,-20 30,-18 20,-32Z', 32, -34, 240, -58],
-  ]) {
-    airbrush(ctx, null, [[d, '#1d1214', 5, 0.95]]);
+  // Eyeballs, seen through the lids
+  [[-144, 0], [145, 1]].forEach(([ex, n]) => {
+    const [x, y] = poseHead([ex + gaze[0] * 16, -5 + gaze[1] * 8, 30], pose);
+    const ring = pick([...LASHES[n], ...[...LOWER[n]].reverse()]);
     ctx.save();
-    ctx.clip(path(d));
-    for (let i = 0; i < 30; i += 1) {
-      const u = i / 30;
-      const x = lerp(x0, x1, u);
-      const y = lerp(y0, y1, u) - Math.sin(u * Math.PI) * 14;
-      line(ctx, `M${f(x)},${f(y + 20)}L${f(x + (x1 > x0 ? 24 : -24))},${f(y - 16)}`, i % 3 ? '#0d080b' : '#3b2622', 4, 0.8);
-    }
+    ctx.clip(path(`${poly(ring)}Z`));
+    ctx.fillStyle = n ? '#cdbfb8' : '#a89a96';
+    ctx.fillRect(ex - 120, -80, 240, 160);
+    ctx.translate(x, y);
+    airbrush(ctx, null, [
+      ['M-29,0A29,29 0 1 0 29,0A29,29 0 1 0 -29,0Z', '#1c1412', 2],
+      ['M-21,6A21,17 0 1 0 21,6A21,17 0 1 0 -21,6Z', '#6a4b3a', 5, 0.95],
+      ['M-15,12A15,8 0 1 0 15,12A15,8 0 1 0 -15,12Z', '#a07a5e', 4, 0.8],
+      ['M-12,0A12,12 0 1 0 12,0A12,12 0 1 0 -12,0Z', '#050304', 1],
+      ['M5,-11A7,6 0 1 0 19,-11A7,6 0 1 0 5,-11Z', '#ffffff', 0.8],
+      ['M-15,10A4,3 0 1 0 -7,10A4,3 0 1 0 -15,10Z', '#d2c3bb', 1, 0.7],
+    ]);
     ctx.restore();
+    // Shadow the upper lid drops on the eyeball
+    ctx.save();
+    ctx.clip(path(`${poly(ring)}Z`));
+    line(ctx, poly(pick(LASHES[n])), '#1a0f10', 24, 0.6, 4);
+    ctx.restore();
+  });
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(head.canvas, head.box[0], head.box[1], head.box[2] - head.box[0], head.box[3] - head.box[1]);
+  // Lashes, waterline and brow hairs
+  LASHES.forEach((list, n) => {
+    const p = pick(list);
+    line(ctx, poly(p.slice(n ? 1 : 0, n ? undefined : -1)), '#1a0f10', 7, 0.95, 0.8);
+    const outer = n ? p.at(-1) : p[0];
+    const dir = n ? 1 : -1;
+    line(ctx, `M${f(outer[0] - dir * 26)},${f(outer[1] - 9)}L${f(outer[0] + dir * 5)},${f(outer[1] - 1)}`, '#1a0f10', 5, 0.8);
+    line(ctx, poly(pick(LOWER[n]).slice(1, -1)), '#5a3a34', 4, 0.6, 1);
+  });
+  for (const [upper, lower] of [[[107, 66, 105, 63, 70], [55, 65, 52, 53, 46]], [[336, 296, 334, 293, 300], [285, 295, 282, 283, 276]]]) {
+    const u = spline(pick(upper), 26);
+    const l = spline(pick(lower), 26);
+    for (let i = 0; i < 26; i += 1) {
+      const k = i / 26;
+      const lo = [lerp(l[i][0], u[i][0], 0.12), lerp(l[i][1], u[i][1], 0.12 + 0.4 * k * k)];
+      const hi = [lerp(u[i + 1][0], l[i + 1][0], 0.22), lerp(u[i + 1][1], l[i + 1][1], 0.22 + 0.25 * k)];
+      line(ctx, `M${f(lo[0])},${f(lo[1])}L${f(hi[0])},${f(hi[1])}`, i % 3 ? '#1a1112' : '#33231f', 6 - 3 * k, 0.3 + 0.5 * Math.min(1, k * 5), 0.8);
+    }
   }
 }
 
@@ -279,18 +277,18 @@ function paintEar(ctx) {
     ['M280,0L318,0C306,70 306,150 312,240L280,240Z', '#7a564e', 14, 0.9],
     ['M322,40C346,30 366,50 362,90C352,130 334,150 328,130C340,100 336,70 322,40Z', '#85584f', 8, 0.9],
     ['M350,0C392,10 404,80 376,160C388,90 380,40 350,0Z', '#ecd0c3', 6],
-    ['M300,186C320,180 340,190 334,214L300,226Z', '#dab5a7', 8, 0.9],
+    ['M300,186C320,180 340,190 334,214L300,226Z', '#cfac97', 8, 0.9],
   ]);
 }
 
 function paintNeck(ctx) {
   const neck = path('M-184,330C-170,470 -176,560 -232,640L-130,960L180,640C214,560 214,450 222,320Z');
-  ctx.fillStyle = '#bd9588';
+  ctx.fillStyle = '#b08d7a';
   ctx.fill(neck);
   airbrush(ctx, neck, [
     ['M-260,300L260,300L230,470C140,560 -20,590 -120,530L-190,440Z', '#654541', 26, 0.95],
     ['M-240,360L-120,420C-110,560 -130,700 -120,960L-300,700Z', '#4a2f2e', 30, 0.8],
-    ['M80,540C120,560 150,600 110,680C60,760 -20,850 -80,900C-40,760 40,650 80,540Z', '#dab5a7', 26, 0.7],
+    ['M80,540C120,560 150,600 110,680C60,760 -20,850 -80,900C-40,760 40,650 80,540Z', '#cfac97', 26, 0.7],
     ['M-300,300L300,300L300,980L-300,980Z', '#fbe6d2', 0, 1, 'multiply'],
     ['M-40,560C-20,600 -30,660 -60,700C-70,650 -62,600 -40,560Z', '#8f6a60', 12, 0.7],
     ['M-20,700C-60,730 -120,700 -170,660L-160,690C-120,730 -70,760 -30,740Z', '#7a564e', 9, 0.6],
@@ -308,14 +306,6 @@ function speckle(ctx, clip, n, seed, box, colors, size = 5) {
   }
   ctx.restore();
 }
-
-const BANDS = [
-  'M10,40C10,300 -50,500 -190,690C-20,560 60,320 34,50Z',
-  'M0,40C-20,220 -110,380 -270,520C-90,460 30,270 30,60Z',
-  'M-10,20C-70,150 -190,250 -330,280C-180,320 -20,240 20,70Z',
-  'M-20,10C-110,110 -230,150 -370,110C-260,220 -80,190 10,50Z',
-  'M10,-14C-90,40 -210,40 -330,-60C-290,60 -100,130 20,40Z',
-];
 
 function paintRobes(ctx) {
   const mirror = (fn) => [-1, 1].forEach((s) => fn(s));
@@ -389,8 +379,8 @@ function paintRobes(ctx) {
     ['M196,512L300,540C250,760 180,960 100,1130L40,1010C110,850 170,690 196,512Z', '#e4f3f8', 4],
     ['M270,540L306,544C256,770 190,960 104,1134L84,1100C170,930 230,750 270,540Z', '#93bdd3', 8, 0.9],
     ['M-236,528L-330,570C-330,740 -300,900 -262,1040L-190,960C-220,820 -240,690 -236,528Z', '#bcdbe8', 5],
-    ['M-196,470L-246,520C-240,690 -200,840 -140,990L-104,900C-150,780 -190,640 -196,470Z', '#5a5a70', 3],
-    ['M216,450L250,520C190,700 40,860 -160,1080L-200,1000C-30,850 150,680 216,450Z', '#6b6a7c', 3],
+    ['M-196,470L-246,520C-240,690 -200,840 -140,990L-104,900C-150,780 -190,640 -196,470Z', '#3a3630', 3],
+    ['M216,450L250,520C190,700 40,860 -160,1080L-200,1000C-30,850 150,680 216,450Z', '#4a4438', 3],
   ]);
   line(ctx, 'M-196,476C-190,640 -150,780 -104,900', '#1a2348', 13);
   line(ctx, 'M218,456C150,680 -20,850 -190,1000', '#1a2348', 13);
@@ -426,52 +416,35 @@ function paintRobes(ctx) {
     ctx.fill(p);
     airbrush(ctx, p, [[d, '#ddcda3', 26, 0.95], ['M-420,560L-300,560L-560,1800L-700,1800Z M340,540L396,560L150,1860L60,1860Z', '#846532', 15, 0.7]]);
     line(ctx, edge, '#fbf1d3', 13, 0.95);
-    curls.forEach(([x, y], i) => {
-      const s = i % 2 ? -1 : 1;
-      line(ctx, `M${x - 26 * s},${y - 60}C${x + 40 * s},${y - 40} ${x + 34 * s},${y + 24} ${x - 4 * s},${y + 20}C${x - 26 * s},${y + 8} ${x - 8 * s},${y - 18} ${x + 8 * s},${y - 6}`, '#5a421d', 13);
-      line(ctx, `M${x - 20 * s},${y - 64}C${x + 46 * s},${y - 44} ${x + 40 * s},${y + 20} ${x + 2 * s},${y + 16}`, '#e8d3a5', 7);
-    });
+    const run = (k) => curls.map(([x, y], n) => [x + (k - 1) * 30 + Math.sin(n * 1.15 + k * 1.9) * 20, y - 60]);
+    ctx.save();
+    ctx.clip(p);
+    [0, 2, 1].forEach((k) => ribbon(ctx, run(k), 34 - k * 5, k === 0));
+    ctx.restore();
     line(ctx, d, '#33240f', 8, 0.9);
   }
-  // Flowing gold work on the shoulders: cloud curls fanning from the tip
-  const G = (list, s, dx, dy) => {
+  // Moulded gold on the shoulders: nested loops hanging from the tip, long ribbons trailing down
+  const loops = [
+    [[14, 60], [50, 260], [0, 460], [-90, 640]],
+    [[8, 20], [16, 200], [-60, 380], [-170, 540], [-200, 660]],
+    [[0, 0], [-60, 180], [-200, 330], [-330, 420], [-372, 520], [-300, 566], [-220, 470], [-90, 330], [20, 120]],
+    [[-420, -75], [-444, 60], [-486, 200], [-432, 304], [-350, 246], [-326, 120], [-230, 64], [-40, 24]],
+    [[-376, -70], [-392, 50], [-414, 160], [-370, 222], [-308, 160], [-256, 40], [-150, 6], [-10, -6]],
+    [[-310, -56], [-240, 70], [-100, 130], [20, 70]],
+    [[-420, -80], [-280, -56], [-140, -36], [6, -6]],
+  ];
+  for (const [side, dx, dy] of [[1, 930, 724], [-0.9, -850, 676]]) {
     ctx.save();
     ctx.translate(dx, dy);
-    ctx.scale(s, 1);
-    const plate = path('M0,0C-60,10 -130,10 -170,-10C-150,60 -170,110 -200,150C-170,260 -190,400 -250,520C-170,420 -120,300 -90,200C-60,330 -90,520 -160,700C-60,540 -20,300 6,20Z');
-    ctx.save();
-    ctx.globalAlpha = 0.9;
-    ctx.fillStyle = '#9a855a';
+    ctx.scale(side, 1);
+    const plate = path(`${poly(spline([[-250, -52], [6, -6], [46, 260], [0, 460], [-90, 640], [-200, 660], [-140, 500], [-90, 330], [-70, 160], [-190, 70], [-250, -52]], 50))}Z`);
+    ctx.fillStyle = '#846532';
     ctx.fill(plate);
+    airbrush(ctx, plate, [['M20,-30L-440,-90L-460,120L-60,200Z', '#ddcda3', 34, 0.75], ['M-40,240L-120,680L-420,560L-240,260Z', '#5a421d', 34, 0.7]]);
+    loops.forEach((pts, k) => ribbon(ctx, pts, [24, 30, 34, 36, 28, 30, 34][k], k < 1));
     ctx.restore();
-    airbrush(ctx, plate, [['M0,0L-120,10L-150,120L-60,200L10,60Z', '#f1e8cf', 22, 0.95], ['M-120,180L-60,200L-130,520L-230,520Z', '#cfb079', 20, 0.6]]);
-    for (const d of BANDS) {
-      const band = path(d);
-      ctx.fillStyle = '#c2ad7e';
-      ctx.fill(band);
-      ctx.save();
-      ctx.translate(10, -16);
-      airbrush(ctx, band, [[d, '#fffaf0', 9, 0.85]]);
-      ctx.restore();
-      line(ctx, d, '#6e5c3c', 8, 0.95);
-    }
-    list.forEach(([d, w]) => filigree(ctx, d, w * 0.62));
-    ctx.restore();
-  };
-  const curl = [
-    ['M0,0C-90,40 -180,30 -250,-30C-300,-70 -360,-60 -370,-10C-376,40 -320,60 -290,30', 22],
-    ['M-10,20C-100,90 -200,110 -290,90C-350,80 -380,130 -340,170C-300,196 -262,160 -284,130', 20],
-    ['M0,10C-70,120 -130,200 -190,300C-240,390 -230,470 -290,560', 26],
-    ['M-20,40C-60,170 -100,270 -130,380C-160,490 -170,560 -230,680', 20],
-    ['M6,20C-10,150 -50,280 -70,400C-90,520 -110,640 -170,790', 16],
-    ['M-60,90C-150,170 -220,240 -250,340C-270,410 -330,420 -340,370', 16],
-    ['M-190,300C-250,330 -290,400 -270,450C-250,490 -210,470 -220,440', 14],
-  ];
-  G(curl, 1, 1010, 770);
-  G(curl.map(([d, w]) => [d, w * 0.9]), -0.82, -905, 680);
+  }
 }
-
-const HAIRLINE = [[-264, 40], [-226, -106], [-160, -206], [-104, -266], [-40, -276], [24, -254], [100, -276], [222, -262], [268, -170], [290, -20]];
 
 function paintPin(ctx) {
   line(ctx, 'M-420,-228L-330,-206', '#33587a', 20);
@@ -481,98 +454,71 @@ function paintPin(ctx) {
   airbrush(ctx, null, [['M-450,-234a22,18 0 1 0 44,0a22,18 0 1 0 -44,0Z', '#e4f3f8', 2]]);
 }
 
-/** Close-up of Hàn Lập; (x, y) in 180x320 stage units is the point between the eyes. */
-export function paintHanLap3d(ctx, { x, y, t = 0, talking = false, scale = 1 }) {
+/**
+ * Close-up of Hàn Lập; (x, y) in 180x320 stage units is the point between the eyes.
+ * `yaw` and `pitch` (radians) turn the head up to about 0.35; `gaze` is [-1..1, -1..1].
+ */
+export function paintHanLap3d(ctx, { x, y, t = 0, talking = false, scale = 1, yaw = -0.1, pitch = 0, gaze = [0, 0] }) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale / 12, scale / 12);
   const breath = Math.sin(t * 1.6) * 7;
-  const nod = Math.sin(t * 0.8) * 0.008 + (talking ? Math.sin(t * 4.1) * 0.007 : 0);
-  const head = (fn) => {
+  const pose = {
+    yaw: yaw + Math.sin(t * 0.7) * 0.025,
+    pitch: pitch + Math.sin(t * 0.9) * 0.012 + (talking ? Math.sin(t * 4.1) * 0.014 : 0),
+    roll: Math.sin(t * 0.8) * 0.01,
+  };
+  // Hair is flat art: each layer follows the skull point it grows from
+  const follow = (p, fn) => {
+    const q = poseHead(p, pose);
     ctx.save();
-    ctx.translate(0, 520);
-    ctx.rotate(nod);
-    ctx.translate(0, -520);
+    ctx.translate(q[0], q[1]);
+    ctx.rotate(pose.roll);
+    ctx.translate(-p[0], -p[1]);
     fn();
     ctx.restore();
   };
-  // Hair behind the neck and shoulders
-  head(() => {
-    strands(ctx, [[-300, -150], [-400, 200], [-440, 480], [-690, 900]], [[60, -100], [-60, 300], [-140, 560], [-330, 940]], 46, 'backL', t, { sway: 16, shine: 0.1, warm: 0.7 });
-    strands(ctx, [[60, -100], [160, 260], [240, 560], [330, 860]], [[330, -150], [440, 200], [470, 500], [690, 800]], 46, 'backR', t, { sway: 16, shine: 0.3, shineAt: 0.5 });
+  follow([0, -100, 330], () => {
+    lock(ctx, [[-250, -250], [-370, 60], [-430, 420], [-560, 760], [-690, 980]], [[40, -150], [-60, 200], [-150, 520], [-260, 780], [-380, 1010]], 105, 'backL', { t, sway: 16, shine: [[0.45, 0.2, 0.3]], side: 0.2, width: 8 });
+    lock(ctx, [[60, -150], [160, 260], [230, 560], [330, 760], [400, 900]], [[290, -200], [400, 100], [450, 440], [560, 700], [700, 880]], 105, 'backR', { t, sway: 16, shine: [[0.5, 0.2, 0.6]], side: 0.8, width: 8 });
   });
   ctx.save();
   ctx.translate(0, breath);
   paintNeck(ctx);
   paintRobes(ctx);
   ctx.restore();
-  head(() => {
+  follow([0, -200, 200], () => {
     paintPin(ctx);
-    paintEar(ctx);
-    paintFace(ctx, t, talking);
-    // Hair combed back from a soft widow's peak
-    const cap = path('M-262,40C-326,-60 -350,-240 -296,-376C-236,-500 -110,-560 -10,-566C30,-592 60,-572 84,-586C120,-566 160,-576 190,-548C270,-520 350,-450 386,-280C404,-170 396,-60 350,10C326,30 300,10 288,-20C290,-90 276,-190 222,-262C160,-284 84,-278 24,-254C-16,-276 -66,-280 -104,-266C-164,-204 -236,-104 -262,40Z');
-    ctx.fillStyle = '#0f0c10';
-    ctx.fill(cap);
-    ctx.save();
-    ctx.clip(cap);
-    const root = (u) => {
-      const h = HAIRLINE;
-      const q = Math.min(h.length - 1.001, u * (h.length - 1));
-      const n = Math.floor(q);
-      return [lerp(h[n][0], h[n + 1][0], q - n), lerp(h[n][1], h[n + 1][1], q - n)];
-    };
-    const comb = (u, v) => {
-      const [hx, hy] = root(u);
-      const out = (u - 0.52) * 2;
-      return `M${f(hx)},${f(hy + 8)}C${f(hx + out * 120 + (v - 0.5) * 30)},${f(hy - 110)} ${f(60 + out * 300 + (v - 0.5) * 50)},${f(-520 + Math.abs(out) ** 2 * 170)} ${f(70 + out * 60)},${f(-590)}`;
-    };
-    for (let i = 0; i < 170; i += 1) {
-      const v = seededValue(`cap:${i}`);
-      line(ctx, comb(i / 169, v), v < 0.4 ? '#07070b' : v < 0.75 ? '#1d1617' : '#2d201d', 9 + v * 7, 0.85);
-    }
-    // Broad sheen: warm where the light falls, cool grey on the far side
-    airbrush(ctx, cap, [
-      ['M150,-540C270,-500 360,-380 372,-220L330,-60C320,-200 280,-330 130,-420Z', '#7f5c45', 30, 0.6],
-      ['M-30,-520C40,-540 110,-520 130,-470C90,-420 20,-420 -20,-450Z', '#5e4233', 24, 0.7],
-      ['M-250,-400C-180,-490 -90,-530 -30,-530C-70,-450 -160,-380 -230,-290Z', '#5b5a6b', 26, 0.6],
-      ['M-110,-262C-20,-284 10,-262 24,-250C90,-280 160,-284 214,-262L190,-330C90,-370 -40,-370 -90,-330Z', '#07070b', 16, 0.8],
-    ]);
-    for (let i = 0; i < 120; i += 1) {
-      const u = i / 119;
-      const v = seededValue(`shine:${i}`);
-      ctx.save();
-      ctx.setLineDash([40 + v * 110, 4000]);
-      ctx.lineDashOffset = -(90 + ((v * 977) % 1) * 170);
-      line(ctx, comb(u, v), v < 0.45 ? '#0d0b10' : u > 0.5 ? (v > 0.8 ? '#a37d5f' : '#7f5c45') : v > 0.8 ? '#79788a' : '#3b3640', 5.5, 0.75);
-      ctx.restore();
-    }
-    ctx.restore();
-    // Loose tufts breaking the outline at the crown
-    for (let i = 0; i < 16; i += 1) {
-      const v = seededValue(`tuft:${i}`);
-      const x = 20 + i * 14;
-      line(ctx, `M${x},${f(-548 + Math.abs(i - 6) * 3)}q${f(16 + v * 20)},${f(-26 - v * 16)} ${f(44 + v * 30)},${f(-14 + v * 18)}`, v > 0.6 ? '#432e26' : '#1d1617', 8, 0.95);
-    }
-    // Shadow the hair throws on the forehead, and fine baby hairs
-    airbrush(ctx, path('M-264,40L-226,-106L-104,-266L24,-254L222,-262L290,-20L290,40Z'), [['M-262,-300L24,-272L250,-290L290,-60L262,-60C250,-150 230,-220 206,-244C150,-262 90,-258 24,-232C-30,-256 -70,-258 -96,-246C-150,-190 -210,-100 -240,20L-280,40Z', '#2e1a1b', 7, 0.9]]);
-    for (let i = 0; i < 70; i += 1) {
-      const u = 0.06 + (i / 69) * 0.8;
-      const v = seededValue(`bh:${i}`);
-      const [hx, hy] = root(u);
-      const side = u < 0.33 ? 1 : u > 0.78 ? -1 : 0;
-      line(ctx, `M${f(hx - side * 20)},${f(hy - 26)}l${f(side * (22 + v * 12) + (v - 0.5) * 10)},${f(28 + v * 10)}`, '#1d1214', 7, 0.55 + v * 0.3, 2.5);
-    }
-    // Side hair in front of the ear
-    strands(ctx, [[250, -230], [300, -120], [300, 0], [286, 170]], [[330, -260], [376, -140], [360, -40], [318, 60]], 16, 'temple', t, { shine: 0.25, shineAt: 0.1 });
-    strands(ctx, [[-290, -300], [-330, -100], [-330, 60], [-300, 330]], [[-190, -270], [-250, -120], [-268, 40], [-262, 240]], 18, 'templeL', t, { shine: 0.05 });
+    // Skull hair combed back, behind the parting
+    ctx.fillStyle = '#0c090c';
+    ctx.fill(path('M-330,60C-392,-180 -340,-400 -180,-496C-60,-560 150,-568 270,-496C390,-410 420,-170 340,60Z'));
+    lock(ctx, [[70, -400], [-90, -585], [-300, -500], [-372, -280], [-350, -40], [-300, 120]], [[80, -380], [-20, -430], [-180, -380], [-270, -220], [-290, -20], [-270, 120]], 195, 'crownL', { shine: [[0.3, 0.13, 0.42], [0.62, 0.12, 0.25]], side: 0.25, tone: [122, 112, 122], width: 6.5 });
+    lock(ctx, [[70, -390], [40, -620], [150, -640], [310, -520], [392, -300], [372, -60], [330, 60]], [[80, -370], [110, -440], [170, -430], [250, -350], [300, -220], [306, -60], [296, 60]], 195, 'crownR', { shine: [[0.34, 0.12, 0.75], [0.6, 0.1, 0.4]], side: 0.3, width: 6.5 });
+    lock(ctx, [[-230, -470], [-150, -590], [0, -625], [150, -628], [260, -560]], [[-60, -400], [-20, -440], [60, -450], [130, -450], [200, -420]], 105, 'crownT', { shine: [[0.45, 0.2, 0.4]], side: 0.4, width: 6.5 });
   });
-  // Two long locks falling over the chest
+  follow([330, 80, 230], () => paintEar(ctx));
+  paintFace(ctx, t, talking, pose, gaze);
+  // Long locks over the chest
   ctx.save();
   ctx.translate(0, breath);
-  strands(ctx, [[266, 180], [150, 560], [150, 1000], [6, 1960]], [[330, 170], [276, 600], [236, 1080], [24, 1990]], 24, 'lockR', t, { sway: 22, shine: 0.3, shineAt: 0.35, warm: 0.62 });
-  strands(ctx, [[-326, 120], [-380, 640], [-640, 980], [-800, 1840]], [[-262, 180], [-262, 680], [-540, 1100], [-780, 1870]], 24, 'lockL', t, { sway: 22, shine: 0.12, shineAt: 0.4, warm: 0.75 });
+  lock(ctx, [[318, 20], [226, 480], [176, 860], [150, 1400], [70, 1960]], [[342, 20], [306, 520], [272, 900], [226, 1420], [96, 2000]], 90, 'lockR', { t, sway: 22, shine: [[0.22, 0.12, 0.7], [0.55, 0.14, 0.4]], width: 6.5 });
+  lock(ctx, [[-344, 20], [-362, 520], [-480, 900], [-600, 1400], [-690, 1860]], [[-318, 20], [-294, 540], [-380, 940], [-510, 1430], [-660, 1890]], 90, 'lockL', { t, sway: 22, shine: [[0.25, 0.14, 0.4], [0.6, 0.14, 0.25]], side: 0.7, tone: [122, 112, 122], width: 6.5 });
   ctx.restore();
+  follow([0, -240, -20], () => {
+    // Soft root line, then dark hair drawn up from the peak to the parting
+    airbrush(ctx, null, [['M-240,-50C-220,-170 -180,-240 -110,-272C-50,-282 -8,-276 26,-252C76,-278 150,-286 206,-262C240,-220 256,-160 266,-50L320,-330L-300,-330Z', '#1c1314', 9, 0.85]]);
+    lock(ctx, [[-236, -60], [-250, -300], [-110, -450], [80, -430]], [[26, -262], [36, -306], [66, -360], [92, -414]], 170, 'peakL', { roots: [[-236, -60], [-214, -170], [-170, -246], [-110, -282], [-50, -286], [26, -262]], shine: [[0.75, 0.22, 0.35]], side: 0.2, ragged: 0 });
+    lock(ctx, [[26, -262], [44, -310], [70, -364], [92, -414]], [[264, -60], [300, -300], [210, -430], [100, -440]], 140, 'peakR', { roots: [[26, -262], [90, -284], [160, -290], [214, -262], [246, -180], [264, -60]], shine: [[0.65, 0.22, 0.5]], side: 0.5, ragged: 0 });
+    // The two front locks: over the parting, round the temples, down in front of the ears
+    lock(ctx, [[92, -404], [-60, -560], [-280, -450], [-352, -220], [-344, 20], [-330, 230], [-316, 400]], [[96, -396], [-30, -440], [-150, -350], [-214, -180], [-246, 20], [-292, 230], [-308, 420]], 180, 'frontL', { t, sway: 5, shine: [[0.27, 0.1, 0.85], [0.6, 0.12, 0.3]], ragged: 0.4, side: 0.45, tone: [132, 118, 118], width: 6 });
+    lock(ctx, [[90, -404], [160, -440], [236, -330], [256, -170], [266, 0], [294, 210], [316, 380]], [[92, -414], [230, -540], [366, -370], [366, -170], [344, 20], [334, 210], [322, 390]], 165, 'frontR', { t, sway: 5, shine: [[0.28, 0.1, 0.95], [0.58, 0.12, 0.5]], ragged: 0.4, side: 0.6, tone: [152, 126, 112], width: 6 });
+    // Loose hairs
+    for (let i = 0; i < 14; i += 1) {
+      const v = seededValue(`fly:${i}`);
+      const s = i % 2 ? 1 : -1;
+      line(ctx, poly(spline([[40 + s * v * 200, -500], [40 + s * (120 + v * 170), -526 + v * 90], [40 + s * (240 + v * 130), -420 + v * 170]], 8)), '#2d201d', 4, 0.7);
+    }
+  });
   ctx.restore();
 }
 
