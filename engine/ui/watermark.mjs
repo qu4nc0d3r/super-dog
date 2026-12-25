@@ -3,8 +3,24 @@
  * Pure browser- and Node-compatible ESM (zero node:* imports).
  */
 
-export const CHANNEL_NAME = 'Giải Mã Quanh Ta';
+/** Channels an episode can be published on, chosen with `channel` in its meta.json. */
+export const CHANNELS = Object.freeze({
+  giai_ma_quanh_ta: 'Giải Mã Quanh Ta',
+  donghua: 'Donghua',
+});
+export const DEFAULT_CHANNEL = 'giai_ma_quanh_ta';
+export const CHANNEL_NAME = CHANNELS[DEFAULT_CHANNEL];
 export const WATERMARK_TEXT = CHANNEL_NAME.toUpperCase().normalize('NFC');
+
+/** Upper-case mark for a channel key; a missing key means the default channel. */
+export function watermarkTextFor(channel) {
+  const key = channel ?? DEFAULT_CHANNEL;
+  if (!Object.hasOwn(CHANNELS, key)) {
+    throw new Error(`Unknown channel "${key}". Valid channels: ${Object.keys(CHANNELS).join(', ')}`);
+  }
+  return CHANNELS[key].toUpperCase().normalize('NFC');
+}
+
 export const WATERMARK_FONT_PX = 12;
 
 /** Area reserved for the mark in 360x640 text space. Callout labels are kept out of it. */
@@ -35,9 +51,11 @@ function drawCopyrightSign(textCtx, x, y, color) {
 
 /**
  * @param {CanvasRenderingContext2D} textCtx
+ * @param {string} [channel] key of CHANNELS
  */
-export function drawWatermark(textCtx) {
+export function drawWatermark(textCtx, channel) {
   if (!textCtx) return;
+  const text = watermarkTextFor(channel);
   const { x, y, w, h } = WATERMARK_TEXT_RECT;
   const padX = 4;
 
@@ -48,10 +66,10 @@ export function drawWatermark(textCtx) {
     textCtx.textAlign = 'left';
 
     const measured =
-      typeof textCtx.measureText === 'function' ? textCtx.measureText(WATERMARK_TEXT)?.width : NaN;
+      typeof textCtx.measureText === 'function' ? textCtx.measureText(text)?.width : NaN;
     const textW = Math.min(
       w - padX * 2 - SPRITE_ADVANCE,
-      Math.ceil(Number.isFinite(measured) ? measured : WATERMARK_TEXT.length * 5),
+      Math.ceil(Number.isFinite(measured) ? measured : text.length * 5),
     );
     const boxW = SPRITE_ADVANCE + textW + padX * 2;
     const boxX = x + w - boxW;
@@ -61,9 +79,9 @@ export function drawWatermark(textCtx) {
 
     const textX = boxX + padX + SPRITE_ADVANCE;
     textCtx.fillStyle = '#070b14';
-    textCtx.fillText(WATERMARK_TEXT, textX + 1, y + 2, textW);
+    textCtx.fillText(text, textX + 1, y + 2, textW);
     textCtx.fillStyle = '#f8fafc';
-    textCtx.fillText(WATERMARK_TEXT, textX, y + 1, textW);
+    textCtx.fillText(text, textX, y + 1, textW);
     drawCopyrightSign(textCtx, boxX + padX, y + 3, '#f8fafc');
   } finally {
     if (typeof textCtx.restore === 'function') textCtx.restore();

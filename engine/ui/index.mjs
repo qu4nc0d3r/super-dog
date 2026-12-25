@@ -42,8 +42,11 @@ export {
 } from './callouts.mjs';
 
 export {
+  CHANNELS,
   CHANNEL_NAME,
+  DEFAULT_CHANNEL,
   WATERMARK_TEXT,
   WATERMARK_TEXT_RECT,
   drawWatermark,
+  watermarkTextFor,
 } from './watermark.mjs';

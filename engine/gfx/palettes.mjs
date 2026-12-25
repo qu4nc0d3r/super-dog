@@ -111,6 +111,23 @@ export const PALETTES = Object.freeze({
       danger: { shadow: '#7d2a2a', mid: '#bd483e', highlight: '#eb836e' },
     },
   }),
+
+  xianxia_jade: freezePalette({
+    name: 'xianxia_jade',
+    bg: '#12283a',
+    bgDark: '#0a1622',
+    outline: '#0d1420',
+    accent: '#f2cf7a',
+    hudBg: '#122a34',
+    hudBorder: '#8fe6c4',
+    tones: {
+      primary: { shadow: '#1f5a5c', mid: '#35908a', highlight: '#83d6bd' },
+      secondary: { shadow: '#5f4a9c', mid: '#a088dc', highlight: '#ddd0ff' },
+      skin: { shadow: '#d98a78', mid: '#f5bd9c', highlight: '#ffe0c2' },
+      highlight: { shadow: '#a3621c', mid: '#f0ad3e', highlight: '#fff0a8' },
+      danger: { shadow: '#6a1534', mid: '#b32a4a', highlight: '#f0687a' },
+    },
+  }),
 });
 
 export const PALETTE_NAMES = Object.freeze(Object.keys(PALETTES));

@@ -17,7 +17,7 @@ Grounded reference for authoring `episodes/<slug>/meta.json` and `episodes/<slug
 
 ---
 
-## 2. The 5 Calibrated 16-Bit `PALETTES` (`engine/gfx/palettes.mjs`)
+## 2. The 6 Calibrated 16-Bit `PALETTES` (`engine/gfx/palettes.mjs`)
 
 Every palette provides `{ name, bg, bgDark, outline, accent, hudBg, hudBorder, tones }` where `tones` contains five 3-tone ramps (`primary`, `secondary`, `skin`, `highlight`, `danger`), each with `{ shadow, mid, highlight }`.
 
@@ -28,6 +28,7 @@ Every palette provides `{ name, bg, bgDark, outline, accent, hudBg, hudBorder, t
 | `tech_circuit` | Chips, microwaves, lasers, computing, engineering | `#122126` / `#0a1317` / `#0d181c` / `#5eead4` |
 | `chemistry_heat` | Combustion, batteries, catalysts, thermal physics | `#1e1624` / `#110c16` / `#170f1d` / `#f6a84c` |
 | `nature_earth` | Plants, geology, oceans, climate, animals | `#19261f` / `#0f1813` / `#141f18` / `#e8c56b` |
+| `xianxia_jade` | Cultivation (tu tiên) stories, donghua commentary | `#12283a` / `#0a1622` / `#0d1420` / `#f2cf7a` |
 
 ---
 
@@ -97,6 +98,31 @@ Props, all animated from `t` and offset by `phase`:
 - `state.gfx.showerhead({ x, y, wallX, tone, outlineHex })`
 - `state.gfx.groundShadow(cx, cy, rx, ry)`: contact shadow under standing objects.
 - `state.gfx.solid(polygons, tone, { outlineHex, roundness, rim, ambient })`: turns any silhouette into a lit, outlined volume. `smoothClosedPath`, `ellipsePoints`, and `limbPolygons` from `engine/gfx/shading.mjs` build smooth silhouettes.
+
+### Xianxia Kit (tu tiên episodes)
+
+Every asset can be seen in motion in `engine/xianxia-gallery.html`.
+
+```js
+import { createXianxiaKit, realmMeter } from '../../engine/gfx/xianxia/index.mjs';
+
+draw(buf, state) {
+  const kit = createXianxiaKit(state);
+  kit.backdrop('dong_phu');
+  kit.effect('linh_khi', { x: 48, y: 180 });            // behind the person
+  kit.person('han_lap', { x: 48, y: 213, pose: 'meditate', talking: state.isSpeaking });
+  kit.prop('binh_nho', { x: 118, y: 150, scale: 1.4 });
+  kit.vignette();
+}
+// in a beat: meters: [realmMeter('luyen_khi', 'truc_co')]
+```
+
+- **People** (`person`, or `flying` on a sword): `han_lap`, `nam_cung_uyen`, `mac_dai_phu`, `truong_lao`, `de_tu`, `ma_tu`. Any `character` option overrides the look. Extra poses: `seal`, `cast`, `meditate`.
+- **Backdrops**: `son_mon`, `dong_phu`, `truc_lam`, `phuong_thi`, `bien_may`, `bi_canh`.
+- **Props** (`x`, `y` is the center; all take `scale`): `binh_nho` (`angle`, `fill`), `lo_dan` (`lit`), `dan_duoc` (`count`, `grade`: `luc|kim|tu|huyet`), `phi_kiem` (`angle`), `tui_tru_vat` (`open`), `phu_luc` (`burn`), `linh_thach` (`kind`: `kim|moc|thuy|hoa|tho`), `ngoc_gian` (`active`). `opacity` fades any of them.
+- **Effects**: `linh_khi` (center), `dot_pha` (`y` is the ground, `progress`), `loi_kiep` (strikes `x`, `y`), `kiem_quang` (`progress`, `dir`), `ho_thuan` (`radius`, `hit`).
+- **Realms**: `luyen_khi`, `truc_co`, `ket_dan`, `nguyen_anh`, `hoa_than`.
+- Use `"palette": "xianxia_jade"` and `"channel": "donghua"` in `meta.json`.
 
 ### Hard-Alpha Organic Vector Paths (`rasterizePath`)
 

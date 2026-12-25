@@ -202,7 +202,7 @@ export function createEpisodeRenderer({
       palette,
     });
 
-    drawWatermark(compositor.textCtx);
+    drawWatermark(compositor.textCtx, meta?.channel);
 
     if (showSafeZone) {
       drawSafeZoneOverlay(compositor.textCtx);

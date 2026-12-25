@@ -11,9 +11,10 @@ Always-on constraints for authoring and editing 16-bit RPG vertical Short episod
 
 ## 2. 16-Bit SNES/GBA Art Direction
 
-- Pick one of the 5 calibrated presets from `PALETTES` (`medical_anatomy`, `cosmic_space`, `tech_circuit`, `chemistry_heat`, `nature_earth`).
+- Pick one of the 6 calibrated presets from `PALETTES` (`medical_anatomy`, `cosmic_space`, `tech_circuit`, `chemistry_heat`, `nature_earth`, `xianxia_jade`).
 - Foreground subjects must use **3-tone shading** (`shadow`, `mid`, `highlight` via `applyThreeToneShading` or hand-shaded sprites), or the shared 5-step helpers built on it (`state.gfx.character`, `molecule`, `cell`, `solid`, ...), and a **1px dark outline** (`palette.outline` via `applyAutoOutline` or `outlineHex`).
 - Draw people with `state.gfx.character(...)` so every episode shares one cast. Do not hand-draw a new human per episode.
+- For cultivation (tu tiên) episodes, use the kit in `engine/gfx/xianxia/` before drawing your own, and never copy frames, costumes, or logos from the donghua.
 - Backgrounds and large regions must use **Bayer 4×4 dithering** (`state.gfx.ditherFill(...)`) or procedural organic surfaces (`state.gfx.surface(...)`). Never ship large flat unshaded rectangles or bare circles ("programmer art").
 - Pixel art is authored at `180×320` (`6×` nearest-neighbor upscale to `1080×1920`); UI/text renders on the separate `360×640` layer (`3×` integer upscale).
 
@@ -24,7 +25,7 @@ Always-on constraints for authoring and editing 16-bit RPG vertical Short episod
   - **Text layer (`360×640`):** `x: 16..306`, `y: 60..500`.
   - **Pixel buffer (`180×320`):** `x: 8..153`, `y: 30..250` (keep primary focal art around `y: 65..215` so top HUD and bottom dialogue box never obscure it).
   - Keep text left of the Reel button column (`x < 852` once `y >= 1152` on `1080×1920`).
-- The engine draws the channel copyright mark (`engine/ui/watermark.mjs`) top-right on every frame. Do not draw another one or cover it (text layer `x: 200..304`, `y: 64..78`).
+- The engine draws the channel copyright mark (`engine/ui/watermark.mjs`) top-right on every frame. Set `"channel": "donghua"` in `meta.json` for the donghua channel; the default is `giai_ma_quanh_ta`. Do not draw another one or cover it (text layer `x: 200..304`, `y: 64..78`).
 - JRPG dialogue uses the locally bundled `12px 'Fusion Pixel'` font (`engine/fonts/`) and is capped at **`<= 3` lines** and **`<= 26` characters per line** (NFC-normalized). Never load external web fonts.
 
 ## 4. Local Devbox vs GitHub Actions Split

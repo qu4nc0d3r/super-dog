@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Bộ hình tu tiên</title>
+<meta name="claude:search" content="Trang xem thử bộ hình pixel 16-bit chủ đề tu tiên: nhân vật, bối cảnh, đạo cụ, hiệu ứng và thanh cảnh giới, tất cả đều chuyển động. Người xem chọn dáng và biểu cảm cho nhân vật, đổi bối cảnh của cảnh mẫu. Nền ngọc đậm, chữ pixel, giống sprite sheet hay asset gallery của game.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="./fonts/fonts.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f3b3a;--deep:#0a2829;--ink:#f4f1e0;--soft:#b9d8cb;--moon:#f7e7b0;--red:#d8506a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Be Vietnam Pro',system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Fusion Pixel','Be Vietnam Pro',monospace;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:48px;color:var(--moon)}
+h2{font-size:36px;color:var(--moon)}
+p{max-width:62ch;margin:14px 0}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.band>*{max-width:1240px;margin-inline:auto}
+.deep{background:var(--deep)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:clamp(24px,5vw,72px);align-items:center}
+.hero canvas{height:min(82vh,760px);width:auto;max-width:100%;display:block;outline:4px solid var(--deep);box-shadow:12px 12px 0 var(--deep)}
+canvas{image-rendering:pixelated}
+.grid{display:grid;gap:28px 20px;margin-top:24px}
+.cast{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.tall{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+figure{margin:0}
+figure canvas{width:100%;display:block}
+.tall canvas,#demo{image-rendering:auto}
+#props{grid-template-columns:repeat(4,minmax(0,1fr))}
+#backdrops{grid-template-columns:repeat(3,minmax(0,1fr))}
+#effects{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(min-width:1000px){#backdrops{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:800px){#effects{grid-template-columns:repeat(3,minmax(0,1fr))}#cast{grid-template-columns:repeat(3,minmax(0,1fr))}}
+figcaption{margin-top:8px;font-weight:600}
+figcaption code{display:block;font:15px 'VT323',monospace;color:var(--soft)}
+fieldset{border:0;padding:0;margin:18px auto 0;display:flex;flex-wrap:wrap;gap:8px}
+legend{padding:0 0 6px;color:var(--soft)}
+button{min-height:44px;padding:0 14px;font:inherit;color:var(--ink);background:transparent;border:2px solid var(--soft);cursor:pointer}
+button[aria-pressed=true]{background:var(--moon);color:#0a2829;border-color:var(--moon)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr)}.hero canvas{height:auto;width:min(100%,300px);margin-inline:auto}h1{font-size:36px}#cast,#props,#backdrops,#effects{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<section class="band"><div class="hero">
+  <div>
+    <h1>Bộ hình tu tiên</h1>
+    <p>Hình pixel 16-bit tự vẽ cho video phân tích và giải thích Phàm Nhân Tu Tiên. Cảnh mẫu 9:16 ghép từ chính các hình trong trang, kèm thanh cảnh giới và dấu tên kênh.</p>
+    <fieldset id="scene"><legend>Bối cảnh của cảnh mẫu</legend></fieldset>
+  </div>
+  <canvas id="demo" width="1080" height="1920" role="img" aria-label="Cảnh mẫu: Hàn Lập ngồi thiền tụ linh khí bên bình nhỏ"></canvas>
+</div></section>
+<section class="band deep"><h2>Nhân vật</h2>
+  <fieldset id="pose"><legend>Dáng</legend></fieldset>
+  <fieldset id="face"><legend>Biểu cảm</legend></fieldset>
+  <div class="grid cast" id="cast"></div></section>
+<section class="band"><h2>Bối cảnh</h2><div class="grid tall" id="backdrops"></div></section>
+<section class="band deep"><h2>Đạo cụ</h2><div class="grid cast" id="props"></div></section>
+<section class="band"><h2>Hiệu ứng</h2><div class="grid tall" id="effects"></div></section>
+<script type="module">
+import { PixelBuffer, getPalette } from './gfx/index.mjs';
+import { BACKDROPS, CAST, EFFECTS, PROPS, createXianxiaKit, realmMeter } from './gfx/xianxia/index.mjs';
+import { createStageCompositor } from './core/surface.mjs';
+import { drawCallouts, drawDialogueBox, drawHud, drawWatermark } from './ui/index.mjs';
+
+const $ = (id) => document.getElementById(id);
+const palette = getPalette('xianxia_jade');
+const pick = { scene: 'dong_phu', pose: 'idle', face: 'neutral' };
+const tiles = new Map();
+const visible = new Set();
+const seen = new IntersectionObserver((entries) => {
+  for (const e of entries) e.isIntersecting ? visible.add(e.target) : visible.delete(e.target);
+}, { rootMargin: '80px' });
+
+function register(canvas, draw) {
+  tiles.set(canvas, draw);
+  seen.observe(canvas);
+}
+
+function tile(host, id, label, w, h, draw) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', label);
+  const ctx = canvas.getContext('2d');
+  const code = Object.assign(document.createElement('code'), { textContent: id });
+  const caption = document.createElement('figcaption');
+  caption.append(label, code);
+  const figure = document.createElement('figure');
+  figure.append(canvas, caption);
+  $(host).append(figure);
+  register(canvas, (t) => {
+    const buf = new PixelBuffer(w, h);
+    buf.clear('#1b5250');
+    draw(createXianxiaKit({ buf, t, seed: 'gallery' }), t);
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(buf.data), w, h), 0, 0);
+  });
+}
+
+function choices(id, options) {
+  for (const [value, label] of Object.entries(options)) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
+    b.setAttribute('aria-pressed', String(pick[id] === value));
+    b.addEventListener('click', () => {
+      pick[id] = value;
+      for (const other of $(id).querySelectorAll('button')) other.setAttribute('aria-pressed', String(other === b));
+      if (still) frame(STILL_T);
+    });
+    $(id).append(b);
+  }
+}
+
+const labels = (table) => Object.fromEntries(Object.entries(table).map(([id, v]) => [id, v.label]));
+const STILL_T = 2.1;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+choices('scene', labels(BACKDROPS));
+choices('pose', { idle: 'Đứng', seal: 'Kết ấn', cast: 'Tung chiêu', meditate: 'Ngồi thiền', flying: 'Bay trên kiếm', think: 'Suy nghĩ', wave: 'Vẫy tay' });
+choices('face', { neutral: 'Bình thường', happy: 'Vui', shock: 'Sốc', disgust: 'Khó chịu', pain: 'Đau', think: 'Suy tư' });
+
+for (const [id, { label }] of Object.entries(CAST)) {
+  tile('cast', id, label, 104, 112, (kit) => {
+    if (pick.pose === 'flying') kit.flying(id, { x: 54, y: 98, expression: pick.face });
+    else kit.person(id, { x: 50, y: 106, pose: pick.pose, expression: pick.face });
+  });
+}
+for (const [id, { label }] of Object.entries(BACKDROPS)) tile('backdrops', id, label, 180, 320, (kit) => kit.backdrop(id));
+const loop = (t, span = 2) => (t / span) % 1;
+const propState = {
+  dan_duoc: () => ({ count: 6 }),
+  phi_kiem: () => ({ x: 56, angle: -0.6 }),
+  tui_tru_vat: (t) => ({ open: Math.max(0, Math.sin(t * 1.5)) }),
+  phu_luc: (t) => ({ scale: 1.5, burn: Math.max(0, loop(t, 5) * 1.8 - 0.8) }),
+  ngoc_gian: () => ({ scale: 1.4, active: 1 }),
+  lo_dan: () => ({ scale: 1, y: 52 }),
+};
+for (const [id, { label }] of Object.entries(PROPS)) {
+  tile('props', id, label, 104, 104, (kit, t) => kit.prop(id, { x: 52, y: 54, scale: id === 'phi_kiem' ? 1 : 1.6, ...propState[id]?.(t) }));
+}
+const fx = {
+  linh_khi: (kit) => { kit.backdrop('dong_phu'); kit.effect('linh_khi', { x: 80, y: 180 }); kit.person('han_lap', { x: 80, y: 212, pose: 'meditate' }); },
+  dot_pha: (kit, t) => { kit.backdrop('truc_lam'); kit.effect('dot_pha', { x: 80, y: 212, progress: loop(t, 4) * 1.6 }); kit.person('truong_lao', { x: 80, y: 213, pose: 'meditate' }); },
+  loi_kiep: (kit) => { kit.backdrop('bi_canh'); kit.person('ma_tu', { x: 80, y: 213, pose: 'shock', expression: 'pain' }); kit.effect('loi_kiep', { x: 80, y: 122 }); },
+  kiem_quang: (kit, t) => { kit.backdrop('bien_may'); kit.person('nam_cung_uyen', { x: 56, y: 213, pose: 'cast' }); kit.effect('kiem_quang', { x: 84, y: 168, progress: loop(t, 1.3) }); },
+  ho_thuan: (kit, t) => { kit.backdrop('son_mon'); kit.person('de_tu', { x: 80, y: 213, pose: 'seal' }); kit.effect('ho_thuan', { x: 80, y: 168, hit: loop(t, 1.6) }); },
+};
+for (const [id, { label }] of Object.entries(EFFECTS)) tile('effects', id, label, 180, 320, fx[id]);
+
+const stage = createStageCompositor($('demo'));
+register($('demo'), (time) => {
+  const t = time % 8;
+  const buf = new PixelBuffer(180, 320);
+  const kit = createXianxiaKit({ buf, t, seed: 'demo' });
+  kit.backdrop(pick.scene);
+  kit.effect('linh_khi', { x: 66, y: 178 });
+  kit.person('han_lap', { x: 66, y: 212, pose: 'meditate', talking: t < 3 });
+  kit.prop('binh_nho', { x: 128, y: 158 + Math.sin(t * 2.2) * 2, scale: 1.5 });
+  kit.prop('linh_thach', { x: 112, y: 204, scale: 0.55 });
+  kit.vignette();
+  buf.blitToContext(stage.pixelCtx);
+  stage.clearText();
+  const meter = realmMeter('luyen_khi', 'ket_dan');
+  const k = Math.min(1, t / 7);
+  drawCallouts(stage.textCtx, [{ label: 'BÌNH NHỎ', targetX: 128, targetY: 146, labelX: 96, labelY: 112, color: '#a4f5bc' }], palette);
+  drawHud(stage.textCtx, { hudTime: { icon: 'play', label: 'CẢNH GIỚI LÀ GÌ?' }, meters: [{ ...meter, value: meter.from + (meter.to - meter.from) * k }], palette });
+  drawDialogueBox(stage.textCtx, { text: 'MỖI CẢNH GIỚI LÀ MỘT LẦN THAY DA ĐỔI THỊT.', progress: Math.min(1, t / 3), t, palette });
+  drawWatermark(stage.textCtx, 'donghua');
+  stage.composite();
+});
+
+function frame(t) {
+  for (const [canvas, draw] of tiles) if (still || visible.has(canvas)) draw(t);
+}
+// A few tiles per screen refresh, oldest first, so scrolling stays smooth
+const drawnAt = new Map();
+function tick(ms) {
+  const due = [...visible].filter((c) => ms - (drawnAt.get(c) ?? -1e9) >= 80).sort((a, b) => (drawnAt.get(a) ?? -1e9) - (drawnAt.get(b) ?? -1e9));
+  const start = performance.now();
+  for (const canvas of due) {
+    tiles.get(canvas)(ms / 1000);
+    drawnAt.set(canvas, ms);
+    if (performance.now() - start > 8) break;
+  }
+  requestAnimationFrame(tick);
+}
+await Promise.race([
+  Promise.allSettled(['12px "Fusion Pixel"', '16px "VT323"'].map((f) => document.fonts.load(f, 'CẢNH GIỚI Ữ'))),
+  new Promise((r) => setTimeout(r, 4000)),
+]);
+frame(STILL_T);
+if (still) document.documentElement.dataset.ready = '1';
+else requestAnimationFrame(tick);
+</script>
+</body>
+</html>
