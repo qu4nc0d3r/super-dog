@@ -165,6 +165,8 @@ test('every full figure draws head to toe in every expression, repeatably, insid
     createXianxiaKit({ buf, fineLayer: () => fine, t: 1 }).figure(id, options);
     return { fine, buf };
   };
+  const all = Object.values(FIGURES).flatMap((poses) => Object.values(poses));
+  assert.equal(new Set(all.map(({ width, height }) => `${width}x${height}`)).size, 1, 'poses share one canvas so nobody shifts');
   for (const [id, poses] of Object.entries(FIGURES)) {
     for (const [pose, { eyes }] of Object.entries(poses)) {
       for (const expression of Object.keys(eyes)) {
@@ -177,6 +179,7 @@ test('every full figure draws head to toe in every expression, repeatably, insid
           assert.ok(px >= 16 && px < 306, `${id}/${pose}/${expression} leaves the Safe Zone at x ${px}`);
           rows.push(Math.floor((i >> 2) / 360));
         }
+        assert.equal(rows.at(-1), 425, `${id}/${pose} must stand on the shared ground line`);
         assert.ok(rows[0] >= 60 && rows.at(-1) - rows[0] > 280, `${id}/${pose} must show the whole person`);
       }
     }

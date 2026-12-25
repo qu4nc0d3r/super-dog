@@ -45,10 +45,9 @@ function drawLesson(buf, state) {
   kit.backdrop('truc_lam');
   kit.effect('linh_khi', { x: 118, y: 140, radius: 52 });
   kit.vignette();
-  kit.figure('mac_dai_phu', { x: 44, expression: 'smile', talking: state.isSpeaking });
+  kit.figure('mac_dai_phu', { x: 42, expression: 'smile', talking: state.isSpeaking });
   kit.figure('han_lap', { x: 118, flip: true, eyes: 'closed', glow: { color: '#a4f5bc', strength: 0.3 } });
-  kit.prop('ngoc_gian', { x: 84, y: 92 + Math.sin(state.t * 2.2) * 2, scale: 0.8, active: 1 });
-  state.ui.callout({ label: 'TRƯỚC ĐÓ: TRƯỜNG XUÂN CÔNG', targetX: 84, targetY: 76, labelX: 24, labelY: 50, color: '#a4f5bc' });
+  kit.prop('ngoc_gian', { x: 80, y: 100 + Math.sin(state.t * 2.2) * 2, scale: 0.8, active: 1 });
 }
 
 /** Why the teaching is real: the better he cultivates, the riper the body. */
@@ -61,8 +60,8 @@ function drawHarvest(buf, state) {
   kit.figure('mac_dai_phu', { x: 42, eyes: p < 0.5 ? 'think' : 'angry', mouth: 'smile' });
   kit.figure('han_lap', { x: 116, flip: true, y: 213 - 8 * clamp(p * 2, 0, 1), ground: 213, eyes: p < 0.5 ? 'closed' : 'think', mouth: 'neutral', talking: state.isSpeaking, glow: { color: '#a4f5bc', strength: 0.4 * clamp(p * 2, 0, 1) } });
   state.ui.callout(p < 0.5
-    ? { label: 'LUYỆN CÓ THÀNH TỰU', targetX: 116, targetY: 62, labelX: 36, labelY: 46, color: '#a4f5bc' }
-    : { label: 'ĐOẠT XÁ: CƯỚP THÂN XÁC', targetX: 116, targetY: 58, labelX: 28, labelY: 46, color: '#f77ea3' });
+    ? { label: 'LUYỆN CÓ THÀNH TỰU', targetX: 116, targetY: 62, labelX: 92, labelY: 44, color: '#a4f5bc' }
+    : { label: 'CƯỚP THÂN XÁC', targetX: 116, targetY: 56, labelX: 92, labelY: 42, color: '#f77ea3' });
 }
 
 /** Cold open: the soul stream has already left the old man and is closing on the student. */
@@ -76,9 +75,9 @@ function drawStrike(buf, state) {
   kit.backdrop('dong_phu');
   kit.effect('linh_khi', { x: 122, y: 130, radius: 78, count: 90, color: SOUL, core: SOUL_CORE });
   kit.vignette();
-  kit.figure('han_lap', { x: 124 + Math.sin(t * 38) * 0.8 * taken, y: 213 - lift, ground: 213, flip: true, pose: 'recoil', glow: { color: SOUL, strength: 0.2 + 0.45 * taken } });
-  kit.figure('mac_dai_phu', { x: 49, pose: 'strike', eyes: 'angry', mouth: 'angry', talking: state.isSpeaking, glow: { color: SOUL, strength: 0.25 } });
-  kit.soulStream({ x: 92, y: 84, x2: 119, y2: 92 - lift, reach });
+  kit.figure('han_lap', { x: 121 + Math.sin(t * 38) * 0.8 * taken, y: 213 - lift, ground: 213, flip: true, pose: 'recoil', expression: 'shock', glow: { color: SOUL, strength: 0.2 + 0.45 * taken } });
+  kit.figure('mac_dai_phu', { x: 46, pose: 'strike', eyes: 'angry', mouth: 'angry', talking: state.isSpeaking, glow: { color: SOUL, strength: 0.25 } });
+  kit.soulStream({ x: 88, y: 116, x2: 116, y2: 116 - lift, reach });
 }
 
 /** The outcome: the stream shatters and the student stares back. */
@@ -89,10 +88,10 @@ function drawFail(buf, state) {
   kit.backdrop('dong_phu');
   kit.effect('ho_thuan', { x: 116, y: 140, radius: 60, hit: p });
   kit.vignette();
-  kit.figure('mac_dai_phu', { x: 46 - back, expression: 'shock' });
-  kit.figure('han_lap', { x: 116, flip: true, expression: 'angry', glow: { color: '#8ce8ff', strength: 0.45 * (1 - p) } });
-  kit.soulStream({ x: 70, y: 110, x2: 98, y2: 110, shatter: clamp(p * 1.3, 0.01, 1) });
-  state.ui.callout({ label: 'ĐOẠT XÁ THẤT BẠI', targetX: 84, targetY: 104, labelX: 48, labelY: 46, color: '#ffd268' });
+  kit.figure('mac_dai_phu', { x: 46 - back, pose: 'recoil', expression: 'shock' });
+  kit.figure('han_lap', { x: 119, flip: true, pose: 'strike', expression: 'angry', glow: { color: '#8ce8ff', strength: 0.45 * (1 - p) } });
+  kit.soulStream({ x: 62, y: 118, x2: 88, y2: 118, shatter: clamp(p * 1.3, 0.01, 1) });
+  state.ui.callout({ label: 'ĐOẠT XÁ THẤT BẠI', targetX: 76, targetY: 112, labelX: 90, labelY: 44, color: '#ffd268' });
 }
 
 /** The hidden poison, and where the antidote is. */
@@ -107,9 +106,7 @@ function drawPoison(buf, state) {
   kit.prop('dan_duoc', { x: 122, y: 122 + Math.sin(t * 2.4) * 2, scale: 1.3, count: 1, grade: sick ? 'huyet' : 'luc' });
   kit.vignette();
   kit.figure('han_lap', { x: 52, eyes: sick ? 'closed' : 'think', mouth: 'neutral', talking: state.isSpeaking, glow: { color: '#8fdc3c', strength: sick ? 0.5 : 0.15 } });
-  state.ui.callout(sick
-    ? { label: 'ĐỘC NGẦM', targetX: 122, targetY: 106, labelX: 96, labelY: 72, color: '#f77ea3' }
-    : { label: 'THUỐC GIẢI: NHÀ HỌ MẶC', targetX: 122, targetY: 106, labelX: 62, labelY: 48, color: '#a4f5bc' });
+  if (!sick) state.ui.callout({ label: 'THUỐC GIẢI: NHÀ HỌ MẶC', targetX: 122, targetY: 106, labelX: 80, labelY: 72, color: '#a4f5bc' });
 }
 
 /** Closing question: the lesson on one side, the poison on the other. */
@@ -132,7 +129,7 @@ export const episode = {
       id: 'hook',
       transitionIn: 'none',
       hudTime: { icon: 'play', label: 'PHÀM NHÂN TU TIÊN' },
-      meters: [],
+      meters: [{ label: 'HỒN HÀN LẬP', from: 1, to: 0.2, color: '#c46bff' }],
       dialogue: 'ĐỒ ĐỆ NGOAN! THÂN XÁC NÀY, LÃO PHU XIN NHẬN!',
       ttsText: 'Đồ đệ ngoan! Thân xác này, lão phu xin nhận!',
       minDuration: 2.8,
@@ -143,7 +140,7 @@ export const episode = {
       id: 'lesson',
       transitionIn: 'zoom_dive',
       hudTime: { icon: 'play', label: 'MẶC ĐẠI PHU' },
-      meters: [],
+      meters: [{ label: 'TRƯỜNG XUÂN CÔNG', from: 0.1, to: 0.5, color: '#4fcf7c' }],
       dialogue: 'LÃO PHU HAO TÂM TỔN SỨC, NGƯƠI MAU LUYỆN THÀNH!',
       ttsText: 'Lão phu hao tâm tổn sức, ngươi mau luyện thành!',
       minDuration: 3,
@@ -156,7 +153,7 @@ export const episode = {
       id: 'harvest',
       transitionIn: 'hard_cut',
       hudTime: { icon: 'play', label: 'HÀN LẬP' },
-      meters: [],
+      meters: [{ label: 'TRƯỜNG XUÂN CÔNG', from: 0.5, to: 1, color: '#4fcf7c' }],
       dialogue: 'TA LUYỆN THÀNH, LÃO MỚI RA TAY ĐOẠT XÁ.',
       ttsText: 'Ta luyện thành, lão mới ra tay đoạt xá.',
       minDuration: 3,
@@ -170,7 +167,7 @@ export const episode = {
       id: 'fail',
       transitionIn: 'hard_cut',
       hudTime: { icon: 'play', label: 'TÁN TU' },
-      meters: [],
+      meters: [{ label: 'HỒN HÀN LẬP', from: 0.2, to: 1, color: '#c46bff' }],
       dialogue: 'BẤT THÀNH! HEO... À NHẦM, ĐỒ ĐỆ THOÁT NẠN!',
       ttsText: 'Bất thành! Heo, à nhầm, đồ đệ thoát nạn!',
       minDuration: 3,
@@ -181,7 +178,7 @@ export const episode = {
       id: 'poison',
       transitionIn: 'hard_cut',
       hudTime: { icon: 'play', label: 'HÀN LẬP' },
-      meters: [],
+      meters: [{ label: 'ĐỘC NGẦM', from: 0.2, to: 0.8, color: '#8fdc3c' }],
       dialogue: 'CƯỚP XÁC HỎNG, CÒN ĐỘC. THUỐC GIẢI Ở NHÀ LÃO.',
       ttsText: 'Cướp xác hỏng, còn độc. Thuốc giải ở nhà lão.',
       minDuration: 3.2,

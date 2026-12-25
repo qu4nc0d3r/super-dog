@@ -16,7 +16,8 @@ Trang phục: lấy màu và số lớp áo từ bản donghua, tự vẽ hoa v�
 
 Kết quả: `engine/gfx/xianxia/figures/<id>-<dáng>.mjs`, cùng định dạng, đăng ký trong `FIGURES` ở `portraits.mjs`.
 
-1. Đặt chân dung (phóng 2 lần) lên nền xám phẳng, dùng công cụ mở rộng ảnh (Adobe generative expand) nới xuống dưới khoảng 1600 điểm ảnh. Thử vài seed, chọn bản mặc đúng đồ cổ trang, đủ chân.
-2. Đối chiếu màu và lớp áo với ảnh bản donghua, sửa bảng màu ở cả chân dung lẫn cả người để hai bản khớp nhau. Không commit ảnh tham khảo.
-3. Dán lại đầu của từng biểu cảm từ chân dung, xóa nền, thu còn cao 300 đến 318 hàng, viền tối 1 pixel, dưới 95 màu.
-4. Kiểm tra trong cảnh thật: đứng cạnh người khác không đè mặt nhau, chân chạm `y: 213`, nằm trong vùng an toàn.
+1. Lấy đầu từ chân dung (đủ 8 nét mặt), thu còn khoảng 36%. Bỏ phần cổ áo, chỉ giữ đầu, cổ và râu.
+2. Vẽ thân bằng mảng màu sạch: áo ngoài, áo trong, cổ áo, viền, đai. Mỗi mảng 3 đến 4 sắc độ, vài nếp gấp, viền tối 1 pixel. Không vẽ hoa văn li ti: thu nhỏ sẽ thành rối. Chỉ cần na ná bản donghua về màu và lớp áo.
+3. Mọi dáng dùng chung một khung 200×298, tâm người ở cột 100, đế giày ở hàng cuối. Làm đủ ba dáng `stand`, `strike`, `recoil` cho mỗi người.
+4. Dưới 95 màu, xuất ra tranh chữ. Không commit ảnh tham khảo.
+5. Kiểm tra trong cảnh thật: tay nối liền tay áo, cổ áo ôm cổ, hai người không đè mặt nhau, chân cùng vạch đất, nằm trong vùng an toàn.

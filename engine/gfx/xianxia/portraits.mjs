@@ -7,6 +7,8 @@
 import { parseHexColor } from '../palettes.mjs';
 import hanLapRecoil from './figures/han-lap-recoil.mjs';
 import hanLapStand from './figures/han-lap-stand.mjs';
+import hanLapStrike from './figures/han-lap-strike.mjs';
+import macDaiPhuRecoil from './figures/mac-dai-phu-recoil.mjs';
 import macDaiPhuStand from './figures/mac-dai-phu-stand.mjs';
 import macDaiPhuStrike from './figures/mac-dai-phu-strike.mjs';
 import hanLap from './portraits/han-lap.mjs';
@@ -39,10 +41,13 @@ function compile({ label, width, height, neckY, chars, colors, base, parts }) {
 
 export const PORTRAITS = { tan_tu: compile(tanTu), han_lap: compile(hanLap), mac_dai_phu: compile(macDaiPhu) };
 
-/** Full figures in the portraits' style, by person and pose, for scenes with action. */
+/**
+ * Full figures for scenes with action, by person and pose. Every pose shares one canvas size, height
+ * and ground line, so changing the pose never shifts the person.
+ */
 export const FIGURES = {
-  han_lap: { stand: compile(hanLapStand), recoil: compile(hanLapRecoil) },
-  mac_dai_phu: { stand: compile(macDaiPhuStand), strike: compile(macDaiPhuStrike) },
+  han_lap: { stand: compile(hanLapStand), strike: compile(hanLapStrike), recoil: compile(hanLapRecoil) },
+  mac_dai_phu: { stand: compile(macDaiPhuStand), strike: compile(macDaiPhuStrike), recoil: compile(macDaiPhuRecoil) },
 };
 
 const isBlinking = (t) => (((t + 0.9) % 2.7) + 2.7) % 2.7 < 0.12;

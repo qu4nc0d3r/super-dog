@@ -94,7 +94,8 @@ Xem chuyển động trong `engine/xianxia-gallery.html`; tham số nằm ở m�
 
 - Nét mặt đổi theo câu: `neutral`, `talk`, `open`, `closed`, `smile`, `shock`, `angry`, `think`. Hai nhịp liền nhau của một người dùng hai nét khác nhau.
 - **Đối đầu hai người:** `kit.figure('mac_dai_phu', { x: 44 })` và `kit.figure('han_lap', { x: 118, flip: true })`. `flip` quay mặt sang trái; người vẽ sau đứng phía trước.
-- **Dáng của `kit.figure`:** `pose: 'stand'` cho cả hai, `'recoil'` (Hàn Lập giật mình) và `'strike'` (Mặc đại phu vươn tay, đặt `x: 49`). Nhấc bổng một người: giảm `y`, giữ `ground: 213` để bóng ở lại mặt đất. Nhân vật chưa có dáng cả người thì làm theo [new-portrait.md](references/new-portrait.md) trước.
+- **Dáng của `kit.figure`:** `'stand'`, `'strike'` (vươn tay ra chiêu) và `'recoil'` (lùi lại đỡ), cả hai người đều có đủ. Mọi dáng cùng chiều cao, cùng tâm, cùng vạch đất nên đổi dáng không bị lệch. Người ra chiêu đặt `x` khoảng 46 hoặc 119, người đỡ đặt `x` khoảng 40 hoặc 121. Nhấc bổng một người: giảm `y`, giữ `ground: 213` để bóng ở lại mặt đất. Nhân vật chưa có dáng cả người thì làm theo [new-portrait.md](references/new-portrait.md) trước.
+- **Chất game:** mỗi cảnh hành động có một thanh trong `meters` chạy theo diễn biến, ví dụ `{ label: 'HỒN HÀN LẬP', from: 1, to: 0.2, color: '#c46bff' }`. Tên thanh tối đa khoảng 16 ký tự; chú thích đặt từ `labelX: 88` trở đi để không đè lên thanh.
 - **Ánh sáng lên người:** `glow: { color, strength }` hắt màu của chiêu thức, độc, linh khí lên mặt và áo.
 - **Cướp hồn, đoạt xá:** `kit.soulStream({ x, y, x2, y2, reach })` vẽ đè lên người; thêm `shatter` 0..1 khi bị phá. Nối từ bàn tay người ra đòn tới cổ người kia, đừng che mắt.
 - **Người và đạo cụ:** dời chân dung sang `x: 62`, đặt đạo cụ và chú thích ở `x` 130 trở lên. Chân dung cao tới khoảng `y` 80, chú thích đặt trên đó.
