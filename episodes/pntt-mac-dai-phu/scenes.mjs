@@ -39,16 +39,15 @@ const line = (id, who, expression, backdrop, dialogue, ttsText, extra = {}) => (
   },
 });
 
-/** The lesson: Hàn Lập meditates and gains spirit energy while the teacher watches. */
+/** The lesson: a kind face, a real scroll. */
 function drawLesson(buf, state) {
   const kit = createXianxiaKit(state);
   kit.backdrop('truc_lam');
-  kit.effect('linh_khi', { x: 112, y: 182, radius: 58 });
-  kit.prop('ngoc_gian', { x: 74, y: 128 + Math.sin(state.t * 2.2) * 2, scale: 0.8, active: 1 });
-  kit.person('han_lap', { x: 112, y: 213, pose: 'meditate', expression: 'neutral' });
-  kit.person('mac_dai_phu', { x: 42, y: 213, view: 'right', pose: 'think', expression: 'happy', talking: state.isSpeaking });
+  kit.effect('linh_khi', { x: 132, y: 128, radius: 40, count: 44 });
+  kit.prop('ngoc_gian', { x: 132, y: 128 + Math.sin(state.t * 2.2) * 2, active: 1 });
   kit.vignette();
-  state.ui.callout({ label: 'TRƯỚC ĐÓ: TRƯỜNG XUÂN CÔNG', targetX: 74, targetY: 110, labelX: 24, labelY: 82, color: '#a4f5bc' });
+  kit.portrait('mac_dai_phu', { x: 62, expression: 'smile', talking: state.isSpeaking });
+  state.ui.callout({ label: 'TRƯỚC ĐÓ: TRƯỜNG XUÂN CÔNG', targetX: 132, targetY: 108, labelX: 44, labelY: 70, color: '#a4f5bc' });
 }
 
 /** Why the teaching is real: the better he cultivates, the riper the body. */
@@ -56,79 +55,71 @@ function drawHarvest(buf, state) {
   const p = state.beatProgress;
   const kit = createXianxiaKit(state);
   kit.backdrop('dong_phu');
-  kit.effect('dot_pha', { x: 112, y: 210, progress: clamp(p * 1.4, 0, 1), height: 130, color: '#a4f5bc', core: '#f4fff0' });
-  kit.person('han_lap', { x: 112, y: 213, pose: 'meditate', expression: p < 0.5 ? 'neutral' : 'think', talking: state.isSpeaking });
-  kit.person('mac_dai_phu', { x: 40, y: 213, view: 'right', pose: p < 0.5 ? 'think' : 'cast', expression: p < 0.5 ? 'happy' : 'disgust' });
+  kit.effect('dot_pha', { x: 126, y: 214, progress: clamp(p * 1.4, 0, 1), height: 170, color: '#a4f5bc', core: '#f4fff0' });
   kit.vignette();
-  if (p < 0.5) state.ui.callout({ label: 'LUYỆN CÓ THÀNH TỰU', targetX: 112, targetY: 128, labelX: 48, labelY: 84, color: '#a4f5bc' });
-  else state.ui.callout({ label: 'ĐOẠT XÁ: CƯỚP THÂN XÁC', targetX: 112, targetY: 128, labelX: 40, labelY: 84, color: '#f77ea3' });
+  kit.portrait('mac_dai_phu', { x: 40, eyes: p < 0.5 ? 'think' : 'angry', mouth: 'smile' });
+  kit.portrait('han_lap', { x: 126, flip: true, eyes: p < 0.5 ? 'closed' : 'think', mouth: 'neutral', talking: state.isSpeaking, glow: { color: '#a4f5bc', strength: 0.35 * clamp(p * 2, 0, 1) } });
+  state.ui.callout(p < 0.5
+    ? { label: 'LUYỆN CÓ THÀNH TỰU', targetX: 126, targetY: 84, labelX: 40, labelY: 62, color: '#a4f5bc' }
+    : { label: 'ĐOẠT XÁ: CƯỚP THÂN XÁC', targetX: 126, targetY: 84, labelX: 36, labelY: 62, color: '#f77ea3' });
 }
 
-/** Cold open: the soul stream has already left his hand and is closing on the student. */
+/** Cold open: the soul stream has already left the old man and is closing on the student. */
 function drawStrike(buf, state) {
-  const { t, beatProgress: p } = state;
+  const { beatProgress: p } = state;
   const kit = createXianxiaKit(state);
-  const reach = lerp(0.45, 1, easeOutCubic(clamp(p / 0.4, 0, 1)));
+  const reach = lerp(0.55, 1, easeOutCubic(clamp(p / 0.4, 0, 1)));
+  const taken = clamp((reach - 0.8) / 0.2, 0, 1);
   kit.backdrop('dong_phu');
-  kit.effect('linh_khi', { x: 114, y: 176, radius: 56, count: 60, color: SOUL, core: SOUL_CORE });
-  kit.person('mac_dai_phu', { x: 40, y: 213, view: 'right', pose: 'cast', expression: 'disgust', talking: state.isSpeaking });
-  kit.person('han_lap', { x: 114, y: 213, view: 'left', pose: 'shock', expression: reach < 0.95 ? 'shock' : 'pain' });
-  for (let i = 0; i < 70; i += 1) {
-    const k = i / 70;
-    if (k >= reach) break;
-    const wave = Math.sin(k * 11 - t * 12) * 9 * Math.sin(k * Math.PI);
-    const size = 7 - Math.round(3 * Math.abs(Math.sin(k * 9 - t * 8)));
-    const px = Math.round(lerp(56, 102, k));
-    buf.fillCircle(px, Math.round(176 + wave), size, SOUL, 0.35);
-    buf.fillRect(px, Math.round(176 + wave), 2, 2, SOUL_CORE, 0.95);
-  }
+  kit.effect('linh_khi', { x: 88, y: 130, radius: 90, count: 90, color: SOUL, core: SOUL_CORE });
   kit.vignette();
+  kit.portrait('han_lap', { x: 126, flip: true, expression: 'shock', glow: { color: SOUL, strength: 0.25 + 0.35 * taken } });
+  kit.portrait('mac_dai_phu', { x: 34, eyes: 'angry', mouth: 'angry', talking: state.isSpeaking, glow: { color: SOUL, strength: 0.3 } });
+  kit.soulStream({ x: 68, y: 174, x2: 104, y2: 166, reach });
 }
 
-/** The outcome: the stream shatters on the student. */
+/** The outcome: the stream shatters and the student stares back. */
 function drawFail(buf, state) {
   const p = state.beatProgress;
   const kit = createXianxiaKit(state);
   kit.backdrop('dong_phu');
-  kit.person('mac_dai_phu', { x: 40, y: 213, view: 'right', pose: 'shock', expression: 'shock' });
-  kit.person('han_lap', { x: 114, y: 213, view: 'left', pose: 'cast', expression: 'neutral' });
-  kit.effect('ho_thuan', { x: 114, y: 180, radius: 38, hit: p });
-  for (const s of state.gfx.particleBurst({ seed: `${state.seed}:burst`, t: p * 1.3, originX: 78, originY: 176, count: 34, speed: 62, gravity: 12, life: 1.4, spread: Math.PI * 2, baseAngle: 0 })) {
-    buf.fillRect(Math.round(s.x), Math.round(s.y), 3, 3, SOUL, s.alpha);
-  }
-  state.ui.callout({ label: 'ĐOẠT XÁ THẤT BẠI', targetX: 78, targetY: 160, labelX: 50, labelY: 92, color: '#ffd268' });
+  kit.effect('ho_thuan', { x: 126, y: 150, radius: 62, hit: p });
   kit.vignette();
+  kit.portrait('mac_dai_phu', { x: 34, expression: 'shock' });
+  kit.portrait('han_lap', { x: 126, flip: true, expression: 'angry', glow: { color: '#8ce8ff', strength: 0.4 * (1 - p) } });
+  kit.soulStream({ x: 68, y: 174, x2: 104, y2: 166, shatter: clamp(p * 1.3, 0.01, 1) });
+  state.ui.callout({ label: 'ĐOẠT XÁ THẤT BẠI', targetX: 88, targetY: 120, labelX: 56, labelY: 62, color: '#ffd268' });
 }
 
 /** The hidden poison, and where the antidote is. */
 function drawPoison(buf, state) {
   const { t, beatProgress: p } = state;
   const kit = createXianxiaKit(state);
+  const sick = p < 0.5;
   kit.backdrop('son_mon');
-  kit.person('han_lap', { x: 44, y: 213, pose: 'think', expression: p < 0.5 ? 'pain' : 'think', talking: state.isSpeaking });
-  // Poison haze clings to him, then thins once the antidote is named
-  for (let i = 0; i < 6; i += 1) {
-    state.gfx.gasCloud({ x: 22 + i * 9 + Math.sin(t * 0.9 + i * 2) * 4, y: 204 - (i % 2) * 7, radius: 11, t, phase: i, tone: { shadow: '#2c5a1c', mid: '#6bb030', highlight: '#c8f070' }, density: p < 0.5 ? 0.75 : 0.35 });
+  for (let i = 0; i < 7; i += 1) {
+    state.gfx.gasCloud({ x: 10 + i * 20 + Math.sin(t * 0.9 + i * 2) * 5, y: 196 - (i % 3) * 16, radius: 18, t, phase: i, tone: { shadow: '#2c5a1c', mid: '#6bb030', highlight: '#c8f070' }, density: sick ? 0.75 : 0.35 });
   }
-  kit.prop('dan_duoc', { x: 122, y: 160 + Math.sin(t * 2.4) * 2, scale: 1.3, count: 1, grade: p < 0.5 ? 'huyet' : 'luc' });
+  kit.prop('dan_duoc', { x: 134, y: 116 + Math.sin(t * 2.4) * 2, scale: 1.2, count: 1, grade: sick ? 'huyet' : 'luc' });
   kit.vignette();
-  state.ui.callout(p < 0.5
-    ? { label: 'ĐỘC NGẦM', targetX: 122, targetY: 146, labelX: 98, labelY: 100, color: '#f77ea3' }
-    : { label: 'THUỐC GIẢI: NHÀ HỌ MẶC', targetX: 122, targetY: 146, labelX: 60, labelY: 100, color: '#a4f5bc' });
+  kit.portrait('han_lap', { x: 64, eyes: sick ? 'closed' : 'think', mouth: 'neutral', talking: state.isSpeaking, glow: { color: '#8fdc3c', strength: sick ? 0.45 : 0.15 } });
+  state.ui.callout(sick
+    ? { label: 'ĐỘC NGẦM', targetX: 134, targetY: 102, labelX: 104, labelY: 70, color: '#f77ea3' }
+    : { label: 'THUỐC GIẢI: NHÀ HỌ MẶC', targetX: 134, targetY: 102, labelX: 56, labelY: 70, color: '#a4f5bc' });
 }
 
 /** Closing question: the lesson on one side, the poison on the other. */
 function drawQuestion(buf, state) {
   const { t } = state;
   const kit = createXianxiaKit(state);
-  const tilt = Math.sin(t * 1.8) * 6;
+  const tilt = Math.sin(t * 1.8) * 5;
   kit.backdrop('bien_may');
-  kit.prop('ngoc_gian', { x: 36, y: 132 + tilt, scale: 1.2, active: 1 });
-  kit.prop('dan_duoc', { x: 126, y: 132 - tilt, scale: 1.2, count: 1, grade: 'huyet' });
-  kit.person('mac_dai_phu', { x: 81, y: 213, pose: 'idle', expression: state.beatProgress < 0.5 ? 'happy' : 'neutral' });
+  kit.prop('ngoc_gian', { x: 26, y: 104 + tilt, active: 1 });
+  kit.prop('dan_duoc', { x: 138, y: 104 - tilt, count: 1, grade: 'huyet' });
   kit.vignette();
-  state.ui.callout({ label: 'ƠN', targetX: 36, targetY: 116 + tilt, labelX: 26, labelY: 84, color: '#a4f5bc' });
-  state.ui.callout({ label: 'OÁN', targetX: 126, targetY: 116 - tilt, labelX: 114, labelY: 84, color: '#f77ea3' });
+  kit.portrait('mac_dai_phu', { x: 80, expression: state.beatProgress < 0.5 ? 'smile' : 'angry', mouth: state.beatProgress < 0.5 ? 'smile' : 'neutral' });
+  state.ui.callout({ label: 'ƠN', targetX: 26, targetY: 86 + tilt, labelX: 18, labelY: 62, color: '#a4f5bc' });
+  state.ui.callout({ label: 'OÁN', targetX: 138, targetY: 92 - tilt, labelX: 124, labelY: 62, color: '#f77ea3' });
 }
 
 export const episode = {

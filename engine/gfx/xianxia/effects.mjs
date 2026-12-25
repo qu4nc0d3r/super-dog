@@ -31,6 +31,42 @@ export function drawSpiritQi(buf, { x, y, t = 0, seed = 'qi', radius = 76, count
   }
 }
 
+/**
+ * A soul leaving one body for another: a writhing stream from (x, y) to (x2, y2).
+ * Drawn over portraits on the fine layer, so `u` is its pixels per pixel-art unit.
+ * `reach` 0..1 is how far it has got; `shatter` 0..1 breaks it into drifting shards.
+ */
+export function drawSoulStream(fine, { x, y, x2, y2, t = 0, seed = 'soul', reach = 1, shatter = 0, color = '#a23cf0', core = '#f6e4ff', u = 2 }) {
+  const steps = 110;
+  const at = (k, strand) => {
+    const swell = Math.sin(k * Math.PI) * (7 + strand * 3);
+    return [lerp(x, x2, k) * u, (lerp(y, y2, k) + Math.sin(k * 9 - t * 10 + strand * 2.1) * swell) * u];
+  };
+  const alive = 1 - clamp(shatter * 3, 0, 1);
+  // Aura first, then the body, then the bright core, so strands read as one stream
+  for (const [size, tint, alpha] of [[9, color, 0.1], [5, color, 0.5], [2, core, 0.95]]) {
+    for (let strand = 0; strand < 3 && alive > 0; strand += 1) {
+      for (let i = 0; i <= steps * reach; i += 1) {
+        const k = i / steps;
+        const [px, py] = at(k, strand);
+        const r = size * (0.55 + 0.45 * Math.sin(k * 14 - t * 9 + strand)) * (strand ? 0.6 : 1);
+        if (r >= 1) fine.fillCircle(Math.round(px), Math.round(py), Math.round(r), tint, alpha * alive);
+      }
+    }
+  }
+  const shards = shatter > 0 ? 60 : 26;
+  for (let i = 0; i < shards; i += 1) {
+    const k = seededValue(`${seed}:k`, i);
+    if (shatter <= 0 && k > reach) continue;
+    const a = seededValue(`${seed}:a`, i) * TAU;
+    const life = shatter > 0 ? shatter : cycle(t * 0.9 + seededValue(`${seed}:l`, i));
+    const d = life * (shatter > 0 ? 75 : 18) * (0.4 + seededValue(`${seed}:d`, i)) * u;
+    const [px, py] = at(k, 0);
+    const size = i % 3 ? 4 : 6;
+    fine.fillRect(Math.round(px + Math.cos(a) * d), Math.round(py + Math.sin(a) * d), size, size, i % 4 ? color : core, 1 - life);
+  }
+}
+
 /** Realm breakthrough: a light pillar with rising motes and shock rings; (x, y) is the ground. */
 export function drawBreakthrough(buf, { x, y, t = 0, seed = 'break', progress = 1, height = 190, color = '#ffd268', core = '#fffbe0' }) {
   const p = clamp(progress, 0, 1);

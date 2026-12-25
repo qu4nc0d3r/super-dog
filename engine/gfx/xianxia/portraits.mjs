@@ -6,6 +6,7 @@
 
 import { parseHexColor } from '../palettes.mjs';
 import hanLap from './portraits/han-lap.mjs';
+import macDaiPhu from './portraits/mac-dai-phu.mjs';
 import tanTu from './portraits/tan-tu.mjs';
 import { pick } from './tones.mjs';
 
@@ -32,7 +33,7 @@ function compile({ label, width, height, neckY, chars, colors, base, parts }) {
   };
 }
 
-export const PORTRAITS = { tan_tu: compile(tanTu), han_lap: compile(hanLap) };
+export const PORTRAITS = { tan_tu: compile(tanTu), han_lap: compile(hanLap), mac_dai_phu: compile(macDaiPhu) };
 
 const isBlinking = (t) => (((t + 0.9) % 2.7) + 2.7) % 2.7 < 0.12;
 
@@ -47,11 +48,13 @@ function mouthShape(t, rest) {
  * @param {string} id
  * @param {object} [options] `x`, `y` are the bottom centre in 180x320 pixel-art units, like every
  *   other kit call. `expression` sets both eyes and mouth; `eyes` / `mouth` override one of them.
+ *   `flip` mirrors the bust so two people can face each other. `glow` ({ color, strength 0..1 })
+ *   lights the bust from the side it faces.
  */
 export function drawPortrait(
   fine,
   id,
-  { x = 81.5, y = 217, t = 0, beatTime = Infinity, expression = 'neutral', eyes = expression, mouth = expression, talking = false } = {},
+  { x = 81.5, y = 217, t = 0, beatTime = Infinity, expression = 'neutral', eyes = expression, mouth = expression, talking = false, flip = false, glow } = {},
 ) {
   const art = pick(PORTRAITS, id, 'portrait');
   if (!Number.isFinite(x) || !Number.isFinite(y)) {
@@ -61,6 +64,7 @@ export function drawPortrait(
   pick(art.mouth, mouth, 'portrait mouth');
 
   const { width, height, neckY, colors } = art;
+  const light = glow && parseHexColor(glow.color);
   const pixels = art.pixels.slice();
   for (const [at, color] of art.eyes[eyes !== 'shock' && isBlinking(t) ? 'closed' : eyes]) pixels[at] = color;
   for (const [at, color] of art.mouth[talking ? mouthShape(t, mouth) : mouth]) pixels[at] = color;
@@ -77,8 +81,14 @@ export function drawPortrait(
       if (py < 0 || py >= fine.height) continue;
       for (let col = 0; col < width; col += 1) {
         const color = pixels[row * width + col];
-        const px = left + col;
-        if (color && px >= 0 && px < fine.width) fine.data.set(colors[color - 1], (py * fine.width + px) * 4);
+        const px = left + (flip ? width - 1 - col : col);
+        if (!color || px < 0 || px >= fine.width) continue;
+        const at = (py * fine.width + px) * 4;
+        fine.data.set(colors[color - 1], at);
+        if (light) {
+          const k = glow.strength * Math.min(1, (col / width) ** 2 * 1.6);
+          for (let c = 0; c < 3; c += 1) fine.data[at + c] += (light[c] - fine.data[at + c]) * k;
+        }
       }
     }
   };

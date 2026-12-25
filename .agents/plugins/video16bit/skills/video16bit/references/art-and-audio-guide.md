@@ -119,7 +119,9 @@ draw(buf, state) {
 ```
 
 - **People** (`person`, or `flying` on a sword): `han_lap`, `nam_cung_uyen`, `mac_dai_phu`, `truong_lao`, `de_tu`, `ma_tu`. Any `character` option overrides the look. Extra poses: `seal`, `cast`, `meditate`.
-- **Portraits** (`kit.portrait(id, options)`): a finer talking bust, between the pixel art and the UI: `tan_tu` (narrator), `han_lap`.
+- **Portraits** (`kit.portrait(id, options)`): a finer talking bust, between the pixel art and the UI: `tan_tu` (narrator), `han_lap`, `mac_dai_phu`. Do not mix them with `person` figures in one episode: the two styles clash.
+  - Two people: `x: 34` for the one facing right, `x: 126, flip: true` for the one facing left. `glow: { color, strength }` lights a bust from the side it faces.
+  - `kit.soulStream({ x, y, x2, y2, reach, shatter })` draws a soul-snatching stream over the busts.
   - `expression`: `neutral`, `smile`, `shock`, `angry`, `think`, `closed`, `talk`, `open`. `eyes` and `mouth` override one half, e.g. `{ eyes: 'angry', mouth: 'smile' }`.
   - Pass `talking: state.isSpeaking`. Blinking, breathing and the startled hop are automatic.
   - `x`, `y` are the bottom center in `180×320` units and default to a spot inside the Safe Zone, just above the dialogue box. The bust is about `125×135` px, so use it over a backdrop, not next to a `person`. Its flat bottom edge rests on the dialogue box: use it on beats with dialogue, and do not open an episode on it if the last scene is a `glitch_rewind`.

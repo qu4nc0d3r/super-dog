@@ -333,7 +333,7 @@ test('pham-nhan-tu-tien glossary matches the kit and donghua episodes follow it'
   }
 });
 
-test('donghua episodes open on a wide cold open and end by inviting viewers to follow the channel', async () => {
+test('donghua episodes keep one art style, open on the action and end by inviting viewers to follow the channel', async () => {
   const engine = new URL('../engine/', import.meta.url).href;
   const skill = fs.readFileSync(path.join(STORY_SKILL_DIR, 'SKILL.md'), 'utf8');
   const [, code] = skill.match(/```js\n([\s\S]*?)```/);
@@ -351,7 +351,8 @@ test('donghua episodes open on a wide cold open and end by inviting viewers to f
     const { episode } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
     const opening = episode.scenes[0];
     assert.ok(opening.dialogue ?? opening.beats?.[0].dialogue, `${name}: the hook needs a spoken line`);
-    assert.doesNotMatch(opening.draw.toString(), /\.portrait\(/, `${name}: open on a wide shot`);
+    assert.match(opening.draw.toString(), /\.(prop|effect|soulStream)\(/, `${name}: the hook shows an action or evidence, not only a face`);
+    assert.doesNotMatch(text, /kit\.(person|flying)\(/, `${name}: draw people with kit.portrait so the art style matches`);
     assert.equal(episode.scenes.at(-1).draw, opening.draw, `${name}: the rewind returns to the hook`);
     const last = episode.scenes.flatMap((scene) => scene.beats ?? [scene]).filter((b) => b.dialogue).at(-1);
     assert.match(last.dialogue, /THEO DÕI.*TIKTOK.*THẾ GIỚI DONGHUA/, `${name}: end with the follow line`);

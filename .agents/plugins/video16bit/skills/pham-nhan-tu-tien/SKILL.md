@@ -27,13 +27,16 @@ Tập `pham-nhan-tu-tien` thuộc trang "Giải Mã Quanh Ta". Muốn làm lại
 | --- | --- | --- | --- |
 | **Tán tu** (nhân vật riêng của kênh, không có trong truyện) | Người dẫn chuyện, hỏi thay người xem | Hài và đời: ví von chuyện thường ngày, nhắc lại câu đùa ở cuối tập, hay giật mình, xưng "ta" | `kit.portrait('tan_tu')`: nón lá, áo choàng nâu, mắt xanh |
 | **Hàn Lập** | Người trả lời, luôn tính đường lui | Ít lời, tỉnh khô, thực dụng, xưng "ta" | `kit.portrait('han_lap')`: áo lam nhiều lớp, viền vàng, búi tóc trâm gỗ |
-| Nam Cung Uyển, Mặc đại phu, trưởng lão, đệ tử, ma tu | Vai phụ trong cảnh toàn | Giọng cổ trang, trang trọng; một câu là đủ | Chỉ có dáng người nhỏ: `kit.person(...)` |
+| **Mặc đại phu** | Sư phụ, kẻ mưu đoạt xá | Trang trọng, đậm Hán Việt, xưng "lão phu" | `kit.portrait('mac_dai_phu')`: tóc búi bạc, râu dê, áo vàng nâu |
+| Nam Cung Uyển, trưởng lão, đệ tử, ma tu | Vai phụ | Giọng cổ trang, trang trọng; một câu là đủ | Chưa có chân dung: kể qua lời người khác và đạo cụ, hoặc làm chân dung trước theo `new-portrait.md` |
 
-Tán tu hỏi, Hàn Lập đáp. Hai người không đứng chung khung cận cảnh: mỗi nhịp một chân dung, đổi người thì đổi cảnh bằng `hard_cut`. `hudTime.label` ghi tên người đang nói, vì khung thoại không hiện tên. Mỗi tập chỉ có một giọng đọc (`tts.voice`), nên câu chữ phải đủ khác để nghe ra ai đang nói.
+**Một nét vẽ cho cả tập:** mọi người xuất hiện trong tập đều vẽ bằng `kit.portrait`. Không dùng `kit.person` hay `kit.flying` (người nhỏ đầu to), vì đặt cạnh chân dung sẽ lệch hẳn phong cách. `npm test` kiểm tra điều này.
+
+Tán tu hỏi, Hàn Lập đáp: mỗi nhịp một chân dung, đổi người thì đổi cảnh bằng `hard_cut`. `hudTime.label` ghi tên người đang nói, vì khung thoại không hiện tên. Mỗi tập chỉ có một giọng đọc (`tts.voice`), nên câu chữ phải đủ khác để nghe ra ai đang nói.
 
 ## Khung một tập (35–50 giây, 8–13 nhịp)
 
-1. **Mở, 0–3 giây:** khoảnh khắc kịch tính nhất của tập, kéo lên đầu (xem "Chọn cú mở đầu"). Cảnh toàn, không phải chân dung, vì cảnh cuối tua ngược về đây.
+1. **Mở, 0–3 giây:** khoảnh khắc kịch tính nhất của tập, kéo lên đầu (xem "Chọn cú mở đầu"). Dựng bằng hai chân dung đối mặt cộng hiệu ứng, hoặc chân dung với đạo cụ; không mở bằng một người đứng nói. Cảnh cuối tua ngược về đây.
 2. **Hỏi:** Tán tu nói câu người xem đang nghĩ.
 3. **Đáp:** hai hoặc ba lý do, mỗi lý do một chi tiết có thật trong truyện và một hình ảnh (đạo cụ, cảnh giới, hiệu ứng).
 4. **Lật:** cái giá phải trả, hoặc điều đa số hiểu sai.
@@ -82,14 +85,17 @@ Xem chuyển động trong `engine/xianxia-gallery.html`; tham số nằm ở m�
 
 | Hàm | Có sẵn | Dùng khi |
 | --- | --- | --- |
-| `kit.portrait` | `tan_tu`, `han_lap` | Nhịp có lời thoại: đối đáp, phản ứng |
-| `kit.person` | `han_lap`, `nam_cung_uyen`, `mac_dai_phu`, `truong_lao`, `de_tu`, `ma_tu` | Cảnh toàn, hành động, vai phụ |
+| `kit.portrait` | `tan_tu`, `han_lap`, `mac_dai_phu` | Mọi cảnh có người |
+| `kit.person` | `han_lap`, `nam_cung_uyen`, `mac_dai_phu`, `truong_lao`, `de_tu`, `ma_tu` | Không dùng cho kênh này (chỉ dùng cho tập cũ của trang khác) |
 | `kit.backdrop` | `son_mon`, `dong_phu`, `truc_lam`, `phuong_thi`, `bien_may`, `bi_canh` | Môn phái, tu luyện, đêm trăng, mua bán, bay, cấm địa |
 | `kit.prop` | `binh_nho`, `lo_dan`, `dan_duoc`, `phi_kiem`, `tui_tru_vat`, `phu_luc`, `linh_thach`, `ngoc_gian` | Vật chứng cho từng lý do |
 | `kit.effect` | `linh_khi`, `dot_pha`, `loi_kiep`, `kiem_quang`, `ho_thuan` | Tu luyện, lên cảnh giới, giao chiến |
 
 - Nét mặt đổi theo câu: `neutral`, `talk`, `open`, `closed`, `smile`, `shock`, `angry`, `think`. Hai nhịp liền nhau của một người dùng hai nét khác nhau.
-- Chân dung che gần hết khung hình: đặt đạo cụ và chú thích ở cảnh toàn.
+- **Đối đầu hai người:** `kit.portrait('mac_dai_phu', { x: 34 })` và `kit.portrait('han_lap', { x: 126, flip: true })`. `flip` quay mặt sang trái; người vẽ sau đứng phía trước.
+- **Ánh sáng lên người:** `glow: { color, strength }` hắt màu của chiêu thức, độc, linh khí lên mặt và áo.
+- **Cướp hồn, đoạt xá:** `kit.soulStream({ x, y, x2, y2, reach })` vẽ đè lên chân dung; thêm `shatter` 0..1 khi bị phá. Cho luồng chạm miệng, đừng che mắt.
+- **Người và đạo cụ:** dời chân dung sang `x: 62`, đặt đạo cụ và chú thích ở `x` 130 trở lên. Chân dung cao tới khoảng `y` 80, chú thích đặt trên đó.
 - Nói về cảnh giới thì dùng `realmMeter('luyen_khi', 'truc_co')`.
 - **Phong cách đã chốt:** pixel 16-bit, mặt có khối sáng tối. Không đề xuất lại 3D, thủy mặc, anime mịn hay dáng cao.
 - **Trang phục** gần bản donghua về màu và số lớp áo. Hoa văn, gương mặt, kiểu tóc là thiết kế riêng. Không chép khung hình, họa tiết hay logo của phim.
@@ -152,14 +158,14 @@ const line = (id, who, expression, backdrop, dialogue, ttsText, extra = {}) => (
   },
 });
 
-/** Wide opening shot; the rewind at the end returns here. */
+/** Opening shot: person and evidence in one frame; the rewind at the end returns here. */
 function drawBottleNight(buf, state) {
   const kit = createXianxiaKit(state);
   kit.backdrop('truc_lam');
-  kit.effect('linh_khi', { x: 114, y: 150 });
-  kit.person('han_lap', { x: 50, y: 212, pose: 'shock', expression: 'shock', talking: state.isSpeaking });
-  kit.prop('binh_nho', { x: 114, y: 150 + Math.sin(state.t * 2.4) * 2, scale: 1.4 });
+  kit.effect('linh_khi', { x: 132, y: 128, radius: 44 });
+  kit.prop('binh_nho', { x: 132, y: 128 + Math.sin(state.t * 2.4) * 2, scale: 1.2 });
   kit.vignette();
+  kit.portrait('han_lap', { x: 60, expression: 'shock', talking: state.isSpeaking, glow: { color: '#a4f5bc', strength: 0.3 } });
 }
 
 export const episode = {
@@ -203,6 +209,6 @@ Ngoài 5 điểm của `video16bit`:
 - [ ] Tắt tiếng vẫn hiểu ai đang nói (nhãn HUD) và câu trả lời là gì.
 - [ ] Cú mở đầu là khoảnh khắc điểm cao nhất, đang diễn ra ngay khung đầu, chưa lộ kết quả; ba ứng viên đã ghi lại.
 - [ ] Câu thoại cuối cùng mời theo dõi kênh TikTok Thế Giới Donghua (`npm test` kiểm tra).
-- [ ] Khung đầu tiên không phải chân dung; ảnh bìa có nét mặt mạnh.
+- [ ] Mọi người trong tập cùng nét chân dung, không có người nhỏ `kit.person`; ảnh bìa có nét mặt mạnh.
 - [ ] `channel` là `donghua`; dấu bản quyền hiện "THẾ GIỚI DONGHUA".
 - [ ] Bản đưa duyệt nói rõ phần nào là dữ kiện truyện, phần nào là nhận định của kênh.

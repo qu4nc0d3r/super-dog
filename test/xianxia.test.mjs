@@ -173,3 +173,20 @@ test('portrait rejects unknown names, bad positions and a state without the fine
   assert.throws(() => paintPortrait({ x: NaN }), /numeric/);
   assert.throws(() => createXianxiaKit({ buf: new PixelBuffer(180, 320) }).portrait('tan_tu'), /fineLayer/);
 });
+
+test('two portraits face each other, glow lights the facing side and the soul stream is deterministic', () => {
+  const plain = paintPortrait({ x: 90 });
+  const mirrored = paintPortrait({ x: 90, flip: true });
+  const row = (buf, y, x) => [...buf.data.slice((y * 360 + x) * 4, (y * 360 + x) * 4 + 4)];
+  const left = 180 - PORTRAITS.tan_tu.width / 2;
+  for (const col of [40, 120, 200]) assert.deepEqual(row(mirrored, 380, left + PORTRAITS.tan_tu.width - 1 - col), row(plain, 380, left + col));
+  assert.ok(!samePixels(plain, paintPortrait({ x: 90, glow: { color: '#a23cf0', strength: 0.5 } })));
+  const stream = (options) => {
+    const fine = new PixelBuffer(360, 640);
+    createXianxiaKit({ buf: new PixelBuffer(180, 320), fineLayer: () => fine, t: 1 }).soulStream({ x: 60, y: 170, x2: 110, y2: 160, ...options });
+    return fine;
+  };
+  assert.ok(samePixels(stream({ reach: 0.6 }), stream({ reach: 0.6 })));
+  assert.ok(!samePixels(stream({ reach: 0.6 }), stream({ reach: 1 })));
+  assert.ok(!samePixels(stream({}), stream({ shatter: 0.5 })));
+});
