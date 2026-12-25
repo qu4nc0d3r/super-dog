@@ -25,9 +25,9 @@ Tập `pham-nhan-tu-tien` thuộc trang "Giải Mã Quanh Ta". Muốn làm lại
 
 | Nhân vật | Vai trong video | Giọng | Hình |
 | --- | --- | --- | --- |
-| **Tán tu** (nhân vật riêng của kênh, không có trong truyện) | Người dẫn chuyện, hỏi thay người xem | Tò mò, hay giật mình, nói lóng nhẹ, xưng "ta" | `kit.portrait('tan_tu')`: nón lá, áo choàng nâu, mắt xanh |
+| **Tán tu** (nhân vật riêng của kênh, không có trong truyện) | Người dẫn chuyện, hỏi thay người xem | Hài và đời: ví von chuyện thường ngày, nhắc lại câu đùa ở cuối tập, hay giật mình, xưng "ta" | `kit.portrait('tan_tu')`: nón lá, áo choàng nâu, mắt xanh |
 | **Hàn Lập** | Người trả lời, luôn tính đường lui | Ít lời, tỉnh khô, thực dụng, xưng "ta" | `kit.portrait('han_lap')`: áo lam nhiều lớp, viền vàng, búi tóc trâm gỗ |
-| Nam Cung Uyển, Mặc đại phu, trưởng lão, đệ tử, ma tu | Vai phụ trong cảnh toàn | Một câu là đủ | Chỉ có dáng người nhỏ: `kit.person(...)` |
+| Nam Cung Uyển, Mặc đại phu, trưởng lão, đệ tử, ma tu | Vai phụ trong cảnh toàn | Giọng cổ trang, trang trọng; một câu là đủ | Chỉ có dáng người nhỏ: `kit.person(...)` |
 
 Tán tu hỏi, Hàn Lập đáp. Hai người không đứng chung khung cận cảnh: mỗi nhịp một chân dung, đổi người thì đổi cảnh bằng `hard_cut`. `hudTime.label` ghi tên người đang nói, vì khung thoại không hiện tên. Mỗi tập chỉ có một giọng đọc (`tts.voice`), nên câu chữ phải đủ khác để nghe ra ai đang nói.
 
@@ -86,7 +86,7 @@ Xem chuyển động trong `engine/xianxia-gallery.html`; tham số nằm ở m�
 
 `musicMood`: `cosmic_wonder` cho tu luyện và cơ duyên, `retro_action` cho giao chiến, `tense_medical` cho âm mưu.
 
-**Tên kênh:** nếu `CHANNELS.donghua` trong `engine/ui/watermark.mjs` vẫn là `'Donghua'` thì đó là tên tạm. Hỏi người dùng tên thật và sửa ở đó trước khi gộp tập đầu tiên, vì tên này in lên mọi khung hình.
+**Tên kênh:** Thế Giới Donghua (TikTok). Engine tự in tên này lên mọi khung hình khi `channel` là `donghua`; tên nằm ở `engine/ui/watermark.mjs`.
 
 ## `scenes.mjs` mẫu
 
@@ -167,5 +167,5 @@ Ngoài 5 điểm của `video16bit`:
 - [ ] Mọi tên và thuật ngữ viết đúng `thuat-ngu.md`; từ mới đã thêm vào sổ; thuật ngữ lần đầu có giải nghĩa. `npm test` bắt các cách viết trong cột "Tránh viết".
 - [ ] Tắt tiếng vẫn hiểu ai đang nói (nhãn HUD) và câu trả lời là gì.
 - [ ] Khung đầu tiên không phải chân dung; ảnh bìa có nét mặt mạnh.
-- [ ] `channel` là `donghua`; đã xử lý tên kênh nếu còn tên tạm.
+- [ ] `channel` là `donghua`; dấu bản quyền hiện "THẾ GIỚI DONGHUA".
 - [ ] Bản đưa duyệt nói rõ phần nào là dữ kiện truyện, phần nào là nhận định của kênh.

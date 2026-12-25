@@ -124,11 +124,11 @@ test('realm meters climb the ladder and the HUD names the realm without resizing
 
 test('the channel mark follows meta.channel and rejects unknown channels', () => {
   assert.equal(watermarkTextFor(undefined), 'GIẢI MÃ QUANH TA');
-  assert.equal(watermarkTextFor('donghua'), 'DONGHUA');
+  assert.equal(watermarkTextFor('donghua'), 'THẾ GIỚI DONGHUA');
   assert.throws(() => watermarkTextFor('nope'), /donghua/);
   const ctx = fakeTextCtx();
   drawWatermark(ctx, 'donghua');
-  assert.ok(ctx.ops.some((o) => o.text === 'DONGHUA'));
+  assert.ok(ctx.ops.some((o) => o.text === 'THẾ GIỚI DONGHUA'));
 });
 
 const paintPortrait = (options, state = {}, id = 'tan_tu') => {

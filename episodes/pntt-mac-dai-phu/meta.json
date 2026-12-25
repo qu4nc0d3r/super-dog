@@ -9,7 +9,7 @@
   "musicMood": "tense_medical",
   "tts": { "enabled": true, "voice": "Hải Đăng", "speed": 1.0, "refAudio": null },
   "shortCopy": {
-    "caption": "Dạy công pháp thật, mưu hại cũng thật. Với Mặc đại phu, bạn tính ơn hay tính oán?",
+    "caption": "Dạy không công, hóa ra là nuôi heo chờ Tết. Với Mặc đại phu, bạn tính ơn hay tính oán?",
     "hashtags": ["#phamnhantutien", "#hanlap", "#tutien", "#donghua", "#16bit"]
   },
   "thumbnail": { "scene": "reveal", "at": 0.95 },
