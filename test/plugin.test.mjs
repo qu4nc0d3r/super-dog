@@ -6,7 +6,7 @@ import path from 'node:path';
 import { MUSIC_MOODS, SFX_NAMES } from '../engine/core/constants.mjs';
 import { PALETTE_NAMES } from '../engine/gfx/palettes.mjs';
 import { ORGANIC_SURFACE_KINDS } from '../engine/gfx/surfaces.mjs';
-import { BACKDROPS, CAST, EFFECTS, PORTRAITS, PROPS } from '../engine/gfx/xianxia/index.mjs';
+import { BACKDROPS, CAST, EFFECTS, PORTRAITS, PROPS, REALMS } from '../engine/gfx/xianxia/index.mjs';
 
 const ROOT = process.cwd();
 const PLUGIN_DIR = path.join(ROOT, '.agents/plugins/video16bit');
@@ -296,4 +296,39 @@ test('pham-nhan-tu-tien starter scenes normalize into a valid episode', async ()
     }
   }
   assert.equal(episode.scenes.at(-1).transitionIn, 'glitch_rewind');
+});
+
+test('pham-nhan-tu-tien glossary matches the kit and donghua episodes follow it', async () => {
+  const glossary = fs.readFileSync(path.join(STORY_SKILL_DIR, 'references/thuat-ngu.md'), 'utf8');
+  const rows = glossary
+    .split('\n')
+    .filter((line) => line.startsWith('| **'))
+    .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+  assert.ok(rows.length >= 60, 'glossary looks truncated');
+  const terms = rows.map(([term]) => term.replaceAll('*', ''));
+  assert.equal(new Set(terms).size, terms.length, 'each term is listed once');
+  for (const label of Object.values(REALMS)) assert.ok(terms.includes(label), `Missing realm ${label}`);
+
+  // The last column of a term row lists the spellings to avoid, in backticks
+  const fold = (text) => text.normalize('NFC').toLocaleLowerCase('vi');
+  const avoid = rows.flatMap((row) => [...row.at(-1).matchAll(/`([^`]+)`/g)].map((m) => [fold(m[1]), row[0]]));
+  assert.ok(avoid.length >= 10);
+  const wordBefore = (text, term) =>
+    new RegExp(`(?<![\\p{L}\\p{N}])${term}(?![\\p{L}\\p{N}])`, 'u').test(text);
+  assert.ok(avoid.some(([bad]) => wordBefore(fold('BỊ ĐOẠT XÁC RỒI!'), bad)));
+  assert.ok(!avoid.some(([bad]) => wordBefore(fold('BỊ ĐOẠT XÁ RỒI!'), bad)));
+  for (const [bad, term] of avoid) assert.notEqual(bad, fold(term.replaceAll('*', '')));
+
+  for (const slug of fs.readdirSync(path.join(ROOT, 'episodes'))) {
+    const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'episodes', slug, 'meta.json'), 'utf8'));
+    if (meta.channel !== 'donghua' && slug !== 'pham-nhan-tu-tien') continue;
+    const { episode } = await import(`../episodes/${slug}/scenes.mjs`);
+    const spoken = episode.scenes
+      .flatMap((scene) => scene.beats ?? [scene])
+      .flatMap((beat) => [beat.dialogue, beat.ttsText, beat.hudTime?.label]);
+    const text = fold([meta.title, meta.shortCopy?.caption, ...spoken].filter(Boolean).join('\n'));
+    for (const [bad, term] of avoid) {
+      assert.ok(!wordBefore(text, bad), `${slug}: write ${term} instead of "${bad}"`);
+    }
+  }
 });

@@ -7,7 +7,7 @@ description: "Use when the user wants a video, script, episode idea or character
 
 Tập ngắn 9:16 **phân tích và giải thích** truyện: mỗi tập trả lời một câu hỏi "vì sao". Skill này giữ phần riêng của truyện: dàn nhân vật, giọng kể, dữ kiện, hình ảnh. Cách dựng, kiểm tra và đăng lấy từ skill `video16bit`.
 
-**Bắt buộc đọc trước khi viết:** [`../video16bit/SKILL.md`](../video16bit/SKILL.md) (mục 0 tìm repo, mục 2 đến 6) và [`references/story-bible.md`](./references/story-bible.md) (dữ kiện truyện). Khi hai skill khác nhau, skill này thắng về nội dung và hình ảnh; `AGENTS.md` của repo luôn thắng.
+**Bắt buộc đọc trước khi viết:** [`../video16bit/SKILL.md`](../video16bit/SKILL.md) (mục 0 tìm repo, mục 2 đến 6), [`references/story-bible.md`](./references/story-bible.md) (dữ kiện truyện) và [`references/thuat-ngu.md`](./references/thuat-ngu.md) (cách viết tên, thuật ngữ, xưng hô, văn phong). Khi hai skill khác nhau, skill này thắng về nội dung và hình ảnh; `AGENTS.md` của repo luôn thắng.
 
 ## Người dùng gọi gì, làm gì
 
@@ -16,6 +16,7 @@ Tập ngắn 9:16 **phân tích và giải thích** truyện: mỗi tập trả 
 | Có chủ đề | Viết tập mới theo các mục dưới, rồi dừng ở bước duyệt của `video16bit` mục 5 |
 | Không có chủ đề, hoặc "gợi ý" | Đưa 5 câu hỏi "vì sao" chưa có trong `episodes/`, mỗi câu kèm cú mở đầu và một dòng đáp án. Chờ chọn |
 | "sửa tập `<slug>`" | Sửa đúng phần được yêu cầu, giữ nguyên slug |
+| Hỏi hoặc sửa cách gọi tên, thuật ngữ | Tra và sửa [`references/thuat-ngu.md`](./references/thuat-ngu.md), rồi soát các tập đã có |
 | Thêm nhân vật hoặc biểu cảm | Làm theo [`references/new-portrait.md`](./references/new-portrait.md) |
 
 Tập `pham-nhan-tu-tien` thuộc trang "Giải Mã Quanh Ta". Muốn làm lại đề tài đó cho kênh donghua thì tạo slug mới, bắt đầu bằng `pntt-`.
@@ -163,6 +164,7 @@ export const episode = {
 Ngoài 5 điểm của `video16bit`:
 
 - [ ] Mỗi lý do chỉ ra được dòng tương ứng trong `story-bible.md` hoặc nguồn đã ghi.
+- [ ] Mọi tên và thuật ngữ viết đúng `thuat-ngu.md`; từ mới đã thêm vào sổ; thuật ngữ lần đầu có giải nghĩa. `npm test` bắt các cách viết trong cột "Tránh viết".
 - [ ] Tắt tiếng vẫn hiểu ai đang nói (nhãn HUD) và câu trả lời là gì.
 - [ ] Khung đầu tiên không phải chân dung; ảnh bìa có nét mặt mạnh.
 - [ ] `channel` là `donghua`; đã xử lý tên kênh nếu còn tên tạm.
