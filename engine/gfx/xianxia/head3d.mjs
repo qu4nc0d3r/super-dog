@@ -154,5 +154,5 @@ export function renderHead(makeCanvas, { pose = {}, jaw = 0, lids = 1, brow = 0,
     }
   }
   ctx.putImageData(img, 0, 0);
-  return { canvas, box, unit, at: (i) => [P[i * 3], P[i * 3 + 1]] };
+  return { canvas, box, unit, depth, width: w, height: h, at: (i) => [P[i * 3], P[i * 3 + 1]] };
 }
