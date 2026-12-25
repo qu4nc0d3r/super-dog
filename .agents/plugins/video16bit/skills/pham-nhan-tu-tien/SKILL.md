@@ -14,7 +14,7 @@ Tập ngắn 9:16 **phân tích và giải thích** truyện: mỗi tập trả 
 | Yêu cầu | Việc cần làm |
 | --- | --- |
 | Có chủ đề | Viết tập mới theo các mục dưới, rồi dừng ở bước duyệt của `video16bit` mục 5 |
-| Không có chủ đề, hoặc "gợi ý" | Đưa 5 câu hỏi "vì sao" chưa có trong `episodes/`, mỗi câu kèm cú mở đầu và một dòng đáp án. Chờ chọn |
+| Không có chủ đề, hoặc "gợi ý" | Đưa 5 câu hỏi "vì sao" chưa có trong `episodes/`, mỗi câu kèm khoảnh khắc kịch tính nhất làm cú mở đầu và một dòng đáp án. Chờ chọn |
 | "sửa tập `<slug>`" | Sửa đúng phần được yêu cầu, giữ nguyên slug |
 | Hỏi hoặc sửa cách gọi tên, thuật ngữ | Tra và sửa [`references/thuat-ngu.md`](./references/thuat-ngu.md), rồi soát các tập đã có |
 | Thêm nhân vật hoặc biểu cảm | Làm theo [`references/new-portrait.md`](./references/new-portrait.md) |
@@ -31,14 +31,46 @@ Tập `pham-nhan-tu-tien` thuộc trang "Giải Mã Quanh Ta". Muốn làm lại
 
 Tán tu hỏi, Hàn Lập đáp. Hai người không đứng chung khung cận cảnh: mỗi nhịp một chân dung, đổi người thì đổi cảnh bằng `hard_cut`. `hudTime.label` ghi tên người đang nói, vì khung thoại không hiện tên. Mỗi tập chỉ có một giọng đọc (`tts.voice`), nên câu chữ phải đủ khác để nghe ra ai đang nói.
 
-## Khung một tập (30–45 giây, 6–8 nhịp)
+## Khung một tập (35–50 giây, 8–13 nhịp)
 
-1. **Mở, 0–3 giây:** cảnh toàn, một nghịch lý. Không mở bằng chân dung, vì cảnh cuối tua ngược về đây.
+1. **Mở, 0–3 giây:** khoảnh khắc kịch tính nhất của tập, kéo lên đầu (xem "Chọn cú mở đầu"). Cảnh toàn, không phải chân dung, vì cảnh cuối tua ngược về đây.
 2. **Hỏi:** Tán tu nói câu người xem đang nghĩ.
 3. **Đáp:** hai hoặc ba lý do, mỗi lý do một chi tiết có thật trong truyện và một hình ảnh (đạo cụ, cảnh giới, hiệu ứng).
 4. **Lật:** cái giá phải trả, hoặc điều đa số hiểu sai.
 5. **Chốt:** Hàn Lập nói một câu nhớ được.
-6. **Câu hỏi cho người xem**, trả lời được bằng một hai chữ, rồi `glitch_rewind`.
+6. **Câu hỏi cho người xem**, trả lời được bằng một hai chữ.
+7. **Mời theo dõi:** câu thoại cuối cùng của tập, Tán tu nói, rồi `glitch_rewind`.
+
+### Chọn cú mở đầu
+
+Viết phần thân trước, chọn cú mở đầu sau cùng:
+
+1. **Liệt kê ba khoảnh khắc ứng viên** trong phần thân: lúc ra tay, lúc lộ bí mật, lúc phải trả giá.
+2. **Chấm từng khoảnh khắc**, mỗi câu "có" được một điểm:
+   - Có người sắp mất mạng, mất thân xác hoặc mất báu vật ngay lúc này?
+   - Người chưa đọc truyện, tắt tiếng, nhìn 2 giây vẫn hiểu là nguy?
+   - Xem xong bật ra câu "rồi sao nữa?" hoặc "vì sao?"
+   - Khoảnh khắc đó dính thẳng tới câu hỏi của tập?
+3. **Lấy khoảnh khắc điểm cao nhất.** Bằng điểm thì lấy cái có hành động nhìn thấy được.
+4. **Cắt ở đỉnh, trước kết quả.** Khung hình đầu tiên đã đang diễn ra: đòn đã tung, mặt đã hoảng. Kết quả để dành tới giữa tập.
+5. **Một câu thoại, tối đa 12 âm tiết,** là lời của người trong cuộc ở đúng lúc đó, không phải lời giới thiệu.
+6. **Phần thân không chiếu lại y nguyên.** Khi câu chuyện quay về khoảnh khắc này, vào thẳng kết quả.
+
+| Tập Mặc đại phu: ứng viên | Điểm | Quyết định |
+| --- | --- | --- |
+| Lão tung đòn đoạt xá: "Đồ đệ ngoan! Thân xác này, lão phu xin nhận!" | 4 | Chọn: cắt lúc luồng hồn chạm vào Hàn Lập, chưa cho biết ai sống |
+| Hàn Lập phát hiện mình trúng độc | 3 | Để ở phần lật: cần giải thích mới hiểu |
+| Câu hỏi "Dạy không công, sao đòi trả bằng thân xác?" | 2 | Chuyển vào thân: gợi tò mò nhưng không có hành động |
+
+Cú mở đầu phải có thật trong tập và đúng với truyện. Ghi ba ứng viên và lý do chọn vào chú thích đầu `scenes.mjs`, và đưa cả ba cho người dùng ở bước duyệt.
+
+### Câu mời theo dõi
+
+Mỗi tập có một nhịp như sau, đặt ngay trước cảnh tua lại:
+
+- `dialogue` có đủ **TIKTOK** và **THẾ GIỚI DONGHUA**. Mẫu: "THEO DÕI KÊNH TIKTOK THẾ GIỚI DONGHUA, KẺO LỠ TẬP SAU!" Vế sau nên đổi theo trò đùa hoặc chủ đề của tập.
+- `ttsText` viết theo cách đọc: "Theo dõi kênh tích tóc Thế Giới Đông Hoa, kẻo lỡ tập sau!"
+- Đây là nhịp duy nhất được dùng từ hiện đại. Chỉ mời theo dõi, không hứa ngày ra tập hay quà tặng.
 
 **Dữ kiện:** chỉ dùng điều có trong `story-bible.md` ở mức "chắc". Điều khác phải tra được ở một nguồn rồi mới viết, và ghi nguồn vào chú thích đầu `scenes.mjs`. Không tra được thì đổi câu hoặc hỏi người dùng. Lời của Hàn Lập trong video là lời diễn lại: không ghi là trích nguyên văn truyện.
 
@@ -90,11 +122,13 @@ Xem chuyển động trong `engine/xianxia-gallery.html`; tham số nằm ở m�
 
 ## `scenes.mjs` mẫu
 
-Chạy được ngay. Giữ cấu trúc, thay nội dung và thêm nhịp cho đủ 30–45 giây.
+Chạy được ngay. Giữ cấu trúc, thay nội dung và thêm nhịp cho đủ 35–50 giây.
 
 ```js
 /**
  * Episode (Vietnamese): vì sao Hàn Lập giấu kín chiếc bình?
+ * Hook candidates: (1) someone nearly sees the bottle, chosen: danger right now, readable on mute;
+ * (2) the herbs ripen overnight; (3) Tán tu brags at the market.
  * Story facts used: he found a bottle that ripens spirit herbs; he keeps a low profile.
  * Lines are our own retelling, not quotes. Costumes and props are original designs.
  */
@@ -123,7 +157,7 @@ function drawBottleNight(buf, state) {
   const kit = createXianxiaKit(state);
   kit.backdrop('truc_lam');
   kit.effect('linh_khi', { x: 114, y: 150 });
-  kit.person('han_lap', { x: 50, y: 212, pose: 'point', talking: state.isSpeaking });
+  kit.person('han_lap', { x: 50, y: 212, pose: 'shock', expression: 'shock', talking: state.isSpeaking });
   kit.prop('binh_nho', { x: 114, y: 150 + Math.sin(state.t * 2.4) * 2, scale: 1.4 });
   kit.vignette();
 }
@@ -135,8 +169,8 @@ export const episode = {
       transitionIn: 'none',
       hudTime: { icon: 'play', label: 'PHÀM NHÂN TU TIÊN' },
       meters: [],
-      dialogue: 'CÓ BÁU VẬT NGHỊCH THIÊN, SAO HÀN LẬP CÂM NHƯ HẾN?',
-      ttsText: 'Có báu vật nghịch thiên, sao Hàn Lập câm như hến?',
+      dialogue: 'CÓ NGƯỜI TỚI! BÌNH NÀY MÀ LỘ, TA MẤT MẠNG!',
+      ttsText: 'Có người tới! Bình này mà lộ, ta mất mạng!',
       minDuration: 3.2,
       sfxCues: [{ at: 0.1, name: 'pulse' }],
       draw: drawBottleNight,
@@ -145,6 +179,7 @@ export const episode = {
     line('answer', 'han_lap', 'think', 'dong_phu', 'KHOE HÔM TRƯỚC, HÔM SAU MẤT MẠNG.', 'Khoe hôm trước, hôm sau mất mạng.', {
       meters: [realmMeter('luyen_khi')],
     }),
+    line('follow', 'tan_tu', 'smile', 'phuong_thi', 'THEO DÕI KÊNH TIKTOK THẾ GIỚI DONGHUA, KẺO LỠ TẬP SAU!', 'Theo dõi kênh tích tóc Thế Giới Đông Hoa, kẻo lỡ tập sau!'),
     {
       id: 'rewind-loop',
       transitionIn: 'glitch_rewind',
@@ -166,6 +201,8 @@ Ngoài 5 điểm của `video16bit`:
 - [ ] Mỗi lý do chỉ ra được dòng tương ứng trong `story-bible.md` hoặc nguồn đã ghi.
 - [ ] Mọi tên và thuật ngữ viết đúng `thuat-ngu.md`; từ mới đã thêm vào sổ; thuật ngữ lần đầu có giải nghĩa. `npm test` bắt các cách viết trong cột "Tránh viết".
 - [ ] Tắt tiếng vẫn hiểu ai đang nói (nhãn HUD) và câu trả lời là gì.
+- [ ] Cú mở đầu là khoảnh khắc điểm cao nhất, đang diễn ra ngay khung đầu, chưa lộ kết quả; ba ứng viên đã ghi lại.
+- [ ] Câu thoại cuối cùng mời theo dõi kênh TikTok Thế Giới Donghua (`npm test` kiểm tra).
 - [ ] Khung đầu tiên không phải chân dung; ảnh bìa có nét mặt mạnh.
 - [ ] `channel` là `donghua`; dấu bản quyền hiện "THẾ GIỚI DONGHUA".
 - [ ] Bản đưa duyệt nói rõ phần nào là dữ kiện truyện, phần nào là nhận định của kênh.
