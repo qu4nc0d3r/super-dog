@@ -16,9 +16,11 @@ import {
 } from './shading.mjs';
 
 export const EXPRESSIONS = Object.freeze(['neutral', 'happy', 'shock', 'disgust', 'pain', 'think']);
-export const POSES = Object.freeze(['idle', 'pinch_nose', 'shock', 'think', 'point', 'wave']);
-export const HAIR_STYLES = Object.freeze(['spiky', 'short', 'bob', 'ponytail']);
-export const OUTFITS = Object.freeze(['tshirt', 'labcoat', 'towel']);
+export const POSES = Object.freeze(['idle', 'pinch_nose', 'shock', 'think', 'point', 'wave', 'seal', 'cast', 'meditate']);
+export const HAIR_STYLES = Object.freeze(['spiky', 'short', 'bob', 'ponytail', 'topknot', 'long']);
+export const OUTFITS = Object.freeze(['tshirt', 'labcoat', 'towel', 'robe']);
+export const BEARDS = Object.freeze(['none', 'goatee', 'long']);
+export const ORNAMENTS = Object.freeze(['none', 'crown', 'moon', 'horns']);
 
 const tone = (shadow, mid, highlight) => Object.freeze({ shadow, mid, highlight });
 
@@ -40,6 +42,9 @@ export const HAIR_TONES = Object.freeze({
 const WHITE_CLOTH = tone('#8b9cc4', '#d7e2f2', '#ffffff');
 const DEFAULT_TOP = tone('#a8342f', '#e4603b', '#ffa55c');
 const DEFAULT_BOTTOM = tone('#24335f', '#3f5c9c', '#7197d6');
+const DEFAULT_ROBE = tone('#1f5a5c', '#35908a', '#83d6bd');
+const DEFAULT_SASH = tone('#5a3a1e', '#a8713a', '#e8b96c');
+const DEFAULT_ACCENT = tone('#a3621c', '#f0ad3e', '#fff0a8');
 const SHOE = tone('#4a2a34', '#8a5040', '#c98a5a');
 
 /** Closed eyes for ~0.13 s, roughly every 3 s. */
@@ -64,6 +69,21 @@ function drawArm(buf, joints, c) {
   const [shoulder, elbow, wrist] = joints;
   drawSolid(buf, [...limbPolygons([shoulder, elbow, wrist], 6.6, 5.4), ...hand(...wrist)], c.skin, c.solid);
   if (c.outfit === 'towel') return;
+  if (c.outfit === 'robe') {
+    // Wide sleeve that opens toward the hand, with a hanging corner
+    const cuff = [elbow[0] + (wrist[0] - elbow[0]) * 0.62, elbow[1] + (wrist[1] - elbow[1]) * 0.62];
+    const drop = Math.abs(wrist[0] - elbow[0]) > 5 ? 6 : 2;
+    drawSolid(
+      buf,
+      [
+        ...limbPolygons([shoulder, elbow, cuff], 8.4, 11.5),
+        [[elbow[0], elbow[1]], [cuff[0], cuff[1]], [(cuff[0] + elbow[0]) / 2, Math.max(cuff[1], elbow[1]) + 5 + drop]],
+      ],
+      c.top,
+      c.solid,
+    );
+    return;
+  }
   const reach = c.outfit === 'labcoat' ? 0.72 : 0.12;
   const cuff = [elbow[0] + (wrist[0] - elbow[0]) * reach, elbow[1] + (wrist[1] - elbow[1]) * reach];
   const sleeve = c.outfit === 'labcoat' ? [shoulder, elbow, cuff] : [shoulder, cuff];
@@ -80,8 +100,58 @@ function drawLegs(buf, x, c, side) {
   }
 }
 
+/** Long crossed-collar robe; `c.seated` folds the skirt over crossed legs. */
+function drawRobe(buf, x, c, side) {
+  const y = c.y + c.drop + c.breath;
+  const half = side ? 9 : 12;
+  const w = side ? 10 : 13;
+  const ramp = makeRamp(c.top);
+  const sway = Math.sin(c.t * 3) * 1.2;
+  if (c.seated) {
+    const k = side ? 19 : 26;
+    const g = c.y;
+    drawSolid(buf, [smoothClosedPath([[x - k, g - 5], [x - k * 0.62, g - 12], [x, g - 14], [x + k * 0.62, g - 12], [x + k, g - 5], [x + k * 0.7, g], [x - k * 0.7, g]], 5)], c.top, { ...c.solid, roundness: 8 });
+    buf.drawLine(x - k * 0.75, g - 3, x + 2, g - 8, ramp.shadow);
+    buf.drawLine(x + k * 0.75, g - 3, x - 2, g - 8, ramp.highlight);
+  } else {
+    const g = c.y;
+    drawSolid(
+      buf,
+      [smoothClosedPath([[x - w + 1, y - 22], [x + w - 1, y - 22], [x + w + 4 + sway, g - 5], [x + sway, g - 3], [x - w - 4 + sway, g - 5]], 4)],
+      c.top,
+      { ...c.solid, roundness: 8 },
+    );
+    buf.drawLine(x, y - 18, x + sway, g - 6, ramp.shadow);
+    buf.drawLine(x - w - 1 + sway, g - 7, x + w + 1 + sway, g - 7, c.accent.mid);
+  }
+  drawSolid(
+    buf,
+    [smoothClosedPath([[x - half + 3, y - 38], [x + half - 3, y - 38], [x + half, y - 30], [x + half, y - 19], [x - half, y - 19], [x - half, y - 30]])],
+    c.top,
+    c.solid,
+  );
+  if (side) {
+    buf.drawLine(x + half - 5, y - 37, x + half - 1, y - 25, c.bottom.mid, 2);
+  } else {
+    drawSolid(buf, [[[x - 6, y - 38], [x + 6, y - 38], [x + 1, y - 27]]], c.bottom, { roundness: 3 });
+    buf.drawLine(x + 7, y - 38, x - 1, y - 28, ramp.shadow, 2);
+    buf.drawLine(x - 7, y - 38, x + 5, y - 23, c.accent.mid, 2);
+    buf.drawLine(x - 8, y - 37, x + 4, y - 22, ramp.deep);
+  }
+  drawSolid(buf, [[[x - w, y - 23], [x + w, y - 23], [x + w, y - 18], [x - w, y - 18]]], c.sash, { ...c.solid, roundness: 2 });
+  if (!side && !c.seated) {
+    // Jade pendant hanging from the sash
+    buf.fillRect(x + 6, y - 18, 1, 4, c.accent.highlight);
+    drawSolid(buf, [oval(x + 6.5, y - 11, 2.4, 2.8)], DEFAULT_ROBE, { ...c.solid, ambient: 0.4 });
+  }
+}
+
 function drawTorso(buf, x, c, side) {
-  const y = c.y + c.breath;
+  if (c.outfit === 'robe') {
+    drawRobe(buf, x, c, side);
+    return;
+  }
+  const y = c.y + c.drop + c.breath;
   const half = side ? 9 : 12;
   const body = smoothClosedPath([
     [x - half + 3, y - 38],
@@ -147,6 +217,16 @@ const HAIR = {
     back: [[-25, 14], [-26, -6], [-18, -20], [0, -25], [18, -20], [26, -6], [25, 14], [16, 19], [-16, 19]],
     front: [[-22, 7], [-23, -9], [-14, -20], [0, -23], [14, -20], [23, -9], [22, 7], [18, -4], [9, -4], [3, -7], [-3, -4], [-10, -7], [-17, -3]],
     side: [[-13, 19], [-23, 14], [-24, -7], [-14, -21], [3, -23], [15, -17], [19, -7], [12, -5], [5, -8], [1, -3], [2, 14], [-3, 19]],
+  },
+  topknot: {
+    bun: true,
+    front: [[-21, 4], [-23, -8], [-17, -18], [-6, -23], [7, -23], [18, -18], [23, -8], [21, 4], [19, -4], [13, -10], [2, -14], [-8, -11], [-15, -8], [-19, -2]],
+    side: [[-14, 9], [-20, 2], [-21, -10], [-12, -21], [3, -23], [15, -17], [19, -8], [12, -10], [4, -9], [-1, -5], [-4, 2], [-8, 1], [-10, 9]],
+  },
+  long: {
+    behindBody: [[-24, -6], [-17, -20], [0, -25], [17, -20], [24, -6], [26, 14], [23, 32], [15, 36], [-15, 36], [-23, 32], [-26, 14]],
+    front: [[-23, 21], [-25, 6], [-24, -9], [-15, -20], [0, -24], [15, -20], [24, -9], [25, 6], [23, 21], [19, 14], [19, -2], [12, -8], [3, -15], [-5, -9], [-13, -5], [-19, 0], [-19, 14]],
+    side: [[-13, 36], [-24, 32], [-26, 8], [-22, -11], [-12, -21], [3, -24], [15, -17], [19, -7], [12, -7], [5, -10], [0, -3], [-1, 12], [-3, 26]],
   },
   ponytail: {
     back: [[14, -20], [24, -25], [32, -14], [30, 2], [25, 13], [24, -2], [19, -10]],
@@ -284,9 +364,44 @@ function drawSweat(buf, x, y, c) {
   buf.fillRect(x - 1, dy + 3, 3, 1, c.ink);
 }
 
+function drawBeard(buf, x, y, c, side) {
+  if (c.beard === 'none') return;
+  const solid = { ...c.solid, roundness: 5 };
+  const r = c.hairRamp;
+  if (c.beard === 'goatee') {
+    drawSolid(buf, [smoothClosedPath([[x - 4, y + 16], [x + 4, y + 16], [x + 1, y + 25], [x - 1, y + 25]], 4)], c.hair, solid);
+  } else {
+    const sway = Math.sin(c.t * 2) * 1.2;
+    drawSolid(buf, [smoothClosedPath([[x - 11, y + 14], [x - 4, y + 16], [x + 4, y + 16], [x + (side ? 6 : 11), y + 14], [x + 7, y + 27], [x + sway, y + 38], [x - 7, y + 27]], 5)], c.hair, solid);
+    buf.drawLine(x - 3, y + 19, x - 1 + sway, y + 33, r.shadow);
+    buf.drawLine(x + 3, y + 19, x + 1 + sway, y + 32, r.shadow);
+  }
+  // Moustache
+  buf.drawLine(x - 1, y + 10, x - 7, y + 13, r.shadow, 2);
+  buf.drawLine(x + 1, y + 10, x + 7, y + 13, r.shadow, 2);
+}
+
+function drawOrnament(buf, x, y, c) {
+  const solid = { ...c.solid, roundness: 3 };
+  if (c.ornament === 'crown') {
+    drawSolid(buf, [[[x - 9, y - 20], [x - 10, y - 28], [x - 4, y - 25], [x, y - 33], [x + 4, y - 25], [x + 10, y - 28], [x + 9, y - 20]]], c.accent, solid);
+    buf.fillRect(x - 1, y - 25, 3, 3, '#7dffb0');
+  } else if (c.ornament === 'moon') {
+    drawSolid(buf, [smoothClosedPath([[x + 12, y - 27], [x + 20, y - 25], [x + 23, y - 17], [x + 19, y - 10], [x + 19, y - 17], [x + 16, y - 22]], 5)], c.accent, solid);
+    buf.fillRect(x + 21, y - 9, 1, 5, c.accent.highlight);
+    buf.fillRect(x + 20, y - 4, 3, 3, '#a4f5e8');
+  } else if (c.ornament === 'horns') {
+    for (const d of [-1, 1]) {
+      drawSolid(buf, [smoothClosedPath([[x + d * 8, y - 20], [x + d * 16, y - 17], [x + d * 22, y - 25], [x + d * 19, y - 35], [x + d * 15, y - 27]], 5)], c.accent, solid);
+    }
+  }
+}
+
 function drawHead(buf, x, y, c, side) {
   const hair = HAIR[c.hairStyle];
   const hairSolid = { ...c.solid, roundness: 9 };
+  const crownX = side ? x - 6 : x;
+  if (hair.bun) drawSolid(buf, [oval(crownX, y - 27, 7, 7)], c.hair, c.solid);
   const faceSolid = { ...c.solid, ambient: 0.4 };
   if (!side && hair.back) drawSolid(buf, [smoothClosedPath(place(hair.back, x, y))], c.hair, hairSolid);
 
@@ -316,10 +431,11 @@ function drawHead(buf, x, y, c, side) {
     drawMouth(buf, x, y + 12, c);
     drawCheeks(buf, x, y, c, false);
   }
+  drawBeard(buf, side ? x + 12 : x, y, c, side);
 
   drawSolid(buf, [smoothClosedPath(place(side ? hair.side : hair.front, x, y), 4)], c.hair, hairSolid);
   if (side) {
-    if (c.hairStyle !== 'bob') {
+    if (c.hairStyle !== 'bob' && c.hairStyle !== 'long') {
       drawSolid(buf, [oval(x - 6, y + 5, 3.4, 4.4)], c.skin, c.solid);
       buf.fillRect(x - 6, y + 4, 1, 3, c.skin.shadow);
     }
@@ -327,6 +443,16 @@ function drawHead(buf, x, y, c, side) {
   } else {
     drawBrow(buf, x - 9, y - 4, 1, c);
     drawBrow(buf, x + 9, y - 4, -1, c);
+  }
+  if (hair.bun) {
+    drawSolid(buf, [[[crownX - 6, y - 24], [crownX + 6, y - 24], [crownX + 6, y - 20], [crownX - 6, y - 20]]], c.accent, { ...c.solid, roundness: 2 });
+  }
+  // Seen from the side, the hairpin sits at the back of the head and the rest near the crown.
+  drawOrnament(buf, side ? x + (c.ornament === 'moon' ? -27 : 0) : x, y, c);
+  if (c.mark) {
+    const mx = side ? x + 13 : x;
+    buf.fillRect(mx, y - 11, 1, 5, c.mark);
+    buf.fillRect(mx - 1, y - 10, 3, 3, c.mark);
   }
   drawSweat(buf, side ? x - 1 : x - 17, y - 8, c);
 }
@@ -359,6 +485,15 @@ function armTargets(pose, t, side) {
         ? { far: null, near: [[13, -34], [22 + swing * 0.5, -46]], nearOnTop: true }
         : { far, near: [[21, -36], [27 + swing, -49]], nearOnTop: true };
     }
+    case 'seal':
+    case 'meditate':
+      return side
+        ? { far: null, near: [[7, -25], [14, -30]], nearOnTop: true }
+        : { far: [[-15, -26], [-3, -29]], near: [[15, -26], [3, -29]], nearOnTop: true };
+    case 'cast':
+      return side
+        ? { far: null, near: [[12, -33], [25, -36 + wobble * 0.5]], nearOnTop: true }
+        : { far: [[-15, -26], [-3, -27]], near: [[18, -33], [31, -37 + wobble * 0.5]], nearOnTop: true };
     default:
       return { far, near: rest, nearOnTop: side };
   }
@@ -374,8 +509,10 @@ function armTargets(pose, t, side) {
  *   view?: 'front'|'right'|'left', expression?: string, pose?: string,
  *   hairStyle?: string, hair?: string|object, skin?: string|object,
  *   outfit?: string, top?: object, bottom?: object, iris?: string,
+ *   sash?: object, accent?: object, beard?: string, ornament?: string, mark?: string|null,
  *   outlineHex?: string, rim?: string|null, shadow?: boolean,
  * }} options `rim` is a back-light color matching the scene's light source.
+ *   `sash` and `accent` (trim, hair band, ornament) color the `robe` outfit; `mark` is a forehead mark color.
  */
 export function drawCharacter(buf, options = {}) {
   const {
@@ -391,9 +528,14 @@ export function drawCharacter(buf, options = {}) {
     hair = 'black',
     skin = 'light',
     outfit = 'tshirt',
-    top = outfit === 'labcoat' ? WHITE_CLOTH : DEFAULT_TOP,
-    bottom = outfit === 'towel' ? WHITE_CLOTH : DEFAULT_BOTTOM,
+    top = outfit === 'labcoat' ? WHITE_CLOTH : outfit === 'robe' ? DEFAULT_ROBE : DEFAULT_TOP,
+    bottom = outfit === 'towel' || outfit === 'robe' ? WHITE_CLOTH : DEFAULT_BOTTOM,
     iris = '#7a5cc8',
+    sash = DEFAULT_SASH,
+    accent = DEFAULT_ACCENT,
+    beard = 'none',
+    ornament = 'none',
+    mark = null,
     outlineHex = '#170f1d',
     rim = null,
     shadow = true,
@@ -409,6 +551,8 @@ export function drawCharacter(buf, options = {}) {
   check('pose', pose, POSES);
   check('hairStyle', hairStyle, Object.keys(HAIR));
   check('outfit', outfit, OUTFITS);
+  check('beard', beard, BEARDS);
+  check('ornament', ornament, ORNAMENTS);
   if (typeof skin === 'string') check('skin', skin, Object.keys(SKIN_TONES));
   if (typeof hair === 'string') check('hair', hair, Object.keys(HAIR_TONES));
 
@@ -424,6 +568,9 @@ export function drawCharacter(buf, options = {}) {
   const tremble = expression === 'shock' || expression === 'pain' ? Math.round(Math.sin(t * 34) * 0.6) : 0;
   const c = {
     y: ground,
+    // Sitting lowers the body and head; the ground stays put.
+    seated: pose === 'meditate',
+    drop: pose === 'meditate' ? 9 : 0,
     t,
     talking,
     breath,
@@ -432,6 +579,11 @@ export function drawCharacter(buf, options = {}) {
     top,
     bottom,
     iris,
+    sash,
+    accent,
+    beard,
+    ornament,
+    mark,
     hairStyle,
     skin: skinTone,
     hair: hairTone,
@@ -443,23 +595,30 @@ export function drawCharacter(buf, options = {}) {
     solid: { outlineHex, rim, flipLight: view === 'left' },
   };
 
-  const shoulderY = ground - 34 + breath;
+  const shoulderY = ground - 34 + breath + c.drop;
   const joints = (target, shoulderX) => [
     [cx + shoulderX, shoulderY],
-    ...target.map(([dx, dy]) => [cx + dx, ground + dy + breath]),
+    ...target.map(([dx, dy]) => [cx + dx, ground + dy + breath + c.drop]),
   ];
   const arms = armTargets(pose, t + seed, side);
-  const headY = ground - 57 + Math.round(Math.sin(t * 2.6 + seed - 0.5) * 0.8);
+  const headY = ground - 57 + c.drop + Math.round(Math.sin(t * 2.6 + seed - 0.5) * 0.8);
 
-  drawLegs(layer, cx, c, side);
+  // Wide sleeves hang in front of a robe, so its arms are always drawn after the body.
+  const farOnTop = outfit === 'robe' || ['shock', 'think', 'seal', 'cast', 'meditate'].includes(pose);
+  const nearOnTop = arms.nearOnTop || outfit === 'robe';
+  const behindBody = HAIR[hairStyle].behindBody;
+  if (!side && behindBody) {
+    drawSolid(layer, [smoothClosedPath(place(behindBody, c.headX, headY))], c.hair, { ...c.solid, roundness: 9 });
+  }
+  if (!c.seated || outfit !== 'robe') drawLegs(layer, cx, c, side);
   if (!side) {
-    if (arms.far && pose !== 'shock' && pose !== 'think') drawArm(layer, joints(arms.far, -11), c);
-    if (!arms.nearOnTop) drawArm(layer, joints(arms.near, 11), c);
+    if (arms.far && !farOnTop) drawArm(layer, joints(arms.far, -11), c);
+    if (!nearOnTop) drawArm(layer, joints(arms.near, 11), c);
   }
   drawTorso(layer, cx, c, side);
   drawHead(layer, c.headX, headY, c, side);
-  if (!side && (pose === 'shock' || pose === 'think')) drawArm(layer, joints(arms.far, -11), c);
-  if (arms.nearOnTop) drawArm(layer, joints(arms.near, side ? -1 : 11), c);
+  if (!side && farOnTop) drawArm(layer, joints(arms.far, -11), c);
+  if (nearOnTop) drawArm(layer, joints(arms.near, side ? -1 : 11), c);
 
   if (view === 'left') {
     const { data } = layer;

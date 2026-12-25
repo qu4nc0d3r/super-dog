@@ -1,0 +1,132 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PixelBuffer, drawCharacter, getPalette } from '../engine/gfx/index.mjs';
+import { BACKDROPS, CAST, EFFECTS, PROPS, REALMS, createXianxiaKit, realmMeter, realmValue } from '../engine/gfx/xianxia/index.mjs';
+import { drawHud, drawWatermark, watermarkTextFor } from '../engine/ui/index.mjs';
+
+function paint(fn, t = 1.3) {
+  const buf = new PixelBuffer(180, 320);
+  fn(createXianxiaKit({ buf, t, seed: 'test' }));
+  return Buffer.from(buf.data);
+}
+const isBlank = (pixels) => pixels.every((v) => v === 0);
+
+const KINDS = {
+  backdrop: [BACKDROPS, 6, (kit, id) => kit.backdrop(id)],
+  person: [CAST, 6, (kit, id) => kit.person(id, { x: 90, y: 213 })],
+  flying: [CAST, 6, (kit, id) => kit.flying(id, { x: 90, y: 200 })],
+  prop: [PROPS, 8, (kit, id) => kit.prop(id, { x: 90, y: 150 })],
+  effect: [EFFECTS, 5, (kit, id) => kit.effect(id, { x: 90, y: 180 })],
+};
+
+for (const [kind, [table, count, draw]] of Object.entries(KINDS)) {
+  test(`every xianxia ${kind} draws, is distinct, and is a pure function of t`, () => {
+    const ids = Object.keys(table);
+    assert.equal(ids.length, count);
+    const images = new Set();
+    for (const id of ids) {
+      const first = paint((kit) => draw(kit, id), 2.1);
+      paint((kit) => draw(kit, id), 0.4);
+      assert.ok(!isBlank(first), `${id} must draw something`);
+      assert.ok(first.equals(paint((kit) => draw(kit, id), 2.1)), `${id} must not depend on earlier frames`);
+      // The sword slash is driven by `progress` alone.
+      if (id !== 'kiem_quang') assert.ok(!first.equals(paint((kit) => draw(kit, id), 2.9)), `${id} must move with t`);
+      assert.ok(typeof table[id].label === 'string' && table[id].label.length > 0);
+      images.add(first.toString('base64'));
+    }
+    assert.equal(images.size, count);
+  });
+
+  test(`an unknown xianxia ${kind} names the valid ids`, () => {
+    assert.throws(() => paint((kit) => draw(kit, 'nope')), new RegExp(Object.keys(table)[0]));
+  });
+}
+
+test('props survive tiny scales, off-screen positions, and extreme states', () => {
+  for (const id of Object.keys(PROPS)) {
+    for (const options of [{ x: 90, y: 90, scale: 0.15 }, { x: -20, y: 330 }, { x: 400, y: -400 }]) {
+      assert.doesNotThrow(() => paint((kit) => kit.prop(id, options)), id);
+    }
+    assert.throws(() => paint((kit) => kit.prop(id)), /numeric x and y/);
+  }
+  assert.doesNotThrow(() => paint((kit) => {
+    kit.prop('phu_luc', { x: 90, y: 90, burn: 1 });
+    kit.prop('dan_duoc', { x: 90, y: 90, count: 1, grade: 'kim' });
+    kit.prop('tui_tru_vat', { x: 90, y: 90, open: 1 });
+    kit.prop('ngoc_gian', { x: 90, y: 90, active: 1 });
+  }));
+  assert.throws(() => paint((kit) => kit.prop('dan_duoc', { x: 9, y: 9, grade: 'x' })), /luc/);
+  assert.throws(() => paint((kit) => kit.prop('linh_thach', { x: 9, y: 9, kind: 'x' })), /thuy/);
+});
+
+test('timed effects accept the whole progress range', () => {
+  for (const progress of [0, 0.5, 1]) {
+    assert.doesNotThrow(() => paint((kit) => {
+      kit.effect('dot_pha', { x: 90, y: 200, progress });
+      kit.effect('kiem_quang', { x: 90, y: 160, progress });
+      kit.effect('ho_thuan', { x: 90, y: 160, hit: progress });
+    }));
+  }
+});
+
+test('prop opacity fades the whole prop', () => {
+  assert.ok(isBlank(paint((kit) => kit.prop('binh_nho', { x: 90, y: 90, opacity: 0 }))));
+});
+
+test('sitting lowers the head and keeps the ground line', () => {
+  const box = (pose) => {
+    const buf = new PixelBuffer(180, 320);
+    drawCharacter(buf, { x: 90, y: 200, outfit: 'robe', hairStyle: 'topknot', pose, shadow: false });
+    let top = 320;
+    let bottom = 0;
+    for (let i = 3; i < buf.data.length; i += 4) {
+      if (!buf.data[i]) continue;
+      const y = Math.floor(i / 4 / 180);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+    return { top, bottom };
+  };
+  assert.ok(box('meditate').top > box('idle').top + 5);
+  assert.ok(Math.abs(box('meditate').bottom - box('idle').bottom) <= 2);
+});
+
+function fakeTextCtx() {
+  const ops = [];
+  return {
+    ops,
+    save() {},
+    restore() {},
+    measureText: (s) => ({ width: [...s].length * 7 }),
+    fillText: (text, x, y) => ops.push({ text, x, y }),
+    fillRect: (x, y, w, h) => ops.push({ x, y, w, h, color: ops.fill }),
+  };
+}
+
+test('realm meters climb the ladder and the HUD names the realm without resizing', () => {
+  const ids = Object.keys(REALMS);
+  assert.deepEqual(ids, ['luyen_khi', 'truc_co', 'ket_dan', 'nguyen_anh', 'hoa_than']);
+  for (let i = 1; i < ids.length; i += 1) assert.ok(realmValue(ids[i], 0) > realmValue(ids[i - 1], 1));
+  assert.throws(() => realmValue('nope'), /luyen_khi/);
+
+  const meter = realmMeter('luyen_khi', 'hoa_than');
+  const barWidths = new Set();
+  ids.forEach((id) => {
+    const ctx = fakeTextCtx();
+    drawHud(ctx, { meters: [{ ...meter, value: realmValue(id) }], palette: getPalette('xianxia_jade') });
+    const texts = ctx.ops.filter((o) => o.text).map((o) => o.text);
+    assert.ok(texts.includes(REALMS[id].toUpperCase()), `${id} must be named`);
+    assert.ok(!texts.some((s) => s.includes('%')));
+    barWidths.add(Math.max(...ctx.ops.filter((o) => o.w).map((o) => o.x + o.w)));
+  });
+  assert.equal(barWidths.size, 1);
+});
+
+test('the channel mark follows meta.channel and rejects unknown channels', () => {
+  assert.equal(watermarkTextFor(undefined), 'GIẢI MÃ QUANH TA');
+  assert.equal(watermarkTextFor('donghua'), 'DONGHUA');
+  assert.throws(() => watermarkTextFor('nope'), /donghua/);
+  const ctx = fakeTextCtx();
+  drawWatermark(ctx, 'donghua');
+  assert.ok(ctx.ops.some((o) => o.text === 'DONGHUA'));
+});

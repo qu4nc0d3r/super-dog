@@ -83,10 +83,11 @@ function drawHudIcon(textCtx, icon, x, y, accentColor) {
 
 /**
  * Draws the top-left 16-bit RPG HUD (time progression pill + animated segmented meters)
- * onto the 360x640 text canvas.
+ * onto the 360x640 text canvas. A meter with `stages` names the current stage instead of a
+ * percentage and is divided at the stage boundaries.
  *
  * @param {CanvasRenderingContext2D} textCtx
- * @param {{ hudTime?: { icon?: string, label?: string }|null, meters?: Array<{ label?: string, value?: number, from?: number, color?: string }>, palette?: string|object|null }} [options]
+ * @param {{ hudTime?: { icon?: string, label?: string }|null, meters?: Array<{ label?: string, value?: number, from?: number, color?: string, stages?: string[] }>, palette?: string|object|null }} [options]
  */
 export function drawHud(
   textCtx,
@@ -181,12 +182,22 @@ export function drawHud(
       const label = String(meter.label ?? '').trim().toUpperCase();
       const rawVal = Number.isFinite(meter.value) ? meter.value : Number(meter.from) || 0;
       const value = clamp(rawVal, 0, 1);
-      const pctText = `${Math.round(value * 100)}%`;
+      const stages =
+        Array.isArray(meter.stages) && meter.stages.length > 0
+          ? meter.stages.map((s) => String(s).toUpperCase())
+          : null;
+      const pctText = stages
+        ? stages[Math.min(stages.length - 1, Math.floor(value * stages.length + 1e-9))]
+        : `${Math.round(value * 100)}%`;
       const barColor = meter.color || pal.tones?.danger?.mid || pal.accent || '#e63946';
 
       const labelW = Math.ceil(measureTextWidth(textCtx, label));
       const pctW = Math.ceil(measureTextWidth(textCtx, pctText));
-      const barW = Math.min(maxBarW, Math.max(118, labelW + pctW + 18));
+      // Sized for the longest stage name, so the bar keeps its width as the stage changes
+      const readoutW = stages
+        ? Math.max(...stages.map((s) => Math.ceil(measureTextWidth(textCtx, s))))
+        : pctW;
+      const barW = Math.min(maxBarW, Math.max(118, labelW + readoutW + 18));
       const plateW = Math.min(maxWidth, barW + padX * 2);
       const plateX = startX;
       const plateY = curY;
@@ -249,10 +260,11 @@ export function drawHud(
         textCtx.fillRect(innerX + 2, barY + barH - 3, fillW, 1);
       }
 
-      // Segment tick dividers every 10px
+      // Segment tick dividers, at stage boundaries or every 10px
+      const tick = stages ? innerW / stages.length : 10;
       textCtx.fillStyle = 'rgba(7, 11, 20, 0.55)';
-      for (let sx = 10; sx < innerW; sx += 10) {
-        textCtx.fillRect(innerX + 2 + sx, barY + 2, 1, barH - 4);
+      for (let sx = tick; sx < innerW - 0.5; sx += tick) {
+        textCtx.fillRect(innerX + 2 + Math.round(sx), barY + 2, 1, barH - 4);
       }
 
       curY += plateH + meterGap;

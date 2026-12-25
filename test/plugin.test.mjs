@@ -210,7 +210,7 @@ test('references/art-and-audio-guide.md documents all 5 PALETTES, 6 surfaces, 4 
       `art-and-audio-guide.md missing palette "${paletteName}"`,
     );
   }
-  assert.equal(PALETTE_NAMES.length, 5, 'Expected exactly 5 engine palettes');
+  assert.equal(PALETTE_NAMES.length, 6, 'Expected exactly 6 engine palettes');
 
   for (const surfaceKind of ORGANIC_SURFACE_KINDS) {
     assert.ok(

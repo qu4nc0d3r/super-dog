@@ -35,6 +35,7 @@ import {
   SAFE_ZONE_TEXT,
   isRectInsideSafeZone,
 } from '../engine/ui/safe-zone.mjs';
+import { CHANNELS } from '../engine/ui/watermark.mjs';
 import { resolveThumbnailTime } from './thumbnail.mjs';
 
 const SLUG_RE = /^[a-zA-Z0-9_-]+$/;
@@ -93,6 +94,12 @@ function validateMeta(meta, errors, warnings) {
   if (typeof meta.palette !== 'string' || !Object.hasOwn(PALETTES, meta.palette)) {
     errors.push(
       `meta.json: unknown "palette" (${JSON.stringify(meta.palette)}); valid palettes: ${PALETTE_NAMES.join(', ')}`,
+    );
+  }
+
+  if (meta.channel !== undefined && !Object.hasOwn(CHANNELS, meta.channel)) {
+    errors.push(
+      `meta.json: unknown "channel" (${JSON.stringify(meta.channel)}); valid channels: ${Object.keys(CHANNELS).join(', ')}`,
     );
   }
 

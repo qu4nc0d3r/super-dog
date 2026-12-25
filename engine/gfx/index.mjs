@@ -37,9 +37,11 @@ export {
 } from './shading.mjs';
 
 export {
+  BEARDS,
   EXPRESSIONS,
   HAIR_STYLES,
   HAIR_TONES,
+  ORNAMENTS,
   OUTFITS,
   POSES,
   SKIN_TONES,
