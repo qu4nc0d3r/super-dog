@@ -1,6 +1,6 @@
 /**
  * Pre-rendered-3D look in pixels: figures are painted with soft light on a smooth canvas, then
- * reduced to a 270x480 grid and a fixed palette with ordered dithering. Faces are lit 3D meshes
+ * reduced to a 360x640 grid and a fixed palette with ordered dithering. Faces are lit 3D meshes
  * (head3d.mjs); hair and clothes are hand-authored shapes.
  * Pure functions of `t`.
  */
@@ -8,12 +8,13 @@
 import { seededValue } from '../../core/random.mjs';
 import { poseHead, renderHead } from './head3d.mjs';
 
-export const PIXEL3D_WIDTH = 270;
-export const PIXEL3D_HEIGHT = 480;
+export const PIXEL3D_WIDTH = 360;
+export const PIXEL3D_HEIGHT = 640;
 
 const PALETTE = [
   // skin
   '#2e1a1b', '#4a2f2e', '#654541', '#7a564e', '#8f6a60', '#a67e72', '#b78b79', '#c69a87', '#d3aa95', '#dfbaa3', '#e8c8b2', '#f0d6c3', '#f8e6d6',
+  '#5a3f39', '#85604f', '#9c7465', '#ad8170', '#bf9280', '#d9b39c',
   '#8a4644', '#b0625e', '#c98079', '#d08d82',
   // eye whites
   '#6e5752', '#a58f88', '#d2c3bb', '#efe6e0',
@@ -40,7 +41,7 @@ const makeCanvas = (w, h) => {
 const path = (d) => new Path2D(d);
 const f = (n) => n.toFixed(1);
 
-/** Reduce a painted canvas to the pixel grid and palette; returns a canvas of 270x480. */
+/** Reduce a painted canvas to the pixel grid and palette; returns a canvas of 360x640. */
 export function pixelize3d(source, { dither = 11, sharpen = 0.38 } = {}) {
   const w = PIXEL3D_WIDTH;
   const h = PIXEL3D_HEIGHT;
@@ -133,7 +134,7 @@ const poly = (pts) => `M${pts.map(([x, y]) => `${f(x)},${f(y)}`).join('L')}`;
  * A lock of hair between two guide curves (same number of points). `shine` is a list of
  * [where along the lock, spread, strength]; `side` 0..1 says which edge faces the light.
  */
-function lock(ctx, a, b, n, seed, { t = 0, sway = 0, width = 6, shine = [[0.3, 0.12, 0.8]], side = 0.6, tone = [126, 108, 102], lift = 1, steps = 20, ragged = 0.08, roots = null } = {}) {
+function lock(ctx, a, b, n, seed, { t = 0, sway = 0, width = 6, shine = [[0.3, 0.12, 0.8]], side = 0.6, tone = [126, 108, 102], lift = 1, steps = 20, ragged = 0.08, roots = null, clumps = 7, spread = 0 } = {}) {
   const crown = ([px, py]) => [px, py < -260 ? -260 + (py + 260) * 0.8 : py];
   const edge = roots && spline(roots, 40);
   const guide = (u, j = 0) => a.map((p, i) => {
@@ -146,20 +147,30 @@ function lock(ctx, a, b, n, seed, { t = 0, sway = 0, width = 6, shine = [[0.3, 0
   });
   const l = spline(guide(0), steps);
   const r = spline(guide(1), steps).reverse();
+  const solid = spread ? Math.round(steps * 0.62) : steps;
+  l.length = solid + 1;
+  r.splice(0, steps - solid);
   ctx.fillStyle = '#0c090c';
   ctx.fill(path(`${poly(l)}L${poly(r).slice(1)}${edge ? `L${poly([...edge].reverse()).slice(1)}` : ''}Z`));
   for (let i = 0; i < n; i += 1) {
     const v = seededValue(`${seed}:v${i}`);
     const w = seededValue(`${seed}:w${i}`);
     const u = (i * 0.618034 + v * 0.1) % 1;
-    const pts = spline(guide(u, (v - 0.5) * 16), steps);
+    const cell = u * clumps + 0.35 * Math.sin(u * 9 + seed.length);
+    const inside = cell - Math.floor(cell);
+    const body = 0.18 + 0.82 * Math.sin(Math.PI * inside) ** 1.5;
+    const own = 0.55 + 0.45 * seededValue(`${seed}:c${Math.floor(cell)}`);
+    const pts = spline(guide(u, (v - 0.5) * 16), steps).map(([px, py], k) => {
+      const loose = spread * Math.max(0, k / steps - 0.45) ** 2 * 3.3;
+      return [px + ((v * 7.3) % 1 - 0.5) * loose + (0.5 - inside) * loose * 0.5, py];
+    });
     const end = Math.round(steps * (1 - ragged * w));
     const facing = 1 - Math.min(1, Math.abs(u - side) * 1.35);
     ctx.lineCap = 'round';
     for (let k = 0; k < end; k += 1) {
       const along = (k + 0.5) / steps;
       const glow = shine.reduce((sum, [at, spread, power]) => sum + power * Math.exp(-(((along - at - (w - 0.5) * 0.1) / spread) ** 2)), 0);
-      const g = Math.min(1, (0.07 + 1.6 * glow * (0.35 + 0.65 * v)) * (0.3 + 0.7 * facing) * lift) * (v < 0.3 ? 0.25 : 1);
+      const g = Math.min(1, (0.08 + 2.1 * glow * (0.35 + 0.65 * v)) * (0.3 + 0.7 * facing) * lift * body * own * 1.5) * (v < 0.3 ? 0.25 : 1);
       ctx.strokeStyle = `rgb(${[14, 10, 12].map((c, m) => Math.round(lerp(c, tone[m], g))).join(',')})`;
       ctx.lineWidth = width * (0.55 + w * 0.6) * (1 - 0.6 * Math.max(0, along - 0.7) / 0.3);
       ctx.beginPath();
@@ -170,34 +181,42 @@ function lock(ctx, a, b, n, seed, { t = 0, sway = 0, width = 6, shine = [[0.3, 0
   }
 }
 
-/** Moulded metal ribbon that swells and tapers; the shine changes as it turns through the light. */
+/** Broad moulded metal band, pointed at both ends, with ridges running along it. */
 function ribbon(ctx, pts, w, dim = 0) {
-  const p = spline(pts, 34);
-  const size = (k) => w * (0.35 + 0.85 * Math.sin(Math.PI * Math.min(1, 0.08 + k / 36)) ** 0.8);
+  const p = spline(pts, 44);
+  const last = p.length - 1;
+  const dirs = p.map((_, k) => Math.atan2(p[Math.min(last, k + 1)][1] - p[Math.max(0, k - 1)][1], p[Math.min(last, k + 1)][0] - p[Math.max(0, k - 1)][0]));
+  const size = (k) => w * 0.5 * (0.04 + 0.96 * Math.sin(Math.PI * (0.16 + 0.83 * (k / last))) ** 0.8);
+  const at = (k, o) => [p[k][0] + Math.sin(dirs[k]) * size(k) * o, p[k][1] - Math.cos(dirs[k]) * size(k) * o];
+  const band = (a, b) => path(`${poly(p.map((_, k) => at(k, a)))}L${poly(p.map((_, k) => at(k, b)).reverse()).slice(1)}Z`);
+  const stops = [[51, 36, 15], [110, 92, 60], [194, 173, 126], [221, 205, 163], [255, 250, 240]];
   const tone = (g) => {
-    const stops = [[51, 36, 15], [110, 86, 46], [173, 145, 92], [221, 205, 163], [255, 250, 240]];
     const q = Math.max(0, Math.min(3.999, g * 4));
     return `rgb(${stops[Math.floor(q)].map((c, m) => Math.round(lerp(c, stops[Math.floor(q) + 1][m], q % 1))).join(',')})`;
   };
-  ctx.lineCap = 'round';
-  const pass = (scale, extra, shift, color) => {
-    for (let k = 0; k < p.length - 1; k += 1) {
-      const a = Math.atan2(p[k + 1][1] - p[k][1], p[k + 1][0] - p[k][0]);
-      const n = [Math.sin(a), -Math.cos(a)];
-      const s = n[0] * 0.5 - n[1] * 0.8 < 0 ? -1 : 1;
-      const o = size(k) * shift * s;
-      ctx.strokeStyle = color(0.5 + 0.5 * Math.cos(2 * (a + 0.9)));
-      ctx.lineWidth = size(k) * scale + extra;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#1e150a';
+  ctx.lineWidth = 9;
+  ctx.stroke(band(1, -1));
+  ctx.fillStyle = tone(0.4);
+  ctx.fill(band(1, -1));
+  // Light every strip across the band by the direction its moulded surface faces
+  const strips = 9;
+  for (let k = 0; k < last; k += 1) {
+    for (let n = 0; n < strips; n += 1) {
+      const o = 1 - ((n + 0.5) / strips) * 2;
+      const slope = Math.sin(o * Math.PI * 1.5) * 0.9 + o * 0.5;
+      const lit = Math.sin(dirs[k]) * slope * 0.55 + Math.cos(dirs[k]) * slope * 0.8;
+      ctx.strokeStyle = tone(0.55 + 0.55 * lit - dim * 0.14);
+      ctx.lineWidth = (size(k) * 2) / strips + 1.2;
       ctx.beginPath();
-      ctx.moveTo(p[k][0] + n[0] * o, p[k][1] + n[1] * o);
-      ctx.lineTo(p[k + 1][0] + n[0] * o, p[k + 1][1] + n[1] * o);
+      ctx.moveTo(...at(k, o * 0.94));
+      ctx.lineTo(...at(k + 1, o * 0.94));
       ctx.stroke();
     }
-  };
-  pass(1, 9, 0, () => '#2a1d0c');
-  pass(1, 0, 0, (g) => tone(0.3 + 0.2 * g - dim * 0.12));
-  pass(0.6, 0, 0.14, (g) => tone(0.48 + 0.32 * g - dim * 0.15));
-  pass(0.24, 0, 0.26, (g) => tone(0.62 + 0.38 * g - dim * 0.15));
+  }
+  ctx.restore();
 }
 
 const lidOpen = (t) => {
@@ -211,8 +230,8 @@ const INNER_LIP = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 4
 
 function paintFace(ctx, t, talking, pose, gaze) {
   const jaw = talking ? Math.max(0, 0.42 + 0.4 * Math.sin(t * 18) + 0.25 * Math.sin(t * 29)) : 0;
-  const lids = lidOpen(t);
-  const head = renderHead(makeCanvas, { pose, jaw, lids });
+  const lids = lidOpen(t) * 0.86;
+  const head = renderHead(makeCanvas, { pose, jaw, lids, brow: 0.55, unit: 2 });
   const pick = (list) => list.map((i) => head.at(i));
   // Mouth cavity and teeth sit behind the lips
   const mouth = path(`${poly(pick(INNER_LIP))}Z`);
@@ -228,22 +247,22 @@ function paintFace(ctx, t, talking, pose, gaze) {
     const ring = pick([...LASHES[n], ...[...LOWER[n]].reverse()]);
     ctx.save();
     ctx.clip(path(`${poly(ring)}Z`));
-    ctx.fillStyle = n ? '#cdbfb8' : '#a89a96';
+    ctx.fillStyle = n ? '#d6cac3' : '#b3a5a0';
     ctx.fillRect(ex - 120, -80, 240, 160);
     ctx.translate(x, y);
     airbrush(ctx, null, [
-      ['M-29,0A29,29 0 1 0 29,0A29,29 0 1 0 -29,0Z', '#1c1412', 2],
-      ['M-21,6A21,17 0 1 0 21,6A21,17 0 1 0 -21,6Z', '#6a4b3a', 5, 0.95],
-      ['M-15,12A15,8 0 1 0 15,12A15,8 0 1 0 -15,12Z', '#a07a5e', 4, 0.8],
-      ['M-12,0A12,12 0 1 0 12,0A12,12 0 1 0 -12,0Z', '#050304', 1],
-      ['M5,-11A7,6 0 1 0 19,-11A7,6 0 1 0 5,-11Z', '#ffffff', 0.8],
-      ['M-15,10A4,3 0 1 0 -7,10A4,3 0 1 0 -15,10Z', '#d2c3bb', 1, 0.7],
+      ['M-31,0A31,31 0 1 0 31,0A31,31 0 1 0 -31,0Z', '#1a1110', 1.2],
+      ['M-25,3A25,24 0 1 0 25,3A25,24 0 1 0 -25,3Z', '#4a3127', 2.5],
+      ['M-20,11A20,13 0 1 0 20,11A20,13 0 1 0 -20,11Z', '#74523e', 3.5, 0.9],
+      ['M-13,0A13,13 0 1 0 13,0A13,13 0 1 0 -13,0Z', '#050304', 0.8],
+      ['M4,-8A6,6 0 1 0 16,-8A6,6 0 1 0 4,-8Z', '#ffffff', 0.4],
+      ['M-18,12A5,4 0 1 0 -8,12A5,4 0 1 0 -18,12Z', '#d2c3bb', 0.8, 0.8],
     ]);
     ctx.restore();
     // Shadow the upper lid drops on the eyeball
     ctx.save();
     ctx.clip(path(`${poly(ring)}Z`));
-    line(ctx, poly(pick(LASHES[n])), '#1a0f10', 24, 0.6, 4);
+    line(ctx, poly(pick(LASHES[n])), '#1a0f10', 20, 0.55, 4);
     ctx.restore();
   });
   ctx.imageSmoothingEnabled = true;
@@ -251,7 +270,7 @@ function paintFace(ctx, t, talking, pose, gaze) {
   // Lashes, waterline and brow hairs
   LASHES.forEach((list, n) => {
     const p = pick(list);
-    line(ctx, poly(p.slice(n ? 1 : 0, n ? undefined : -1)), '#1a0f10', 7, 0.95, 0.8);
+    line(ctx, poly(p.slice(n ? 1 : 0, n ? undefined : -1)), '#120a0c', 8, 1, 0.4);
     const outer = n ? p.at(-1) : p[0];
     const dir = n ? 1 : -1;
     line(ctx, `M${f(outer[0] - dir * 26)},${f(outer[1] - 9)}L${f(outer[0] + dir * 5)},${f(outer[1] - 1)}`, '#1a0f10', 5, 0.8);
@@ -277,18 +296,18 @@ function paintEar(ctx) {
     ['M280,0L318,0C306,70 306,150 312,240L280,240Z', '#7a564e', 14, 0.9],
     ['M322,40C346,30 366,50 362,90C352,130 334,150 328,130C340,100 336,70 322,40Z', '#85584f', 8, 0.9],
     ['M350,0C392,10 404,80 376,160C388,90 380,40 350,0Z', '#ecd0c3', 6],
-    ['M300,186C320,180 340,190 334,214L300,226Z', '#cfac97', 8, 0.9],
+    ['M300,186C320,180 340,190 334,214L300,226Z', '#dcb8a2', 8, 0.9],
   ]);
 }
 
 function paintNeck(ctx) {
   const neck = path('M-184,330C-170,470 -176,560 -232,640L-130,960L180,640C214,560 214,450 222,320Z');
-  ctx.fillStyle = '#b08d7a';
+  ctx.fillStyle = '#c49c87';
   ctx.fill(neck);
   airbrush(ctx, neck, [
     ['M-260,300L260,300L230,470C140,560 -20,590 -120,530L-190,440Z', '#654541', 26, 0.95],
     ['M-240,360L-120,420C-110,560 -130,700 -120,960L-300,700Z', '#4a2f2e', 30, 0.8],
-    ['M80,540C120,560 150,600 110,680C60,760 -20,850 -80,900C-40,760 40,650 80,540Z', '#cfac97', 26, 0.7],
+    ['M80,540C120,560 150,600 110,680C60,760 -20,850 -80,900C-40,760 40,650 80,540Z', '#dcb8a2', 26, 0.7],
     ['M-300,300L300,300L300,980L-300,980Z', '#fbe6d2', 0, 1, 'multiply'],
     ['M-40,560C-20,600 -30,660 -60,700C-70,650 -62,600 -40,560Z', '#8f6a60', 12, 0.7],
     ['M-20,700C-60,730 -120,700 -170,660L-160,690C-120,730 -70,760 -30,740Z', '#7a564e', 9, 0.6],
@@ -419,19 +438,19 @@ function paintRobes(ctx) {
     const run = (k) => curls.map(([x, y], n) => [x + (k - 1) * 30 + Math.sin(n * 1.15 + k * 1.9) * 20, y - 60]);
     ctx.save();
     ctx.clip(p);
-    [0, 2, 1].forEach((k) => ribbon(ctx, run(k), 34 - k * 5, k === 0));
+    [0, 2, 1].forEach((k) => ribbon(ctx, run(k), 58 - k * 6, k === 0));
     ctx.restore();
     line(ctx, d, '#33240f', 8, 0.9);
   }
   // Moulded gold on the shoulders: nested loops hanging from the tip, long ribbons trailing down
   const loops = [
-    [[14, 60], [50, 260], [0, 460], [-90, 640]],
-    [[8, 20], [16, 200], [-60, 380], [-170, 540], [-200, 660]],
-    [[0, 0], [-60, 180], [-200, 330], [-330, 420], [-372, 520], [-300, 566], [-220, 470], [-90, 330], [20, 120]],
-    [[-420, -75], [-444, 60], [-486, 200], [-432, 304], [-350, 246], [-326, 120], [-230, 64], [-40, 24]],
-    [[-376, -70], [-392, 50], [-414, 160], [-370, 222], [-308, 160], [-256, 40], [-150, 6], [-10, -6]],
-    [[-310, -56], [-240, 70], [-100, 130], [20, 70]],
-    [[-420, -80], [-280, -56], [-140, -36], [6, -6]],
+    [[-250, 330], [-200, 440], [-210, 560], [-280, 690]],
+    [[10, -20], [48, 150], [34, 340], [-40, 510], [-130, 660]],
+    [[-60, -30], [-26, 130], [-66, 300], [-160, 440], [-270, 540], [-360, 540], [-370, 470], [-310, 460]],
+    [[-150, -44], [-104, 70], [-140, 200], [-236, 300], [-336, 340], [-392, 290], [-350, 236], [-300, 262]],
+    [[-250, -60], [-200, 40], [-228, 130], [-310, 196], [-396, 190], [-420, 126], [-366, 96], [-334, 128]],
+    [[-350, -78], [-300, 0], [-326, 60], [-396, 84], [-452, 50], [-440, 6]],
+    [[-440, -96], [-300, -76], [-140, -58], [16, -30]],
   ];
   for (const [side, dx, dy] of [[1, 930, 724], [-0.9, -850, 676]]) {
     ctx.save();
@@ -441,7 +460,7 @@ function paintRobes(ctx) {
     ctx.fillStyle = '#846532';
     ctx.fill(plate);
     airbrush(ctx, plate, [['M20,-30L-440,-90L-460,120L-60,200Z', '#ddcda3', 34, 0.75], ['M-40,240L-120,680L-420,560L-240,260Z', '#5a421d', 34, 0.7]]);
-    loops.forEach((pts, k) => ribbon(ctx, pts, [24, 30, 34, 36, 28, 30, 34][k], k < 1));
+    loops.forEach((pts, k) => ribbon(ctx, pts, [40, 74, 72, 66, 56, 44, 40][k], k < 1));
     ctx.restore();
   }
 }
@@ -479,8 +498,8 @@ export function paintHanLap3d(ctx, { x, y, t = 0, talking = false, scale = 1, ya
     ctx.restore();
   };
   follow([0, -100, 330], () => {
-    lock(ctx, [[-250, -250], [-370, 60], [-430, 420], [-560, 760], [-690, 980]], [[40, -150], [-60, 200], [-150, 520], [-260, 780], [-380, 1010]], 105, 'backL', { t, sway: 16, shine: [[0.45, 0.2, 0.3]], side: 0.2, width: 8 });
-    lock(ctx, [[60, -150], [160, 260], [230, 560], [330, 760], [400, 900]], [[290, -200], [400, 100], [450, 440], [560, 700], [700, 880]], 105, 'backR', { t, sway: 16, shine: [[0.5, 0.2, 0.6]], side: 0.8, width: 8 });
+    lock(ctx, [[-250, -250], [-370, 60], [-430, 420], [-560, 760], [-690, 980]], [[40, -150], [-60, 200], [-150, 520], [-260, 780], [-380, 1010]], 105, 'backL', { clumps: 9, spread: 90, t, sway: 16, shine: [[0.45, 0.2, 0.3]], side: 0.2, width: 8 });
+    lock(ctx, [[60, -150], [160, 260], [230, 560], [330, 760], [400, 900]], [[290, -200], [400, 100], [450, 440], [560, 700], [700, 880]], 105, 'backR', { clumps: 9, spread: 90, t, sway: 16, shine: [[0.5, 0.2, 0.6]], side: 0.8, width: 8 });
   });
   ctx.save();
   ctx.translate(0, breath);
@@ -492,32 +511,37 @@ export function paintHanLap3d(ctx, { x, y, t = 0, talking = false, scale = 1, ya
     // Skull hair combed back, behind the parting
     ctx.fillStyle = '#0c090c';
     ctx.fill(path('M-330,60C-392,-180 -340,-400 -180,-496C-60,-560 150,-568 270,-496C390,-410 420,-170 340,60Z'));
-    lock(ctx, [[70, -400], [-90, -585], [-300, -500], [-372, -280], [-350, -40], [-300, 120]], [[80, -380], [-20, -430], [-180, -380], [-270, -220], [-290, -20], [-270, 120]], 195, 'crownL', { shine: [[0.3, 0.13, 0.42], [0.62, 0.12, 0.25]], side: 0.25, tone: [122, 112, 122], width: 6.5 });
-    lock(ctx, [[70, -390], [40, -620], [150, -640], [310, -520], [392, -300], [372, -60], [330, 60]], [[80, -370], [110, -440], [170, -430], [250, -350], [300, -220], [306, -60], [296, 60]], 195, 'crownR', { shine: [[0.34, 0.12, 0.75], [0.6, 0.1, 0.4]], side: 0.3, width: 6.5 });
-    lock(ctx, [[-230, -470], [-150, -590], [0, -625], [150, -628], [260, -560]], [[-60, -400], [-20, -440], [60, -450], [130, -450], [200, -420]], 105, 'crownT', { shine: [[0.45, 0.2, 0.4]], side: 0.4, width: 6.5 });
+    lock(ctx, [[70, -400], [-90, -585], [-300, -500], [-390, -270], [-352, -40], [-290, 120]], [[80, -380], [-20, -430], [-180, -380], [-270, -220], [-290, -20], [-270, 120]], 195, 'crownL', { clumps: 11, shine: [[0.3, 0.13, 0.42], [0.62, 0.12, 0.25]], side: 0.25, tone: [122, 112, 122], width: 6.5 });
+    lock(ctx, [[70, -390], [40, -620], [150, -640], [310, -520], [410, -290], [366, -60], [318, 60]], [[80, -370], [110, -440], [170, -430], [250, -350], [300, -220], [306, -60], [296, 60]], 195, 'crownR', { clumps: 11, shine: [[0.34, 0.12, 0.75], [0.6, 0.1, 0.4]], side: 0.3, width: 6.5 });
+    lock(ctx, [[-230, -470], [-150, -590], [0, -625], [150, -628], [260, -560]], [[-60, -400], [-20, -440], [60, -450], [130, -450], [200, -420]], 105, 'crownT', { clumps: 8, shine: [[0.45, 0.2, 0.4]], side: 0.4, width: 6.5 });
   });
   follow([330, 80, 230], () => paintEar(ctx));
   paintFace(ctx, t, talking, pose, gaze);
   // Long locks over the chest
   ctx.save();
   ctx.translate(0, breath);
-  lock(ctx, [[318, 20], [226, 480], [176, 860], [150, 1400], [70, 1960]], [[342, 20], [306, 520], [272, 900], [226, 1420], [96, 2000]], 90, 'lockR', { t, sway: 22, shine: [[0.22, 0.12, 0.7], [0.55, 0.14, 0.4]], width: 6.5 });
-  lock(ctx, [[-344, 20], [-362, 520], [-480, 900], [-600, 1400], [-690, 1860]], [[-318, 20], [-294, 540], [-380, 940], [-510, 1430], [-660, 1890]], 90, 'lockL', { t, sway: 22, shine: [[0.25, 0.14, 0.4], [0.6, 0.14, 0.25]], side: 0.7, tone: [122, 112, 122], width: 6.5 });
+  lock(ctx, [[318, 20], [226, 480], [176, 860], [150, 1400], [70, 1960]], [[342, 20], [306, 520], [272, 900], [226, 1420], [96, 2000]], 90, 'lockR', { clumps: 4, spread: 46, t, sway: 22, shine: [[0.22, 0.12, 0.7], [0.55, 0.14, 0.4]], width: 6.5 });
+  lock(ctx, [[-344, 20], [-362, 520], [-480, 900], [-600, 1400], [-690, 1860]], [[-318, 20], [-294, 540], [-380, 940], [-510, 1430], [-660, 1890]], 90, 'lockL', { clumps: 4, spread: 46, t, sway: 22, shine: [[0.25, 0.14, 0.4], [0.6, 0.14, 0.25]], side: 0.7, tone: [122, 112, 122], width: 6.5 });
   ctx.restore();
   follow([0, -240, -20], () => {
     // Soft root line, then dark hair drawn up from the peak to the parting
     airbrush(ctx, null, [['M-240,-50C-220,-170 -180,-240 -110,-272C-50,-282 -8,-276 26,-252C76,-278 150,-286 206,-262C240,-220 256,-160 266,-50L320,-330L-300,-330Z', '#1c1314', 9, 0.85]]);
-    lock(ctx, [[-236, -60], [-250, -300], [-110, -450], [80, -430]], [[26, -262], [36, -306], [66, -360], [92, -414]], 170, 'peakL', { roots: [[-236, -60], [-214, -170], [-170, -246], [-110, -282], [-50, -286], [26, -262]], shine: [[0.75, 0.22, 0.35]], side: 0.2, ragged: 0 });
-    lock(ctx, [[26, -262], [44, -310], [70, -364], [92, -414]], [[264, -60], [300, -300], [210, -430], [100, -440]], 140, 'peakR', { roots: [[26, -262], [90, -284], [160, -290], [214, -262], [246, -180], [264, -60]], shine: [[0.65, 0.22, 0.5]], side: 0.5, ragged: 0 });
+    lock(ctx, [[-236, -60], [-250, -300], [-110, -450], [80, -430]], [[26, -262], [36, -306], [66, -360], [92, -414]], 170, 'peakL', { clumps: 8, roots: [[-236, -60], [-214, -170], [-170, -246], [-110, -282], [-50, -286], [26, -262]], shine: [[0.75, 0.22, 0.35]], side: 0.2, ragged: 0 });
+    lock(ctx, [[26, -262], [44, -310], [70, -364], [92, -414]], [[264, -60], [300, -300], [210, -430], [100, -440]], 140, 'peakR', { clumps: 7, roots: [[26, -262], [90, -284], [160, -290], [214, -262], [246, -180], [264, -60]], shine: [[0.65, 0.22, 0.5]], side: 0.5, ragged: 0 });
     // The two front locks: over the parting, round the temples, down in front of the ears
-    lock(ctx, [[92, -404], [-60, -560], [-280, -450], [-352, -220], [-344, 20], [-330, 230], [-316, 400]], [[96, -396], [-30, -440], [-150, -350], [-214, -180], [-246, 20], [-292, 230], [-308, 420]], 180, 'frontL', { t, sway: 5, shine: [[0.27, 0.1, 0.85], [0.6, 0.12, 0.3]], ragged: 0.4, side: 0.45, tone: [132, 118, 118], width: 6 });
-    lock(ctx, [[90, -404], [160, -440], [236, -330], [256, -170], [266, 0], [294, 210], [316, 380]], [[92, -414], [230, -540], [366, -370], [366, -170], [344, 20], [334, 210], [322, 390]], 165, 'frontR', { t, sway: 5, shine: [[0.28, 0.1, 0.95], [0.58, 0.12, 0.5]], ragged: 0.4, side: 0.6, tone: [152, 126, 112], width: 6 });
+    lock(ctx, [[92, -404], [-60, -560], [-280, -450], [-368, -230], [-338, 20], [-322, 230], [-316, 400]], [[96, -396], [-30, -440], [-150, -350], [-214, -180], [-246, 20], [-292, 230], [-308, 420]], 180, 'frontL', { clumps: 8, spread: 60, t, sway: 5, shine: [[0.27, 0.1, 0.85], [0.6, 0.12, 0.3]], ragged: 0.4, side: 0.45, tone: [132, 118, 118], width: 6 });
+    lock(ctx, [[90, -404], [160, -440], [236, -330], [256, -170], [266, 0], [294, 210], [316, 380]], [[92, -414], [230, -540], [376, -370], [382, -180], [338, 20], [334, 210], [322, 390]], 165, 'frontR', { clumps: 7, spread: 60, t, sway: 5, shine: [[0.28, 0.1, 0.95], [0.58, 0.12, 0.5]], ragged: 0.4, side: 0.6, tone: [152, 126, 112], width: 6 });
     // Loose hairs
-    for (let i = 0; i < 14; i += 1) {
+    for (let i = 0; i < 46; i += 1) {
       const v = seededValue(`fly:${i}`);
-      const s = i % 2 ? 1 : -1;
-      line(ctx, poly(spline([[40 + s * v * 200, -500], [40 + s * (120 + v * 170), -526 + v * 90], [40 + s * (240 + v * 130), -420 + v * 170]], 8)), '#2d201d', 4, 0.7);
+      const w = seededValue(`fly2:${i}`);
+      const a = -2.75 + (i / 45) * 2.5;
+      const at = (q, rad) => [24 + Math.cos(q) * 392 * rad, -210 + Math.sin(q) * 322 * rad];
+      const dir = a < -1.45 ? -1 : 1;
+      line(ctx, poly(spline([at(a, 0.93), at(a + dir * (0.12 + v * 0.1), 1.0 + w * 0.025), at(a + dir * (0.26 + v * 0.2), 0.99 + w * 0.06)], 8)), v > 0.6 ? '#40373c' : '#1d1617', 3.5 + v * 2, 0.8);
     }
+    // A few wisps crossing the left temple
+    for (const [q, w] of [[[[-150, -330], [-206, -170], [-232, 0], [-226, 170]], 4], [[[-120, -330], [-186, -190], [-216, -40], [-238, 110]], 3]]) line(ctx, poly(spline(q, 14)), '#241a1c', w, 0.8);
   });
   ctx.restore();
 }
