@@ -1,0 +1,86 @@
+/**
+ * Talking bust portraits, drawn on the fine 360x640 layer between the pixel art and the UI.
+ * Eyes and mouth swap independently, so any eyes work with any mouth.
+ * Pure function of its options: no Math.random(), no cross-frame state.
+ */
+
+import { parseHexColor } from '../palettes.mjs';
+import tanTu from './portraits/tan-tu.mjs';
+import { pick } from './tones.mjs';
+
+/** Compiles the text art to colour indices (0 = transparent / unchanged). */
+function compile({ label, width, height, neckY, chars, colors, base, parts }) {
+  const indexOf = new Map([...chars].map((c, i) => [c, i + 1]));
+  const cells = (rows, x0, y0) =>
+    rows.flatMap((row, y) =>
+      [...row].flatMap((c, x) => (c === '.' ? [] : [[(y0 + y) * width + x0 + x, indexOf.get(c)]])),
+    );
+  const pixels = new Uint8Array(width * height);
+  for (const [at, color] of cells(base, 0, 0)) pixels[at] = color;
+  const looks = ({ x, y, looks: table }) =>
+    Object.fromEntries(Object.entries(table).map(([id, rows]) => [id, cells(rows, x, y)]));
+  return {
+    label,
+    width,
+    height,
+    neckY,
+    colors: colors.map(parseHexColor),
+    pixels,
+    eyes: looks(parts.eyes),
+    mouth: looks(parts.mouth),
+  };
+}
+
+export const PORTRAITS = { tan_tu: compile(tanTu) };
+
+const isBlinking = (t) => (((t + 0.9) % 2.7) + 2.7) % 2.7 < 0.12;
+
+function mouthShape(t, rest) {
+  const k = Math.sin(t * 23) + 0.7 * Math.sin(t * 37);
+  if (k > 0.75) return 'open';
+  return k > -0.35 || rest === 'shock' ? 'talk' : rest;
+}
+
+/**
+ * @param {import('../pixel-buffer.mjs').PixelBuffer} fine 360x640 buffer
+ * @param {string} id
+ * @param {object} [options] `x`, `y` are the bottom centre in 180x320 pixel-art units, like every
+ *   other kit call. `expression` sets both eyes and mouth; `eyes` / `mouth` override one of them.
+ */
+export function drawPortrait(
+  fine,
+  id,
+  { x = 81.5, y = 217, t = 0, beatTime = Infinity, expression = 'neutral', eyes = expression, mouth = expression, talking = false } = {},
+) {
+  const art = pick(PORTRAITS, id, 'portrait');
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    throw new Error(`xianxia portrait "${id}" requires numeric x and y`);
+  }
+  pick(art.eyes, eyes, 'portrait eyes');
+  pick(art.mouth, mouth, 'portrait mouth');
+
+  const { width, height, neckY, colors } = art;
+  const pixels = art.pixels.slice();
+  for (const [at, color] of art.eyes[eyes !== 'shock' && isBlinking(t) ? 'closed' : eyes]) pixels[at] = color;
+  for (const [at, color] of art.mouth[talking ? mouthShape(t, mouth) : mouth]) pixels[at] = color;
+
+  // A startled hop opens a shocked beat; breathing dips the head by one pixel
+  const hop = eyes === 'shock' && beatTime < 0.24 ? Math.round(Math.sin((beatTime / 0.24) * Math.PI) * 5) : 0;
+  const left = Math.round(x * 2 - width / 2);
+  const top = Math.round(y * 2) - height - hop;
+  const breath = Math.sin(t * 2.4) > 0 ? 1 : 0;
+
+  const paintRows = (from, to, dy) => {
+    for (let row = from; row < to; row += 1) {
+      const py = top + row + dy;
+      if (py < 0 || py >= fine.height) continue;
+      for (let col = 0; col < width; col += 1) {
+        const color = pixels[row * width + col];
+        const px = left + col;
+        if (color && px >= 0 && px < fine.width) fine.data.set(colors[color - 1], (py * fine.width + px) * 4);
+      }
+    }
+  };
+  paintRows(neckY, height, 0);
+  paintRows(0, neckY, breath);
+}

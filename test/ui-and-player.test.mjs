@@ -682,3 +682,42 @@ test('engine/ui/, engine/core/surface.mjs, and engine/player.mjs contain zero no
     assert.doesNotMatch(src, /import\s*\(\s*['"]node:/, `${rel} must not dynamically import node:* modules`);
   }
 });
+
+test('portrait layer composites between pixel art and UI, only on frames that use it, and rewinds to frame 0', () => {
+  const compositor = createStageCompositor(createMockCanvas(OUTPUT_WIDTH, OUTPUT_HEIGHT), {
+    createCanvas: (w, h) => createMockCanvas(w, h),
+  });
+  const meta = { slug: 'fine-demo', fps: 30, lang: 'vi', palette: 'xianxia_jade' };
+  const scene = (id, transitionIn, fill) => ({
+    id,
+    transitionIn,
+    hudTime: { icon: 'play', label: 'A' },
+    dialogue: '',
+    minDuration: 2,
+    draw(buf, state) {
+      if (fill) state.fineLayer().fillRect(100, 200, 60, 60, fill);
+    },
+  });
+  const episode = { scenes: [scene('a', 'none', '#ff0000'), scene('b', 'hard_cut', null), scene('c', 'zoom_dive', '#00ff00'), scene('d', 'glitch_rewind', null)] };
+  const timing = computeDefaultTiming(meta, episode);
+  const renderer = createEpisodeRenderer({ meta, episode, timing, compositor });
+  const at = (t) => {
+    compositor.outputCtx.ops.length = 0;
+    renderer.renderFrame(t);
+    return compositor.outputCtx.ops.filter((o) => o.op === 'drawImage').map((o) => o.src);
+  };
+  const finePixels = () => new Uint8ClampedArray(compositor.fineCtx.lastImageData.data);
+  const { pixelCanvas, fineCanvas, textCanvas } = compositor;
+
+  assert.deepEqual(at(0).map((c) => [pixelCanvas, fineCanvas, textCanvas].indexOf(c)), [0, 1, 2]);
+  const first = finePixels();
+  assert.deepEqual(at(timing.scenes[1].start + 1).map((c) => [pixelCanvas, fineCanvas, textCanvas].indexOf(c)), [0, 2]);
+
+  at(timing.scenes[2].start + 0.4);
+  const diving = finePixels();
+  at(timing.scenes[2].start + 1);
+  assert.notDeepEqual(diving, finePixels(), 'zoom_dive must move the portrait layer');
+
+  at(timing.scenes[3].end - 1 / 30);
+  assert.deepEqual(finePixels(), first, 'glitch_rewind must end on the portrait of frame 0');
+});

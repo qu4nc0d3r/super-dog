@@ -5,6 +5,7 @@
  *   kit.backdrop('dong_phu');
  *   kit.prop('binh_nho', { x: 118, y: 160 });
  *   kit.person('han_lap', { x: 48, y: 213, pose: 'cast', talking: state.isSpeaking });
+ *   kit.portrait('tan_tu', { expression: 'smile', talking: state.isSpeaking }); // close-up narrator
  *   kit.vignette();
  *
  * `t` and `seed` come from `state`; pass either to override it.
@@ -13,10 +14,11 @@
 import { BACKDROPS, drawVignette } from './backdrops.mjs';
 import { CAST, drawFlyingPerson, drawPerson } from './cast.mjs';
 import { EFFECTS } from './effects.mjs';
+import { PORTRAITS, drawPortrait } from './portraits.mjs';
 import { PROPS, drawPropWithOpacity } from './props.mjs';
 import { pick } from './tones.mjs';
 
-export { BACKDROPS, CAST, EFFECTS, PROPS };
+export { BACKDROPS, CAST, EFFECTS, PORTRAITS, PROPS };
 export { REALMS, realmMeter, realmValue } from './realms.mjs';
 export { T as XIANXIA_TONES } from './tones.mjs';
 
@@ -26,7 +28,7 @@ function requirePosition(what, id, { x, y }) {
   }
 }
 
-export function createXianxiaKit({ buf, t = 0, seed = 'xianxia' }) {
+export function createXianxiaKit({ buf, fineLayer, t = 0, beatTime, seed = 'xianxia' }) {
   if (!buf) throw new Error('createXianxiaKit requires a state with a PixelBuffer');
   return {
     backdrop(id, options = {}) {
@@ -37,6 +39,12 @@ export function createXianxiaKit({ buf, t = 0, seed = 'xianxia' }) {
     },
     flying(id, options) {
       drawFlyingPerson(buf, id, { t, ...options });
+    },
+    portrait(id, options) {
+      if (typeof fineLayer !== 'function') {
+        throw new Error('kit.portrait requires a state with fineLayer()');
+      }
+      drawPortrait(fineLayer(), id, { t, beatTime, ...options });
     },
     prop(id, options) {
       const { draw } = pick(PROPS, id, 'prop');

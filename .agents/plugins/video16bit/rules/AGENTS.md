@@ -5,6 +5,7 @@ Always-on constraints for authoring and editing 16-bit RPG vertical Short episod
 ## 1. Unified PixelBuffer & Pure Stateless `seek(t)` Contract
 
 - Every scene's `draw(buf, state)` must write exclusively into `buf` (`PixelBuffer(180, 320)`, where `state.buf === buf`) via `state.gfx` helpers and queue diagram labels via `state.ui.callout(...)`.
+- One exception: talking close-ups go through `kit.portrait(...)` (xianxia kit), which draws on the engine-owned `360×640` portrait layer between the pixel art and the UI. Never write to `state.fineLayer()` directly from episode code.
 - Never write directly to a raw `CanvasRenderingContext2D` or call `putImageData` from episode code.
 - `window.seek(t)` is invoked out of order across parallel `seek2mp4` workers. Every visual element, animation phase, particle position, and camera shake must be a pure, deterministic function of `(t, sceneTime, beatTime, beatProgress, seed)` — never use `Math.random()` or cross-frame mutable state (`x += vx * dt`).
 - Use deterministic helpers from `engine/core/random.mjs` (`seededValue`, `mulberry32`) and `engine/core/easing.mjs`.
@@ -13,10 +14,10 @@ Always-on constraints for authoring and editing 16-bit RPG vertical Short episod
 
 - Pick one of the 6 calibrated presets from `PALETTES` (`medical_anatomy`, `cosmic_space`, `tech_circuit`, `chemistry_heat`, `nature_earth`, `xianxia_jade`).
 - Foreground subjects must use **3-tone shading** (`shadow`, `mid`, `highlight` via `applyThreeToneShading` or hand-shaded sprites), or the shared 5-step helpers built on it (`state.gfx.character`, `molecule`, `cell`, `solid`, ...), and a **1px dark outline** (`palette.outline` via `applyAutoOutline` or `outlineHex`).
-- Draw people with `state.gfx.character(...)` so every episode shares one cast. Do not hand-draw a new human per episode.
+- Draw people with `state.gfx.character(...)` so every episode shares one cast, or `kit.portrait(...)` for a talking close-up in cultivation episodes. Do not hand-draw a new human per episode.
 - For cultivation (tu tiên) episodes, use the kit in `engine/gfx/xianxia/` before drawing your own, and never copy frames, costumes, or logos from the donghua.
 - Backgrounds and large regions must use **Bayer 4×4 dithering** (`state.gfx.ditherFill(...)`) or procedural organic surfaces (`state.gfx.surface(...)`). Never ship large flat unshaded rectangles or bare circles ("programmer art").
-- Pixel art is authored at `180×320` (`6×` nearest-neighbor upscale to `1080×1920`); UI/text renders on the separate `360×640` layer (`3×` integer upscale).
+- Pixel art is authored at `180×320` (`6×` nearest-neighbor upscale to `1080×1920`); portraits (`kit.portrait`) and UI/text render on separate `360×640` layers (`3×` integer upscale).
 
 ## 3. Shorts Safe Zone & Locked Vietnamese Pixel Typography
 

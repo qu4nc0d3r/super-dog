@@ -1,7 +1,7 @@
 /**
  * Shared 16-bit RPG Episode Player (`seek2mp4` bridge + Interactive Web Player).
  * Manages the unified PixelBuffer(180, 320) lifecycle, transitions (zoom_dive, glitch_rewind),
- * 360x640 UI layer compositing, and synchronous window.ready / window.__fx bootstrap.
+ * optional 360x640 portrait layer, 360x640 UI layer compositing, and synchronous window.ready / window.__fx bootstrap.
  * Pure browser- and Node-compatible ESM (zero node:* imports).
  */
 
@@ -9,6 +9,8 @@ import {
   DEFAULT_FPS,
   PIXEL_WIDTH,
   PIXEL_HEIGHT,
+  TEXT_WIDTH,
+  TEXT_HEIGHT,
 } from './core/constants.mjs';
 import { clamp } from './core/easing.mjs';
 import { normalizeEpisode } from './core/normalize.mjs';
@@ -18,7 +20,9 @@ import {
   PixelBuffer,
   getPalette,
   createGfxToolkit,
+  applyCameraToBuffer,
   drawZoomDiveTransition,
+  zoomDiveScale,
   applyGlitchRewind,
 } from './gfx/index.mjs';
 import {
@@ -76,6 +80,9 @@ export function drawSceneStage({ meta, episode, timing, t, palette, scratchCtx =
 
   const gfx = createGfxToolkit(buf, scratchCtx);
   const callouts = [];
+  // 360x640 portrait layer, created only when a scene draws on it
+  let fine = null;
+  const fineLayer = () => (fine ??= new PixelBuffer(TEXT_WIDTH, TEXT_HEIGHT));
   const ui = {
     callouts,
     callout(item) {
@@ -92,6 +99,7 @@ export function drawSceneStage({ meta, episode, timing, t, palette, scratchCtx =
     beat,
     meta,
     buf,
+    fineLayer,
     gfx,
     ui,
     palette,
@@ -102,7 +110,7 @@ export function drawSceneStage({ meta, episode, timing, t, palette, scratchCtx =
     scene.draw(buf, state);
   }
 
-  return { buf, state, callouts };
+  return { buf, fine, state, callouts };
 }
 
 /**
@@ -139,9 +147,10 @@ export function createEpisodeRenderer({
 
   let showSafeZone = Boolean(safeZone);
   let frame0Snapshot = null;
+  let frame0Fine = null;
 
   function renderPixelStage(t, { skipRewind = false } = {}) {
-    const { buf, state, callouts } = drawSceneStage({
+    const { buf, fine: sceneFine, state, callouts } = drawSceneStage({
       meta,
       episode: normalizedEpisode,
       timing,
@@ -149,6 +158,7 @@ export function createEpisodeRenderer({
       palette,
       scratchCtx: compositor.scratchCtx,
     });
+    let fine = sceneFine;
     const { scene, seed } = state;
     const timelineState = state;
 
@@ -162,6 +172,7 @@ export function createEpisodeRenderer({
       const diveWindow = Math.min(ZOOM_DIVE_INTRO_SEC, timelineState.sceneDuration);
       const diveProgress = diveWindow > 0 ? clamp(timelineState.sceneTime / diveWindow, 0, 1) : 0;
       drawZoomDiveTransition(buf, diveProgress, palette, `${seed}:zoom_dive`);
+      if (fine) applyCameraToBuffer(fine, { scale: zoomDiveScale(diveProgress) });
     } else if (!skipRewind && transitionIn === 'glitch_rewind' && frame0Snapshot) {
       const finalFrameThreshold =
         timelineState.sceneDuration > 0
@@ -172,20 +183,28 @@ export function createEpisodeRenderer({
           ? 1
           : clamp(timelineState.sceneProgress / finalFrameThreshold, 0, 1);
       applyGlitchRewind(buf, frame0Snapshot, rewindProgress, `${episodeSeed}:glitch_rewind`);
+      if (fine || frame0Fine) {
+        fine ??= new PixelBuffer(TEXT_WIDTH, TEXT_HEIGHT);
+        const target = frame0Fine ?? new PixelBuffer(TEXT_WIDTH, TEXT_HEIGHT);
+        applyGlitchRewind(fine, target, rewindProgress, `${episodeSeed}:glitch_rewind`, TEXT_WIDTH / PIXEL_WIDTH);
+      }
     }
 
-    return { buf, state, callouts };
+    return { buf, fine, state, callouts };
   }
 
   // Pre-render frame 0 snapshot once for seamless glitch_rewind looping
-  frame0Snapshot = renderPixelStage(0, { skipRewind: true }).buf.snapshot();
+  const frame0 = renderPixelStage(0, { skipRewind: true });
+  frame0Snapshot = frame0.buf.snapshot();
+  frame0Fine = frame0.fine;
 
   function renderFrame(t) {
     const safeT = Number.isFinite(Number(t)) ? Number(t) : 0;
-    const { buf, state, callouts } = renderPixelStage(safeT, { skipRewind: false });
+    const { buf, fine, state, callouts } = renderPixelStage(safeT, { skipRewind: false });
 
     // Single authoritative PixelBuffer blit onto pixelCtx
     buf.blitToContext(compositor.pixelCtx);
+    if (fine) fine.blitToContext(compositor.fineCtx);
 
     // Clear and draw crisp 360x640 UI layer
     compositor.clearText();
@@ -209,7 +228,7 @@ export function createEpisodeRenderer({
     }
 
     // Nearest-neighbor composite (6x pixel + 3x text) onto 1080x1920 outputCanvas
-    compositor.composite();
+    compositor.composite({ fine: Boolean(fine) });
     return state;
   }
 
