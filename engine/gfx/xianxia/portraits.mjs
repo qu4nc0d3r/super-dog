@@ -17,7 +17,7 @@ import tanTu from './portraits/tan-tu.mjs';
 import { pick } from './tones.mjs';
 
 /** Compiles the text art to colour indices (0 = transparent / unchanged). */
-function compile({ label, width, height, neckY, chars, colors, base, parts }) {
+function compile({ label, width, height, neckY, chars, colors, outfits, base, parts }) {
   const indexOf = new Map([...chars].map((c, i) => [c, i + 1]));
   const cells = (rows, x0, y0) =>
     rows.flatMap((row, y) =>
@@ -32,11 +32,18 @@ function compile({ label, width, height, neckY, chars, colors, base, parts }) {
     width,
     height,
     neckY,
-    colors: colors.map(parseHexColor),
+    outfits: dress(colors.map(parseHexColor), outfits),
     pixels,
     eyes: looks(parts.eyes),
     mouth: looks(parts.mouth),
   };
+}
+
+/** One palette per outfit: the cloth entries, from index `from` on, are swapped. */
+function dress(colors, { from, ...outfits } = {}) {
+  const entries = Object.entries(outfits);
+  if (!entries.length) return { default: colors };
+  return Object.fromEntries(entries.map(([id, cloth]) => [id, [...colors.slice(0, from), ...cloth.map(parseHexColor)]]));
 }
 
 export const PORTRAITS = { tan_tu: compile(tanTu), han_lap: compile(hanLap), mac_dai_phu: compile(macDaiPhu) };
@@ -63,6 +70,7 @@ function mouthShape(t, rest) {
  * @param {string} id
  * @param {object} [options] `x`, `y` are the bottom centre in 180x320 pixel-art units, like every
  *   other kit call. `expression` sets both eyes and mouth; `eyes` / `mouth` override one of them.
+ *   `outfit` picks the clothes for the period of the story (see the skill); the first one is the default.
  *   `flip` mirrors the bust so two people can face each other. `glow` ({ color, strength 0..1 })
  *   lights the bust from the side it faces.
  */
@@ -83,7 +91,7 @@ function drawTalkingArt(
   fine,
   art,
   id,
-  { x = 81.5, y = 217, t = 0, beatTime = Infinity, expression = 'neutral', eyes = expression, mouth = expression, talking = false, flip = false, glow } = {},
+  { x = 81.5, y = 217, t = 0, beatTime = Infinity, expression = 'neutral', eyes = expression, mouth = expression, talking = false, flip = false, glow, outfit = Object.keys(art.outfits)[0] } = {},
 ) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) {
     throw new Error(`xianxia portrait "${id}" requires numeric x and y`);
@@ -91,7 +99,8 @@ function drawTalkingArt(
   pick(art.eyes, eyes, 'portrait eyes');
   pick(art.mouth, mouth, 'portrait mouth');
 
-  const { width, height, neckY, colors } = art;
+  const { width, height, neckY } = art;
+  const colors = pick(art.outfits, outfit, 'outfit');
   const light = glow && parseHexColor(glow.color);
   const pixels = art.pixels.slice();
   for (const [at, color] of art.eyes[eyes !== 'shock' && isBlinking(t) ? 'closed' : eyes]) pixels[at] = color;

@@ -11,6 +11,8 @@
  * He made his move only once Hàn Lập had progressed in Trường Xuân Công.
  * Channel's own reading: why the teaching had to be real, the poison as a second layer of the scheme,
  * and weighing the real teaching against the real harm.
+ * Period and clothes: Hàn Lập is Mặc đại phu's apprentice, so plain brown and grey cloth (mon_do);
+ * Mặc đại phu wears a senior physician's dark robe.
  * Lines are our own retelling, not quotes. Costumes take colours and layers from the show, with our own motifs.
  * Pure stateless seek(t): no Math.random(), no cross-frame state.
  */
@@ -18,6 +20,8 @@
 import { clamp, easeOutCubic, lerp } from '../../engine/core/easing.mjs';
 import { createXianxiaKit } from '../../engine/gfx/xianxia/index.mjs';
 
+// He is still a poor apprentice here, not yet a cultivator with fine robes
+const HAN_LAP_OUTFIT = 'mon_do';
 const SOUL = '#c46bff';
 const SOUL_CORE = '#f6e4ff';
 
@@ -35,7 +39,7 @@ const line = (id, who, expression, backdrop, dialogue, ttsText, extra = {}) => (
   draw(buf, state) {
     const kit = createXianxiaKit(state);
     kit.backdrop(backdrop);
-    kit.portrait(who, { expression, talking: state.isSpeaking });
+    kit.portrait(who, { expression, talking: state.isSpeaking, ...(who === 'han_lap' && { outfit: HAN_LAP_OUTFIT }) });
   },
 });
 
@@ -46,7 +50,7 @@ function drawLesson(buf, state) {
   kit.effect('linh_khi', { x: 118, y: 140, radius: 52 });
   kit.vignette();
   kit.figure('mac_dai_phu', { x: 42, expression: 'smile', talking: state.isSpeaking });
-  kit.figure('han_lap', { x: 118, flip: true, eyes: 'closed', glow: { color: '#a4f5bc', strength: 0.3 } });
+  kit.figure('han_lap', { outfit: HAN_LAP_OUTFIT, x: 118, flip: true, eyes: 'closed', glow: { color: '#a4f5bc', strength: 0.3 } });
   kit.prop('ngoc_gian', { x: 80, y: 100 + Math.sin(state.t * 2.2) * 2, scale: 0.8, active: 1 });
 }
 
@@ -58,7 +62,7 @@ function drawHarvest(buf, state) {
   kit.effect('dot_pha', { x: 116, y: 214, progress: clamp(p * 1.4, 0, 1), height: 170, color: '#a4f5bc', core: '#f4fff0' });
   kit.vignette();
   kit.figure('mac_dai_phu', { x: 42, eyes: p < 0.5 ? 'think' : 'angry', mouth: 'smile' });
-  kit.figure('han_lap', { x: 116, flip: true, y: 213 - 8 * clamp(p * 2, 0, 1), ground: 213, eyes: p < 0.5 ? 'closed' : 'think', mouth: 'neutral', talking: state.isSpeaking, glow: { color: '#a4f5bc', strength: 0.4 * clamp(p * 2, 0, 1) } });
+  kit.figure('han_lap', { outfit: HAN_LAP_OUTFIT, x: 116, flip: true, y: 213 - 8 * clamp(p * 2, 0, 1), ground: 213, eyes: p < 0.5 ? 'closed' : 'think', mouth: 'neutral', talking: state.isSpeaking, glow: { color: '#a4f5bc', strength: 0.4 * clamp(p * 2, 0, 1) } });
   state.ui.callout(p < 0.5
     ? { label: 'LUYỆN CÓ THÀNH TỰU', targetX: 116, targetY: 62, labelX: 92, labelY: 44, color: '#a4f5bc' }
     : { label: 'CƯỚP THÂN XÁC', targetX: 116, targetY: 56, labelX: 92, labelY: 42, color: '#f77ea3' });
@@ -75,7 +79,7 @@ function drawStrike(buf, state) {
   kit.backdrop('dong_phu');
   kit.effect('linh_khi', { x: 122, y: 130, radius: 78, count: 90, color: SOUL, core: SOUL_CORE });
   kit.vignette();
-  kit.figure('han_lap', { x: 121 + Math.sin(t * 38) * 0.8 * taken, y: 213 - lift, ground: 213, flip: true, pose: 'recoil', expression: 'shock', glow: { color: SOUL, strength: 0.2 + 0.45 * taken } });
+  kit.figure('han_lap', { outfit: HAN_LAP_OUTFIT, x: 121 + Math.sin(t * 38) * 0.8 * taken, y: 213 - lift, ground: 213, flip: true, pose: 'recoil', expression: 'shock', glow: { color: SOUL, strength: 0.2 + 0.45 * taken } });
   kit.figure('mac_dai_phu', { x: 46, pose: 'strike', eyes: 'angry', mouth: 'angry', talking: state.isSpeaking, glow: { color: SOUL, strength: 0.25 } });
   kit.soulStream({ x: 88, y: 116, x2: 116, y2: 116 - lift, reach });
 }
@@ -89,7 +93,7 @@ function drawFail(buf, state) {
   kit.effect('ho_thuan', { x: 116, y: 140, radius: 60, hit: p });
   kit.vignette();
   kit.figure('mac_dai_phu', { x: 46 - back, pose: 'recoil', expression: 'shock' });
-  kit.figure('han_lap', { x: 119, flip: true, pose: 'strike', expression: 'angry', glow: { color: '#8ce8ff', strength: 0.45 * (1 - p) } });
+  kit.figure('han_lap', { outfit: HAN_LAP_OUTFIT, x: 119, flip: true, pose: 'strike', expression: 'angry', glow: { color: '#8ce8ff', strength: 0.45 * (1 - p) } });
   kit.soulStream({ x: 62, y: 118, x2: 88, y2: 118, shatter: clamp(p * 1.3, 0.01, 1) });
   state.ui.callout({ label: 'ĐOẠT XÁ THẤT BẠI', targetX: 76, targetY: 112, labelX: 90, labelY: 44, color: '#ffd268' });
 }
@@ -105,7 +109,7 @@ function drawPoison(buf, state) {
   }
   kit.prop('dan_duoc', { x: 122, y: 122 + Math.sin(t * 2.4) * 2, scale: 1.3, count: 1, grade: sick ? 'huyet' : 'luc' });
   kit.vignette();
-  kit.figure('han_lap', { x: 52, eyes: sick ? 'closed' : 'think', mouth: 'neutral', talking: state.isSpeaking, glow: { color: '#8fdc3c', strength: sick ? 0.5 : 0.15 } });
+  kit.figure('han_lap', { outfit: HAN_LAP_OUTFIT, x: 52, eyes: sick ? 'closed' : 'think', mouth: 'neutral', talking: state.isSpeaking, glow: { color: '#8fdc3c', strength: sick ? 0.5 : 0.15 } });
   if (!sick) state.ui.callout({ label: 'THUỐC GIẢI: NHÀ HỌ MẶC', targetX: 122, targetY: 106, labelX: 80, labelY: 72, color: '#a4f5bc' });
 }
 

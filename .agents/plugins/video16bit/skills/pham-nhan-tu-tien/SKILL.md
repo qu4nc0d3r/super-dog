@@ -32,6 +32,16 @@ Tập `pham-nhan-tu-tien` thuộc trang "Giải Mã Quanh Ta". Muốn làm lại
 
 **Một nét vẽ cho cả tập:** cảnh hành động, kể chuyện vẽ **cả người** bằng `kit.figure`; cảnh đối thoại vẽ **nửa người** bằng `kit.portrait`. Hai hàm này cùng một nét. Không dùng `kit.person` hay `kit.flying` (người nhỏ đầu to), vì đặt cạnh chân dung sẽ lệch hẳn phong cách. `npm test` kiểm tra điều này.
 
+**Trang phục theo giai đoạn và hoàn cảnh:** xác định cảnh diễn ra lúc nào, người đó đang giàu hay nghèo, học trò hay tu sĩ, rồi mới chọn `outfit`. Ghi lựa chọn vào dòng `Period and clothes:` ở đầu `scenes.mjs`. Trong một giai đoạn, mọi cảnh (cả người lẫn nửa người) mặc cùng một bộ; nhảy giai đoạn thì đổi bộ.
+
+| `outfit` của Hàn Lập | Giai đoạn | Trông thế nào |
+| --- | --- | --- |
+| `mon_do` | Thất Huyền Môn, học trò Mặc đại phu, nhặt được bình | Áo vải nâu, lót xám, không thêu, không viền vàng |
+| `hoang_phong` | Đệ tử Hoàng Phong Cốc, trông vườn thuốc, cấm địa | Áo vàng nhạt, lót vàng đất, đai sẫm |
+| `tu_si` (mặc định) | Về sau, đã là tu sĩ có vị thế; hoặc tập nói chung không gắn giai đoạn | Áo lam, lót xanh ngọc, viền vàng |
+
+Mặc đại phu chỉ có bộ `thay_thuoc` (áo than chì, cổ đỏ), hợp thân phận thầy thuốc bề trên. Tán tu luôn mặc đồ lãng khách. Giai đoạn hoặc cảnh ngộ chưa có bộ phù hợp (bị thương, cải trang, dự lễ) thì thêm một bảng màu vào `outfits` theo [new-portrait.md](references/new-portrait.md), đừng mặc tạm bộ sai.
+
 Tán tu hỏi, Hàn Lập đáp: mỗi nhịp một chân dung, đổi người thì đổi cảnh bằng `hard_cut`. `hudTime.label` ghi tên người đang nói, vì khung thoại không hiện tên. Mỗi tập chỉ có một giọng đọc (`tts.voice`), nên câu chữ phải đủ khác để nghe ra ai đang nói.
 
 ## Khung một tập (35–50 giây, 8–13 nhịp)
@@ -138,10 +148,13 @@ Chạy được ngay. Giữ cấu trúc, thay nội dung và thêm nhịp cho đ
  * Episode (Vietnamese): vì sao Hàn Lập giấu kín chiếc bình?
  * Hook candidates: (1) someone nearly sees the bottle, chosen: danger right now, readable on mute;
  * (2) the herbs ripen overnight; (3) Tán tu brags at the market.
+ * Period and clothes: Thất Huyền Môn, a poor apprentice in plain brown cloth (mon_do).
  * Story facts used: he found a bottle that ripens spirit herbs; he keeps a low profile.
  * Lines are our own retelling, not quotes. Costumes and props are original designs.
  */
 import { createXianxiaKit, realmMeter } from '../../engine/gfx/xianxia/index.mjs';
+
+const HAN_LAP_OUTFIT = 'mon_do';
 
 /** One close-up line. The HUD label names the speaker. */
 const line = (id, who, expression, backdrop, dialogue, ttsText, extra = {}) => ({
@@ -157,7 +170,7 @@ const line = (id, who, expression, backdrop, dialogue, ttsText, extra = {}) => (
   draw(buf, state) {
     const kit = createXianxiaKit(state);
     kit.backdrop(backdrop);
-    kit.portrait(who, { expression, talking: state.isSpeaking });
+    kit.portrait(who, { expression, talking: state.isSpeaking, ...(who === 'han_lap' && { outfit: HAN_LAP_OUTFIT }) });
   },
 });
 
@@ -168,7 +181,7 @@ function drawBottleNight(buf, state) {
   kit.effect('linh_khi', { x: 132, y: 128, radius: 44 });
   kit.prop('binh_nho', { x: 132, y: 128 + Math.sin(state.t * 2.4) * 2, scale: 1.2 });
   kit.vignette();
-  kit.figure('han_lap', { x: 60, pose: 'recoil', glow: { color: '#a4f5bc', strength: 0.3 } });
+  kit.figure('han_lap', { outfit: HAN_LAP_OUTFIT, x: 60, pose: 'recoil', glow: { color: '#a4f5bc', strength: 0.3 } });
 }
 
 export const episode = {
@@ -212,6 +225,7 @@ Ngoài 5 điểm của `video16bit`:
 - [ ] Tắt tiếng vẫn hiểu ai đang nói (nhãn HUD) và câu trả lời là gì.
 - [ ] Cú mở đầu là khoảnh khắc điểm cao nhất, đang diễn ra ngay khung đầu, chưa lộ kết quả; ba ứng viên đã ghi lại.
 - [ ] Câu thoại cuối cùng mời theo dõi kênh TikTok Thế Giới Donghua (`npm test` kiểm tra).
+- [ ] Trang phục đúng giai đoạn và hoàn cảnh, giống nhau giữa cảnh cả người và nửa người.
 - [ ] Cảnh hành động có cả người (`kit.figure`), cảnh đối thoại nửa người (`kit.portrait`), không có người nhỏ `kit.person`; ảnh bìa có nét mặt mạnh.
 - [ ] `channel` là `donghua`; dấu bản quyền hiện "THẾ GIỚI DONGHUA".
 - [ ] Bản đưa duyệt nói rõ phần nào là dữ kiện truyện, phần nào là nhận định của kênh.

@@ -283,6 +283,19 @@ test('pham-nhan-tu-tien skill lists exactly the assets the xianxia kit offers', 
   }
 });
 
+test('every pose of a person has the same outfits, all listed in the skill', () => {
+  const content = fs.readFileSync(path.join(STORY_SKILL_DIR, 'SKILL.md'), 'utf8');
+  for (const [id, poses] of Object.entries(FIGURES)) {
+    const outfits = Object.keys(poses.stand.outfits);
+    for (const [pose, art] of Object.entries(poses)) {
+      assert.deepEqual(Object.keys(art.outfits), outfits, `${id}/${pose}`);
+      assert.equal(new Set(Object.values(art.outfits).map((colors) => colors.length)).size, 1, `${id}/${pose}: every outfit replaces every cloth colour`);
+    }
+    for (const outfit of outfits) assert.ok(content.includes(`\`${outfit}\``), `Missing outfit ${outfit} in the skill`);
+    if (outfits.length > 1) assert.deepEqual(Object.keys(PORTRAITS[id].outfits), outfits, `${id}: portrait and figures dress alike`);
+  }
+});
+
 test('pham-nhan-tu-tien starter scenes normalize into a valid episode', async () => {
   const content = fs.readFileSync(path.join(STORY_SKILL_DIR, 'SKILL.md'), 'utf8');
   const [, code] = content.match(/```js\n([\s\S]*?)```/);
@@ -353,6 +366,12 @@ test('donghua episodes keep one art style, open on the action and end by invitin
     assert.ok(opening.dialogue ?? opening.beats?.[0].dialogue, `${name}: the hook needs a spoken line`);
     assert.match(opening.draw.toString(), /\.(prop|effect|soulStream)\(/, `${name}: the hook shows an action or evidence, not only a face`);
     assert.doesNotMatch(text, /kit\.(person|flying)\(/, `${name}: draw people with kit.figure or kit.portrait so the art style matches`);
+    if (/'han_lap'/.test(text)) {
+      assert.match(text, /Period and clothes:/, `${name}: record the period and why the clothes fit it`);
+      for (const [call] of text.matchAll(/kit\.(?:portrait|figure)\((?:'han_lap'|who),[^\n]*/g)) {
+        assert.match(call, /outfit/, `${name}: choose Hàn Lập's outfit for the period: ${call}`);
+      }
+    }
     assert.equal(episode.scenes.at(-1).draw, opening.draw, `${name}: the rewind returns to the hook`);
     const last = episode.scenes.flatMap((scene) => scene.beats ?? [scene]).filter((b) => b.dialogue).at(-1);
     assert.match(last.dialogue, /THEO DÕI.*TIKTOK.*THẾ GIỚI DONGHUA/, `${name}: end with the follow line`);

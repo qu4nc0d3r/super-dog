@@ -21,3 +21,7 @@ Kết quả: `engine/gfx/xianxia/figures/<id>-<dáng>.mjs`, cùng định dạng
 3. Mọi dáng dùng chung một khung 200×298, tâm người ở cột 100, đế giày ở hàng cuối. Làm đủ ba dáng `stand`, `strike`, `recoil` cho mỗi người.
 4. Dưới 95 màu, xuất ra tranh chữ. Không commit ảnh tham khảo.
 5. Kiểm tra trong cảnh thật: tay nối liền tay áo, cổ áo ôm cổ, hai người không đè mặt nhau, chân cùng vạch đất, nằm trong vùng an toàn.
+
+## Thêm trang phục cho một giai đoạn
+
+Trang phục chỉ là đổi màu, nên không bao giờ lệch nét. Trong mỗi tệp tranh chữ của nhân vật, `outfits.from` là vị trí bắt đầu các màu vải trong `colors`; mỗi bộ là một danh sách màu thay thế, đúng số lượng và thứ tự đó. Thêm bộ mới với cùng một tên vào chân dung và mọi dáng cả người, rồi thêm một dòng vào bảng trang phục trong `SKILL.md`. Chọn màu theo thân phận lúc đó: nghèo thì vải trơn tối màu, có vị thế mới có viền vàng.
