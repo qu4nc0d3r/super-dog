@@ -6,7 +6,7 @@
  */
 
 import { seededValue } from '../../core/random.mjs';
-import { HAIR_BACK, HAIR_FRONT, paintHair, paintScalp, shadeHair } from './hair3d.mjs';
+import { BUN, HAIR_BACK, HAIR_FRONT, paintHair, paintScalp, shadeHair } from './hair3d.mjs';
 import { poseHead, renderHead } from './head3d.mjs';
 
 export const PIXEL3D_WIDTH = 360;
@@ -416,12 +416,35 @@ function paintRobes(ctx) {
   }
 }
 
+/** Hairpin through the topknot; the hair covers its middle. */
 function paintPin(ctx) {
-  line(ctx, 'M-420,-228L-330,-206', '#33587a', 20);
-  line(ctx, 'M-424,-232L-330,-210', '#e4f3f8', 12);
-  line(ctx, 'M370,-46L496,-12', '#33587a', 18);
-  line(ctx, 'M370,-50L496,-16', '#ffffff', 10);
-  airbrush(ctx, null, [['M-450,-234a22,18 0 1 0 44,0a22,18 0 1 0 -44,0Z', '#e4f3f8', 2]]);
+  line(ctx, 'M-176,-522L214,-556', '#33587a', 19);
+  line(ctx, 'M-176,-526L214,-560', '#b9d3e0', 13);
+  line(ctx, 'M-170,-530L210,-563', '#ffffff', 5);
+  airbrush(ctx, null, [
+    ['M-206,-523a21,18 0 1 0 42,0a21,18 0 1 0 -42,0Z', '#33587a', 1],
+    ['M-203,-526a18,15 0 1 0 36,0a18,15 0 1 0 -36,0Z', '#e4f3f8', 2],
+  ]);
+}
+
+/** Small gold crown clasped around the base of the topknot. */
+function paintCrown(ctx) {
+  const plate = path('M-86,-470C-60,-452 76,-452 102,-470L96,-506C80,-496 66,-500 56,-520C44,-508 34,-520 8,-562C-18,-520 -28,-508 -40,-520C-50,-500 -64,-496 -80,-506Z');
+  ctx.fillStyle = '#c2ad7e';
+  ctx.fill(plate);
+  airbrush(ctx, plate, [
+    ['M-90,-510L-50,-520L-44,-450L-90,-450Z', '#6e5c3c', 12, 0.9],
+    ['M20,-560L60,-520L84,-500L70,-466L30,-480Z', '#fffaf0', 9, 0.85],
+    ['M-90,-474C-60,-456 76,-456 106,-474L104,-440L-90,-440Z', '#6e5c3c', 5, 0.9],
+  ]);
+  line(ctx, 'M-80,-486C-56,-470 72,-470 96,-486', '#fffaf0', 5, 0.9);
+  ctx.strokeStyle = '#33240f';
+  ctx.lineWidth = 5;
+  ctx.stroke(plate);
+  airbrush(ctx, null, [
+    ['M8,-528C22,-514 22,-498 8,-484C-6,-498 -6,-514 8,-528Z', '#0f5a4c', 0],
+    ['M8,-520C16,-512 17,-502 9,-494C2,-502 2,-512 8,-520Z', '#5fd6b4', 2],
+  ]);
 }
 
 /**
@@ -456,10 +479,21 @@ export function paintHanLap3d(ctx, { x, y, t = 0, talking = false, scale = 1, ya
   paintRobes(ctx);
   ctx.restore();
   paintScalp(ctx, pose);
-  follow([0, -200, 200], () => paintPin(ctx));
-  follow([330, 80, 230], () => paintEar(ctx));
+  follow(BUN, () => paintPin(ctx));
+  const ears = [-1, 1].map((side) => {
+    follow([side * 330, 80, 230], () => {
+      // Set close to the head, tucked under the edge of the face
+      ctx.scale(side, 1);
+      ctx.translate(66, 22);
+      ctx.scale(0.76, 0.8);
+      paintEar(ctx);
+    });
+    const [ex, ey] = poseHead([side * 318, 106, 230], pose);
+    return { x: ex, y: ey, rx: 40, ry: 92, z: 190 };
+  });
   const face = paintFace(ctx, t, talking, pose, gaze);
-  paintHair(ctx, hair, HAIR_FRONT, face, makeCanvas);
+  paintHair(ctx, hair, HAIR_FRONT, face, makeCanvas, ears);
+  follow(BUN, () => paintCrown(ctx));
   ctx.restore();
 }
 

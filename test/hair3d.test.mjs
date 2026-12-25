@@ -20,17 +20,12 @@ test('every strand is finite', () => {
   assert.ok(shadeHair({ yaw: 0.3, pitch: 0.1 }).colors.every(Number.isFinite));
 });
 
-test('neighbouring roots give neighbouring strands on each side of the parting', () => {
-  for (const kind of [0, 1]) {
-    for (const [from, to] of [[0.03, 0.55], [0.58, 0.97]]) {
-      for (const v of [0, 0.4, 0.9]) {
-        for (let u = from; u < to; u += 0.01) {
-          const [a, b] = [flow(kind, u, v), flow(kind, u + 0.002, v)];
-          for (const p of [0, 1, a.length - 1]) {
-            const q = p === a.length - 1 ? b.length - 1 : p;
-            assert.ok(Math.hypot(...a[p].map((x, k) => x - b[q][k])) < 40, `kind ${kind} u ${u.toFixed(2)} v ${v} point ${p}`);
-          }
-        }
+test('neighbouring roots give neighbouring strands', () => {
+  for (const kind of [0, 1, 2]) {
+    for (const v of [0, 0.4, 0.9]) {
+      for (let u = 0.01; u < 0.98; u += 0.01) {
+        const [a, b] = [flow(kind, u, v), flow(kind, u + 0.002, v)];
+        a.forEach((p, n) => assert.ok(Math.hypot(...p.map((x, k) => x - b[n][k])) < 40, `kind ${kind} u ${u.toFixed(2)} v ${v} point ${n}`));
       }
     }
   }
