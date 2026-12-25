@@ -19,9 +19,14 @@ import { pick } from './tones.mjs';
 /** Compiles the text art to colour indices (0 = transparent / unchanged). */
 function compile({ label, width, height, neckY, chars, colors, outfits, base, parts }) {
   const indexOf = new Map([...chars].map((c, i) => [c, i + 1]));
+  const colorOf = (c) => {
+    const index = indexOf.get(c);
+    if (!index || index > colors.length) throw new Error(`xianxia art "${label}": "${c}" has no colour, so it would vanish`);
+    return index;
+  };
   const cells = (rows, x0, y0) =>
     rows.flatMap((row, y) =>
-      [...row].flatMap((c, x) => (c === '.' ? [] : [[(y0 + y) * width + x0 + x, indexOf.get(c)]])),
+      [...row].flatMap((c, x) => (c === '.' ? [] : [[(y0 + y) * width + x0 + x, colorOf(c)]])),
     );
   const pixels = new Uint8Array(width * height);
   for (const [at, color] of cells(base, 0, 0)) pixels[at] = color;

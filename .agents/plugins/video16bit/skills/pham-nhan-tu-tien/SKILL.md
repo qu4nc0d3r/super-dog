@@ -30,7 +30,7 @@ Tập `pham-nhan-tu-tien` thuộc trang "Giải Mã Quanh Ta". Muốn làm lại
 | **Mặc đại phu** | Sư phụ, kẻ mưu đoạt xá | Trang trọng, đậm Hán Việt, xưng "lão phu" | `kit.portrait('mac_dai_phu')`: tóc búi bạc, râu dê, áo than chì, cổ đỏ thẫm, viền đồng |
 | Nam Cung Uyển, trưởng lão, đệ tử, ma tu | Vai phụ | Giọng cổ trang, trang trọng; một câu là đủ | Chưa có chân dung: kể qua lời người khác và đạo cụ, hoặc làm chân dung trước theo `new-portrait.md` |
 
-**Một nét vẽ cho cả tập:** cảnh hành động, kể chuyện vẽ **cả người** bằng `kit.figure`; cảnh đối thoại vẽ **nửa người** bằng `kit.portrait`. Hai hàm này cùng một nét. Không dùng `kit.person` hay `kit.flying` (người nhỏ đầu to), vì đặt cạnh chân dung sẽ lệch hẳn phong cách. `npm test` kiểm tra điều này.
+**Một nét vẽ cho cả tập:** cảnh hành động, kể chuyện vẽ **cả người** bằng `kit.figure`; cảnh đối thoại vẽ **nửa người** bằng `kit.portrait`. Hình toàn thân là nhân vật game đơn giản, đầu chỉ cần na ná chân dung và cân với thân. Không dùng `kit.person` hay `kit.flying` (người nhỏ đầu to), vì đặt cạnh chân dung sẽ lệch hẳn phong cách. `npm test` kiểm tra điều này.
 
 **Trang phục theo giai đoạn và hoàn cảnh:** xác định cảnh diễn ra lúc nào, người đó đang giàu hay nghèo, học trò hay tu sĩ, rồi mới chọn `outfit`. Ghi lựa chọn vào dòng `Period and clothes:` ở đầu `scenes.mjs`. Trong một giai đoạn, mọi cảnh (cả người lẫn nửa người) mặc cùng một bộ; nhảy giai đoạn thì đổi bộ.
 

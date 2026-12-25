@@ -179,6 +179,7 @@ test('every full figure draws head to toe in every expression, repeatably, insid
           assert.ok(px >= 16 && px < 306, `${id}/${pose}/${expression} leaves the Safe Zone at x ${px}`);
           rows.push(Math.floor((i >> 2) / 360));
         }
+        assert.ok(rows.length > 12000, `${id}/${pose} has holes: only ${rows.length} pixels drawn`);
         assert.equal(rows.at(-1), 425, `${id}/${pose} must stand on the shared ground line`);
         assert.ok(rows[0] >= 60 && rows.at(-1) - rows[0] > 280, `${id}/${pose} must show the whole person`);
       }

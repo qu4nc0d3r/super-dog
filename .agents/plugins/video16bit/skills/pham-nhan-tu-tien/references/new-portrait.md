@@ -16,7 +16,7 @@ Trang phục: lấy màu và số lớp áo từ bản donghua, tự vẽ hoa v�
 
 Kết quả: `engine/gfx/xianxia/figures/<id>-<dáng>.mjs`, cùng định dạng, đăng ký trong `FIGURES` ở `portraits.mjs`.
 
-1. Lấy đầu từ chân dung (đủ 8 nét mặt), thu còn khoảng 36%. Bỏ phần cổ áo, chỉ giữ đầu, cổ và râu.
+1. Vẽ đầu riêng cho hình toàn thân, đừng thu nhỏ đầu của chân dung. Đầu chỉ na ná: giữ vài dấu hiệu nhận ra người (búi tóc, trâm, râu, màu tóc), nét và mảng màu đơn giản như thân áo. Mặt cao khoảng 45 hàng trên thân 298 hàng, cổ ngắn. Đủ 8 nét mặt, chỉ đổi mày, mắt, miệng.
 2. Vẽ thân bằng mảng màu sạch: áo ngoài, áo trong, cổ áo, viền, đai. Mỗi mảng 3 đến 4 sắc độ, vài nếp gấp, viền tối 1 pixel. Không vẽ hoa văn li ti: thu nhỏ sẽ thành rối. Chỉ cần na ná bản donghua về màu và lớp áo.
 3. Mọi dáng dùng chung một khung 200×298, tâm người ở cột 100, đế giày ở hàng cuối. Làm đủ ba dáng `stand`, `strike`, `recoil` cho mỗi người.
 4. Dưới 95 màu, xuất ra tranh chữ. Không commit ảnh tham khảo.
