@@ -57,26 +57,27 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
   <div class="grid cast" id="cast"></div></section>
 <section class="band"><div class="hero">
   <div>
-    <h2>Cận cảnh: Tán tu</h2>
-    <p>Người dẫn chuyện, vẽ mịn gấp đôi các hình còn lại. Mắt và miệng đổi riêng, tự chớp mắt, thở và mấp máy khi nói.</p>
+    <h2>Cận cảnh</h2>
+    <p>Nhân vật nói chuyện, vẽ mịn gấp đôi các hình còn lại. Mắt và miệng đổi riêng, tự chớp mắt, thở và mấp máy khi nói.</p>
+    <fieldset id="who"><legend>Nhân vật</legend></fieldset>
     <fieldset id="eyes"><legend>Mắt</legend></fieldset>
     <fieldset id="mouth"><legend>Miệng</legend></fieldset>
     <fieldset id="talk"><legend>Đang nói</legend></fieldset>
   </div>
-  <canvas id="portrait" width="1080" height="1920" role="img" aria-label="Tán tu nói chuyện cận cảnh"></canvas>
+  <canvas id="portrait" width="1080" height="1920" role="img" aria-label="Nhân vật nói chuyện cận cảnh"></canvas>
 </div></section>
 <section class="band deep"><h2>Bối cảnh</h2><div class="grid tall" id="backdrops"></div></section>
 <section class="band"><h2>Đạo cụ</h2><div class="grid cast" id="props"></div></section>
 <section class="band deep"><h2>Hiệu ứng</h2><div class="grid tall" id="effects"></div></section>
 <script type="module">
 import { PixelBuffer, getPalette } from './gfx/index.mjs';
-import { BACKDROPS, CAST, EFFECTS, PROPS, createXianxiaKit, realmMeter } from './gfx/xianxia/index.mjs';
+import { BACKDROPS, CAST, EFFECTS, PORTRAITS, PROPS, createXianxiaKit, realmMeter } from './gfx/xianxia/index.mjs';
 import { createStageCompositor } from './core/surface.mjs';
 import { drawCallouts, drawDialogueBox, drawHud, drawWatermark } from './ui/index.mjs';
 
 const $ = (id) => document.getElementById(id);
 const palette = getPalette('xianxia_jade');
-const pick = { scene: 'dong_phu', pose: 'idle', face: 'neutral', eyes: 'neutral', mouth: 'neutral', talk: 'yes' };
+const pick = { scene: 'dong_phu', pose: 'idle', face: 'neutral', who: 'tan_tu', eyes: 'neutral', mouth: 'neutral', talk: 'yes' };
 const tiles = new Map();
 const visible = new Set();
 const seen = new IntersectionObserver((entries) => {
@@ -127,6 +128,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 choices('scene', labels(BACKDROPS));
 choices('pose', { idle: 'Đứng', seal: 'Kết ấn', cast: 'Tung chiêu', meditate: 'Ngồi thiền', flying: 'Bay trên kiếm', think: 'Suy nghĩ', wave: 'Vẫy tay' });
 const looks = { neutral: 'Bình thường', smile: 'Cười', shock: 'Sốc', angry: 'Giận', think: 'Suy tư', closed: 'Nhắm / mím' };
+choices('who', labels(PORTRAITS));
 choices('eyes', looks);
 choices('mouth', looks);
 choices('talk', { yes: 'Có', no: 'Không' });
@@ -166,7 +168,7 @@ register($('portrait'), (t) => {
   const fine = new PixelBuffer(360, 640);
   const kit = createXianxiaKit({ buf, fineLayer: () => fine, t, seed: 'close' });
   kit.backdrop(pick.scene);
-  kit.portrait('tan_tu', { eyes: pick.eyes, mouth: pick.mouth, talking: pick.talk === 'yes' });
+  kit.portrait(pick.who, { eyes: pick.eyes, mouth: pick.mouth, talking: pick.talk === 'yes' });
   buf.blitToContext(close.pixelCtx);
   fine.blitToContext(close.fineCtx);
   close.clearText();

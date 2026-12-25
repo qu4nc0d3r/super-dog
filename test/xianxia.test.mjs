@@ -131,22 +131,21 @@ test('the channel mark follows meta.channel and rejects unknown channels', () =>
   assert.ok(ctx.ops.some((o) => o.text === 'DONGHUA'));
 });
 
-const paintPortrait = (options, state = {}) => {
+const paintPortrait = (options, state = {}, id = 'tan_tu') => {
   const fine = new PixelBuffer(360, 640);
   const kit = createXianxiaKit({ buf: new PixelBuffer(180, 320), fineLayer: () => fine, t: 1, ...state });
-  kit.portrait('tan_tu', options);
+  kit.portrait(id, options);
   return fine;
 };
 const samePixels = (a, b) => Buffer.from(a.data).equals(Buffer.from(b.data));
 
-test('every pair of portrait eyes and mouth draws, repeatably and inside the Safe Zone', () => {
-  const { eyes, mouth } = PORTRAITS.tan_tu;
+for (const [id, { eyes, mouth }] of Object.entries(PORTRAITS)) test(`every pair of ${id} portrait eyes and mouth draws, repeatably and inside the Safe Zone`, () => {
   assert.deepEqual(Object.keys(eyes), Object.keys(mouth));
   const seen = new Set();
   for (const e of Object.keys(eyes)) {
     for (const m of Object.keys(mouth)) {
-      const a = paintPortrait({ eyes: e, mouth: m });
-      assert.ok(samePixels(a, paintPortrait({ eyes: e, mouth: m })), `${e}/${m} must be deterministic`);
+      const a = paintPortrait({ eyes: e, mouth: m }, {}, id);
+      assert.ok(samePixels(a, paintPortrait({ eyes: e, mouth: m }, {}, id)), `${e}/${m} must be deterministic`);
       seen.add(Buffer.from(a.data).toString('latin1'));
       for (let i = 3; i < a.data.length; i += 4) {
         if (!a.data[i]) continue;

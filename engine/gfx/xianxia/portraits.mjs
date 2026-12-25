@@ -5,6 +5,7 @@
  */
 
 import { parseHexColor } from '../palettes.mjs';
+import hanLap from './portraits/han-lap.mjs';
 import tanTu from './portraits/tan-tu.mjs';
 import { pick } from './tones.mjs';
 
@@ -31,7 +32,7 @@ function compile({ label, width, height, neckY, chars, colors, base, parts }) {
   };
 }
 
-export const PORTRAITS = { tan_tu: compile(tanTu) };
+export const PORTRAITS = { tan_tu: compile(tanTu), han_lap: compile(hanLap) };
 
 const isBlinking = (t) => (((t + 0.9) % 2.7) + 2.7) % 2.7 < 0.12;
 
