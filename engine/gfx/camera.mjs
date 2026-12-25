@@ -100,6 +100,11 @@ export function applyCameraToBuffer(buf, transform, bgHex = null) {
   return buf;
 }
 
+/** Camera scale of the zoom dive at `progress`, shared by every layer it moves. */
+export function zoomDiveScale(progress) {
+  return 1 + easeInCubic(progress) * 1.15;
+}
+
 /**
  * Renders a kinetic 16-bit radial speed-line zoom-dive transition onto `buf`.
  * Pure deterministic function of (progress, seed).
@@ -123,7 +128,7 @@ export function drawZoomDiveTransition(buf, progress, palette, seed = 0) {
   const intensity = Math.sin(p * Math.PI);
 
   // Subtle nearest-neighbor zoom-in on underlying scene content
-  const diveScale = 1 + easeInCubic(p) * 1.15;
+  const diveScale = zoomDiveScale(p);
   applyCameraToBuffer(buf, { scale: diveScale, tx: 0, ty: 0 }, pal.bgDark);
 
   // Bayer-dithered outer tunnel vignette framing the dive
@@ -185,9 +190,10 @@ export function drawZoomDiveTransition(buf, progress, palette, seed = 0) {
  * @param {Uint8ClampedArray|import('./pixel-buffer.mjs').PixelBuffer} frame0Pixels
  * @param {number} progress - Normalized progress in [0, 1].
  * @param {number|string} [seed=0]
+ * @param {number} [scale=1] - Layer pixels per pixel-art pixel (2 on the fine layer), so tears line up.
  * @returns {import('./pixel-buffer.mjs').PixelBuffer}
  */
-export function applyGlitchRewind(buf, frame0Pixels, progress, seed = 0) {
+export function applyGlitchRewind(buf, frame0Pixels, progress, seed = 0, scale = 1) {
   if (!buf || !frame0Pixels) return buf;
   const target = frame0Pixels.data instanceof Uint8ClampedArray ? frame0Pixels.data : frame0Pixels;
   if (target.length !== buf.data.length) {
@@ -210,8 +216,8 @@ export function applyGlitchRewind(buf, frame0Pixels, progress, seed = 0) {
   const intensity = Math.sin(p * Math.PI);
   const tick = Math.floor(p * 24);
   const trackingBarY = Math.floor(((1 - p * 1.8) % 1 + 1) % 1 * h);
-  const sliceH = Math.max(4, Math.floor(h / 28));
-  const chromaOffset = Math.max(1, Math.round(3 * intensity));
+  const sliceH = Math.max(4, Math.floor(h / scale / 28)) * scale;
+  const chromaOffset = Math.max(1, Math.round(3 * intensity)) * scale;
 
   for (let y = 0; y < h; y += 1) {
     const sliceIdx = Math.floor(y / sliceH);
@@ -221,9 +227,9 @@ export function applyGlitchRewind(buf, frame0Pixels, progress, seed = 0) {
 
     const shiftNorm = seededValue(seed, tick * 131 + sliceIdx * 5 + 1) * 2 - 1;
     const activeTear = seededValue(seed, tick * 131 + sliceIdx * 5 + 2) < 0.45 + intensity * 0.4;
-    const shiftX = activeTear ? Math.round(shiftNorm * 22 * intensity) : 0;
+    const shiftX = activeTear ? Math.round(shiftNorm * 22 * intensity) * scale : 0;
 
-    const inTrackingBar = Math.abs(y - trackingBarY) <= 2;
+    const inTrackingBar = Math.abs(y - trackingBarY) <= 2 * scale;
     const scanlineDarken = (y & 3) === 0 ? 1 - 0.14 * intensity : 1;
 
     for (let x = 0; x < w; x += 1) {

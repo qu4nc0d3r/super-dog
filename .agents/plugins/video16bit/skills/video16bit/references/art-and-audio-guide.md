@@ -114,10 +114,16 @@ draw(buf, state) {
   kit.prop('binh_nho', { x: 118, y: 150, scale: 1.4 });
   kit.vignette();
 }
+// or a narrator close-up: kit.portrait('tan_tu', { expression: 'think', talking: state.isSpeaking });
 // in a beat: meters: [realmMeter('luyen_khi', 'truc_co')]
 ```
 
 - **People** (`person`, or `flying` on a sword): `han_lap`, `nam_cung_uyen`, `mac_dai_phu`, `truong_lao`, `de_tu`, `ma_tu`. Any `character` option overrides the look. Extra poses: `seal`, `cast`, `meditate`.
+- **Portraits** (`kit.portrait(id, options)`): a finer talking bust for the narrator, between the pixel art and the UI. Only `tan_tu` so far.
+  - `expression`: `neutral`, `smile`, `shock`, `angry`, `think`, `closed`, `talk`, `open`. `eyes` and `mouth` override one half, e.g. `{ eyes: 'angry', mouth: 'smile' }`.
+  - Pass `talking: state.isSpeaking`. Blinking, breathing and the startled hop are automatic.
+  - `x`, `y` are the bottom center in `180×320` units and default to a spot inside the Safe Zone, just above the dialogue box. The bust is about `127×133` px, so use it over a backdrop, not next to a `person`. Its flat bottom edge rests on the dialogue box: use it on beats with dialogue, and do not open an episode on it if the last scene is a `glitch_rewind`.
+  - It always covers everything in `buf` and ignores `applyCamera`; `zoom_dive` and `glitch_rewind` move it too.
 - **Backdrops**: `son_mon`, `dong_phu`, `truc_lam`, `phuong_thi`, `bien_may`, `bi_canh`.
 - **Props** (`x`, `y` is the center; all take `scale`): `binh_nho` (`angle`, `fill`), `lo_dan` (`lit`), `dan_duoc` (`count`, `grade`: `luc|kim|tu|huyet`), `phi_kiem` (`angle`), `tui_tru_vat` (`open`), `phu_luc` (`burn`), `linh_thach` (`kind`: `kim|moc|thuy|hoa|tho`), `ngoc_gian` (`active`). `opacity` fades any of them.
 - **Effects**: `linh_khi` (center), `dot_pha` (`y` is the ground, `progress`), `loi_kiep` (strikes `x`, `y`), `kiem_quang` (`progress`, `dir`), `ho_thuan` (`radius`, `hit`).

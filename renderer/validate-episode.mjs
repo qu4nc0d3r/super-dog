@@ -413,7 +413,7 @@ function verifySceneDrawing(meta, episode, timing, errors) {
   const drawAt = ({ sceneId, t }) => {
     if (failedScenes.has(sceneId)) return null;
     try {
-      const { buf, callouts } = drawSceneStage({
+      const { buf, fine, callouts } = drawSceneStage({
         meta,
         episode: normalized,
         timing,
@@ -421,7 +421,7 @@ function verifySceneDrawing(meta, episode, timing, errors) {
         palette,
         scratchCtx,
       });
-      return { pixels: Buffer.from(buf.data), callouts };
+      return { pixels: Buffer.concat([Buffer.from(buf.data), Buffer.from(fine?.data ?? [])]), callouts };
     } catch (err) {
       failedScenes.add(sceneId);
       errors.push(

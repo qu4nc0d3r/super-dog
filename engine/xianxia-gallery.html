@@ -26,7 +26,7 @@ canvas{image-rendering:pixelated}
 .tall{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 figure{margin:0}
 figure canvas{width:100%;display:block}
-.tall canvas,#demo{image-rendering:auto}
+.tall canvas,#demo,#portrait{image-rendering:auto}
 #props{grid-template-columns:repeat(4,minmax(0,1fr))}
 #backdrops{grid-template-columns:repeat(3,minmax(0,1fr))}
 #effects{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -55,9 +55,19 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
   <fieldset id="pose"><legend>Dáng</legend></fieldset>
   <fieldset id="face"><legend>Biểu cảm</legend></fieldset>
   <div class="grid cast" id="cast"></div></section>
-<section class="band"><h2>Bối cảnh</h2><div class="grid tall" id="backdrops"></div></section>
-<section class="band deep"><h2>Đạo cụ</h2><div class="grid cast" id="props"></div></section>
-<section class="band"><h2>Hiệu ứng</h2><div class="grid tall" id="effects"></div></section>
+<section class="band"><div class="hero">
+  <div>
+    <h2>Cận cảnh: Tán tu</h2>
+    <p>Người dẫn chuyện, vẽ mịn gấp đôi các hình còn lại. Mắt và miệng đổi riêng, tự chớp mắt, thở và mấp máy khi nói.</p>
+    <fieldset id="eyes"><legend>Mắt</legend></fieldset>
+    <fieldset id="mouth"><legend>Miệng</legend></fieldset>
+    <fieldset id="talk"><legend>Đang nói</legend></fieldset>
+  </div>
+  <canvas id="portrait" width="1080" height="1920" role="img" aria-label="Tán tu nói chuyện cận cảnh"></canvas>
+</div></section>
+<section class="band deep"><h2>Bối cảnh</h2><div class="grid tall" id="backdrops"></div></section>
+<section class="band"><h2>Đạo cụ</h2><div class="grid cast" id="props"></div></section>
+<section class="band deep"><h2>Hiệu ứng</h2><div class="grid tall" id="effects"></div></section>
 <script type="module">
 import { PixelBuffer, getPalette } from './gfx/index.mjs';
 import { BACKDROPS, CAST, EFFECTS, PROPS, createXianxiaKit, realmMeter } from './gfx/xianxia/index.mjs';
@@ -66,7 +76,7 @@ import { drawCallouts, drawDialogueBox, drawHud, drawWatermark } from './ui/inde
 
 const $ = (id) => document.getElementById(id);
 const palette = getPalette('xianxia_jade');
-const pick = { scene: 'dong_phu', pose: 'idle', face: 'neutral' };
+const pick = { scene: 'dong_phu', pose: 'idle', face: 'neutral', eyes: 'neutral', mouth: 'neutral', talk: 'yes' };
 const tiles = new Map();
 const visible = new Set();
 const seen = new IntersectionObserver((entries) => {
@@ -116,6 +126,10 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 choices('scene', labels(BACKDROPS));
 choices('pose', { idle: 'Đứng', seal: 'Kết ấn', cast: 'Tung chiêu', meditate: 'Ngồi thiền', flying: 'Bay trên kiếm', think: 'Suy nghĩ', wave: 'Vẫy tay' });
+const looks = { neutral: 'Bình thường', smile: 'Cười', shock: 'Sốc', angry: 'Giận', think: 'Suy tư', closed: 'Nhắm / mím' };
+choices('eyes', looks);
+choices('mouth', looks);
+choices('talk', { yes: 'Có', no: 'Không' });
 choices('face', { neutral: 'Bình thường', happy: 'Vui', shock: 'Sốc', disgust: 'Khó chịu', pain: 'Đau', think: 'Suy tư' });
 
 for (const [id, { label }] of Object.entries(CAST)) {
@@ -145,6 +159,21 @@ const fx = {
   ho_thuan: (kit, t) => { kit.backdrop('son_mon'); kit.person('de_tu', { x: 80, y: 213, pose: 'seal' }); kit.effect('ho_thuan', { x: 80, y: 168, hit: loop(t, 1.6) }); },
 };
 for (const [id, { label }] of Object.entries(EFFECTS)) tile('effects', id, label, 180, 320, fx[id]);
+
+const close = createStageCompositor($('portrait'));
+register($('portrait'), (t) => {
+  const buf = new PixelBuffer(180, 320);
+  const fine = new PixelBuffer(360, 640);
+  const kit = createXianxiaKit({ buf, fineLayer: () => fine, t, seed: 'close' });
+  kit.backdrop(pick.scene);
+  kit.portrait('tan_tu', { eyes: pick.eyes, mouth: pick.mouth, talking: pick.talk === 'yes' });
+  buf.blitToContext(close.pixelCtx);
+  fine.blitToContext(close.fineCtx);
+  close.clearText();
+  drawDialogueBox(close.textCtx, { text: 'NHẶT ĐƯỢC BẢO BÌNH. NÊN KHOE HAY NÊN GIẤU?', progress: pick.talk === 'yes' ? Math.min(1, (t % 5) / 3) : 1, t, palette });
+  drawWatermark(close.textCtx, 'donghua');
+  close.composite({ fine: true });
+});
 
 const stage = createStageCompositor($('demo'));
 register($('demo'), (time) => {

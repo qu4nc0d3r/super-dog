@@ -75,6 +75,7 @@ export {
   applyCameraToBuffer,
   drawZoomDiveTransition,
   applyGlitchRewind,
+  zoomDiveScale,
 } from './camera.mjs';
 
 import {

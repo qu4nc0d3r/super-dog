@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PixelBuffer, drawCharacter, getPalette } from '../engine/gfx/index.mjs';
-import { BACKDROPS, CAST, EFFECTS, PROPS, REALMS, createXianxiaKit, realmMeter, realmValue } from '../engine/gfx/xianxia/index.mjs';
+import { BACKDROPS, CAST, EFFECTS, PORTRAITS, PROPS, REALMS, createXianxiaKit, realmMeter, realmValue } from '../engine/gfx/xianxia/index.mjs';
 import { drawHud, drawWatermark, watermarkTextFor } from '../engine/ui/index.mjs';
 
 function paint(fn, t = 1.3) {
@@ -129,4 +129,48 @@ test('the channel mark follows meta.channel and rejects unknown channels', () =>
   const ctx = fakeTextCtx();
   drawWatermark(ctx, 'donghua');
   assert.ok(ctx.ops.some((o) => o.text === 'DONGHUA'));
+});
+
+const paintPortrait = (options, state = {}) => {
+  const fine = new PixelBuffer(360, 640);
+  const kit = createXianxiaKit({ buf: new PixelBuffer(180, 320), fineLayer: () => fine, t: 1, ...state });
+  kit.portrait('tan_tu', options);
+  return fine;
+};
+const samePixels = (a, b) => Buffer.from(a.data).equals(Buffer.from(b.data));
+
+test('every pair of portrait eyes and mouth draws, repeatably and inside the Safe Zone', () => {
+  const { eyes, mouth } = PORTRAITS.tan_tu;
+  assert.deepEqual(Object.keys(eyes), Object.keys(mouth));
+  const seen = new Set();
+  for (const e of Object.keys(eyes)) {
+    for (const m of Object.keys(mouth)) {
+      const a = paintPortrait({ eyes: e, mouth: m });
+      assert.ok(samePixels(a, paintPortrait({ eyes: e, mouth: m })), `${e}/${m} must be deterministic`);
+      seen.add(Buffer.from(a.data).toString('latin1'));
+      for (let i = 3; i < a.data.length; i += 4) {
+        if (!a.data[i]) continue;
+        const px = (i >> 2) % 360;
+        const py = Math.floor((i >> 2) / 360);
+        assert.ok(px >= 16 && px < 306 && py >= 60 && py < 500, `${e}/${m} leaves the Safe Zone at ${px},${py}`);
+      }
+    }
+  }
+  assert.equal(seen.size, 64);
+});
+
+test('portrait blinks, talks and hops from time alone', () => {
+  assert.ok(samePixels(paintPortrait({}, { t: 1.85 }), paintPortrait({ eyes: 'closed' }, { t: 1.85 })), 'blink closes the eyes');
+  const mouths = new Set();
+  for (let t = 1; t < 1.5; t += 1 / 30) mouths.add(Buffer.from(paintPortrait({ talking: true, eyes: 'closed' }, { t }).data).toString('latin1'));
+  assert.ok(mouths.size >= 3, 'the mouth moves while talking');
+  assert.ok(!samePixels(paintPortrait({ expression: 'shock' }, { beatTime: 0.12 }), paintPortrait({ expression: 'shock' }, { beatTime: 1 })));
+  assert.ok(samePixels(paintPortrait({}, { beatTime: 0.12 }), paintPortrait({}, { beatTime: 1 })));
+});
+
+test('portrait rejects unknown names, bad positions and a state without the fine layer', () => {
+  assert.throws(() => paintPortrait({ expression: 'x' }), /neutral/);
+  assert.throws(() => paintPortrait({ mouth: 'x' }), /mouth/);
+  assert.throws(() => paintPortrait({ x: NaN }), /numeric/);
+  assert.throws(() => createXianxiaKit({ buf: new PixelBuffer(180, 320) }).portrait('tan_tu'), /fineLayer/);
 });

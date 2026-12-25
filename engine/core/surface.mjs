@@ -38,6 +38,7 @@ function defaultCreateCanvas(outputCanvas, width, height) {
  * Creates the unified stage compositor bound to an output 1080x1920 canvas:
  * - `pixelCanvas` (180x320): receives ONE blit per seek(t) from PixelBuffer, upscales 6x.
  * - `scratchCanvas` (180x320): offscreen vector path scratchpad for `rasterizePath`.
+ * - `fineCanvas` (360x640): optional character portraits between pixel art and UI, upscales 3x.
  * - `textCanvas` (360x640): receives callouts, HUD, JRPG dialogue, and optional Safe Zone overlay, upscales 3x.
  *
  * @param {HTMLCanvasElement|object} outputCanvas
@@ -63,16 +64,19 @@ export function createStageCompositor(outputCanvas, { createCanvas } = {}) {
 
   const pixelCanvas = makeCanvas(PIXEL_WIDTH, PIXEL_HEIGHT);
   const scratchCanvas = makeCanvas(PIXEL_WIDTH, PIXEL_HEIGHT);
+  const fineCanvas = makeCanvas(TEXT_WIDTH, TEXT_HEIGHT);
   const textCanvas = makeCanvas(TEXT_WIDTH, TEXT_HEIGHT);
 
   const outputCtx = outputCanvas.getContext('2d');
   const pixelCtx = pixelCanvas.getContext('2d');
   const scratchCtx = scratchCanvas.getContext('2d', { willReadFrequently: true });
+  const fineCtx = fineCanvas.getContext('2d');
   const textCtx = textCanvas.getContext('2d');
 
   disableSmoothing(outputCtx);
   disableSmoothing(pixelCtx);
   disableSmoothing(scratchCtx);
+  disableSmoothing(fineCtx);
   disableSmoothing(textCtx);
 
   function clearText() {
@@ -87,7 +91,8 @@ export function createStageCompositor(outputCanvas, { createCanvas } = {}) {
     }
   }
 
-  function composite() {
+  /** Pass `fine: true` only when this frame's portraits were blitted onto `fineCtx`. */
+  function composite({ fine = false } = {}) {
     disableSmoothing(outputCtx);
     outputCtx.clearRect(0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
     // Exact 6x integer upscale (180x320 -> 1080x1920)
@@ -103,17 +108,9 @@ export function createStageCompositor(outputCanvas, { createCanvas } = {}) {
       OUTPUT_HEIGHT,
     );
     // Exact 3x integer upscale (360x640 -> 1080x1920)
-    outputCtx.drawImage(
-      textCanvas,
-      0,
-      0,
-      TEXT_WIDTH,
-      TEXT_HEIGHT,
-      0,
-      0,
-      OUTPUT_WIDTH,
-      OUTPUT_HEIGHT,
-    );
+    for (const layer of fine ? [fineCanvas, textCanvas] : [textCanvas]) {
+      outputCtx.drawImage(layer, 0, 0, TEXT_WIDTH, TEXT_HEIGHT, 0, 0, OUTPUT_WIDTH, OUTPUT_HEIGHT);
+    }
   }
 
   return {
@@ -123,6 +120,8 @@ export function createStageCompositor(outputCanvas, { createCanvas } = {}) {
     pixelCtx,
     scratchCanvas,
     scratchCtx,
+    fineCanvas,
+    fineCtx,
     textCanvas,
     textCtx,
     clearText,
