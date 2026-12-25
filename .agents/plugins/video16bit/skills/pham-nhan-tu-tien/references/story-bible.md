@@ -4,7 +4,7 @@ Tên gốc 凡人修仙传, tác giả Vong Ngữ (忘语), đăng trên Qidian 
 
 **Chắc:** có trong bài Wikipedia tiếng Trung hoặc tiếng Anh về truyện (đọc ngày 25/12/2026). **Cần tra lại:** hay được người hâm mộ nhắc, nhưng chưa đối chiếu được nguồn; phải tra trước khi đưa vào video. Tra xong thì sửa file này.
 
-Nguồn: [zh.wikipedia](https://zh.wikipedia.org/wiki/凡人修仙传), [en.wikipedia](https://en.wikipedia.org/wiki/A_Record_of_Mortal%27s_Journey_to_Immortality). Tên tiếng Việt là âm Hán Việt; dùng đúng một cách viết trong mọi tập.
+Nguồn: [zh.wikipedia](https://zh.wikipedia.org/wiki/凡人修仙传), [en.wikipedia](https://en.wikipedia.org/wiki/A_Record_of_Mortal%27s_Journey_to_Immortality). Cách viết tên và thuật ngữ: [`thuat-ngu.md`](./thuat-ngu.md).
 
 ## Hàn Lập
 
@@ -29,13 +29,13 @@ Nguồn: [zh.wikipedia](https://zh.wikipedia.org/wiki/凡人修仙传), [en.wiki
 
 | Nhân vật | Dữ kiện | Mức |
 | --- | --- | --- |
-| Mặc đại phu (Mặc Cư Nhân, 墨居仁) | Nhận Hàn Lập làm đồ đệ, dạy Trường Xuân Công để sau này đoạt xác. Đoạt xác thất bại. Đã ngầm hạ độc, thuốc giải nằm ở nhà họ Mặc | Chắc |
+| Mặc đại phu (Mặc Cư Nhân, 墨居仁) | Nhận Hàn Lập làm đồ đệ, dạy Trường Xuân Công để sau này đoạt xá. Đoạt xá thất bại. Đã ngầm hạ độc, thuốc giải nằm ở nhà họ Mặc | Chắc |
 | Dư Tử Đồng (余子童) | Đồng mưu của Mặc đại phu; Hàn Lập biết sự thật từ người này rồi giết để diệt khẩu | Chắc |
 | Lệ Phi Vũ (厉飞雨) | Sư huynh đệ ở Thất Huyền Môn, được Hàn Lập cứu, thành bạn tri kỷ | Chắc |
 | Nam Cung Uyển (南宫婉) | Nữ tu Yểm Nguyệt Tông, gặp Hàn Lập trong Huyết Sắc Cấm Địa, cùng diệt Mặc Giao; về sau là đạo lữ | Chắc |
 | Lý Hóa Nguyên (李化元) | Sư phụ ở Hoàng Phong Cốc sau chuyến cấm địa | Chắc |
 
-Mặc đại phu chết chính xác ra sao, do ai: các nguồn đã đọc không thống nhất. Viết "đoạt xác thất bại", đừng viết chi tiết hơn khi chưa tra. Chuyện riêng của Hàn Lập và Nam Cung Uyển trong cấm địa: chỉ nói hai người "gặp nhau và cùng thoát hiểm".
+Mặc đại phu chết chính xác ra sao, do ai: các nguồn đã đọc không thống nhất. Viết "đoạt xá thất bại", đừng viết chi tiết hơn khi chưa tra. Chuyện riêng của Hàn Lập và Nam Cung Uyển trong cấm địa: chỉ nói hai người "gặp nhau và cùng thoát hiểm".
 
 ## Hành trình và cảnh giới
 
@@ -49,7 +49,7 @@ Mặc đại phu chết chính xác ra sao, do ai: các nguồn đã đọc khô
 
 Việc chính, mốc Kết Đan và Nguyên Anh: chắc. Mốc Luyện Khí và Trúc Cơ ở hai chặng đầu: suy ra từ công pháp và Trúc Cơ Đan, cần tra lại nếu tập nói thẳng tới.
 
-Cảnh giới nhân giới theo thứ tự: Luyện Khí, Trúc Cơ, Kết Đan, Nguyên Anh, Hóa Thần (khớp `engine/gfx/xianxia/realms.mjs`). Thứ tự và tên các cảnh giới sau Hóa Thần: cần tra lại.
+Cảnh giới nhân giới theo thứ tự: Luyện Khí, Trúc Cơ, Kết Đan, Nguyên Anh, Hóa Thần (khớp `engine/gfx/xianxia/realms.mjs`). Sau Hóa Thần: Luyện Hư, Hợp Thể, Đại Thừa, rồi Chân Tiên (theo bài khảo cứu trên Bilibili ghi trong `thuat-ngu.md`).
 
 ## Câu hỏi còn trống để làm tập
 
