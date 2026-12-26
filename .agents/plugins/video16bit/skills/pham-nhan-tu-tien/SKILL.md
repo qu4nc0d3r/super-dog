@@ -30,7 +30,7 @@ Tập `pham-nhan-tu-tien` thuộc trang "Giải Mã Quanh Ta". Muốn làm lại
 | **Mặc đại phu** | Sư phụ, kẻ mưu đoạt xá | Trang trọng, đậm Hán Việt, xưng "lão phu" | `kit.portrait('mac_dai_phu')`: tóc búi bạc, râu dê, áo than chì, cổ đỏ thẫm, viền đồng |
 | Nam Cung Uyển, trưởng lão, đệ tử, ma tu | Vai phụ | Giọng cổ trang, trang trọng; một câu là đủ | Chưa có chân dung: kể qua lời người khác và đạo cụ, hoặc làm chân dung trước theo `new-portrait.md` |
 
-**Một nét vẽ cho cả tập:** cảnh hành động, kể chuyện vẽ **cả người** bằng `kit.figure`; cảnh đối thoại vẽ **nửa người** bằng `kit.portrait`. Hình toàn thân là nhân vật game đơn giản, đầu chỉ cần na ná chân dung và cân với thân. Không dùng `kit.person` hay `kit.flying` (người nhỏ đầu to), vì đặt cạnh chân dung sẽ lệch hẳn phong cách. `npm test` kiểm tra điều này.
+**Một nét vẽ cho cả tập:** cảnh hành động, kể chuyện vẽ **cả người** bằng `kit.sprite` (nhân vật game nhỏ, mặt chỉ có mắt và mày, kiểu đã duyệt ngày 26/12/2026); cảnh đối thoại vẽ **nửa người** bằng `kit.portrait`. Người chưa có hình nhỏ (hiện là Mặc đại phu) thì làm hình nhỏ trước theo [new-portrait.md](references/new-portrait.md); nếu chưa làm được, cả tập dùng `kit.figure` cho mọi người. Không trộn `kit.sprite` với `kit.figure` trong một tập. Không dùng `kit.person` hay `kit.flying` (người nhỏ đầu to), vì đặt cạnh chân dung sẽ lệch hẳn phong cách. `npm test` kiểm tra điều này.
 
 **Trang phục theo giai đoạn và hoàn cảnh:** xác định cảnh diễn ra lúc nào, người đó đang giàu hay nghèo, học trò hay tu sĩ, rồi mới chọn `outfit`. Ghi lựa chọn vào dòng `Period and clothes:` ở đầu `scenes.mjs`. Trong một giai đoạn, mọi cảnh (cả người lẫn nửa người) mặc cùng một bộ; nhảy giai đoạn thì đổi bộ.
 
@@ -105,14 +105,16 @@ Xem chuyển động trong `engine/xianxia-gallery.html`; tham số nằm ở m�
 | Hàm | Có sẵn | Dùng khi |
 | --- | --- | --- |
 | `kit.portrait` | `tan_tu`, `han_lap`, `mac_dai_phu` | Cảnh đối thoại: nửa người, nhìn rõ nét mặt |
-| `kit.figure` | `han_lap`, `mac_dai_phu` | Cảnh hành động: cả người |
+| `kit.sprite` | `han_lap` | Cảnh hành động: cả người, nhỏ, kiểu game. Dùng trước tiên |
+| `kit.figure` | `han_lap`, `mac_dai_phu` | Cả người cao lớn, kiểu cũ: chỉ dùng khi tập có người chưa có hình nhỏ |
 | `kit.person` | `han_lap`, `nam_cung_uyen`, `mac_dai_phu`, `truong_lao`, `de_tu`, `ma_tu` | Không dùng cho kênh này (chỉ dùng cho tập cũ của trang khác) |
-| `kit.backdrop` | `son_mon`, `dong_phu`, `truc_lam`, `phuong_thi`, `bien_may`, `bi_canh` | Môn phái, tu luyện, đêm trăng, mua bán, bay, cấm địa |
+| `kit.backdrop` | `son_mon`, `dong_phu`, `truc_lam`, `phuong_thi`, `bien_may`, `bi_canh`, `san_tong_mon` | Môn phái, tu luyện, đêm trăng, mua bán, bay, cấm địa, sân tông môn ban ngày |
 | `kit.prop` | `binh_nho`, `lo_dan`, `dan_duoc`, `phi_kiem`, `tui_tru_vat`, `phu_luc`, `linh_thach`, `ngoc_gian` | Vật chứng cho từng lý do |
 | `kit.effect` | `linh_khi`, `dot_pha`, `loi_kiep`, `kiem_quang`, `ho_thuan` | Tu luyện, lên cảnh giới, giao chiến |
 
 - Nét mặt đổi theo câu: `neutral`, `talk`, `open`, `closed`, `smile`, `shock`, `angry`, `think`. Hai nhịp liền nhau của một người dùng hai nét khác nhau.
-- **Đối đầu hai người:** `kit.figure('mac_dai_phu', { x: 44 })` và `kit.figure('han_lap', { x: 118, flip: true })`. `flip` quay mặt sang trái; người vẽ sau đứng phía trước.
+- **Dáng của `kit.sprite`:** `'stand'`, `'walk'` (đổi `x` theo thời gian để đi), `'charge'` (vận công), `'strike'` (ra chiêu), `'recoil'` (trúng đòn). Ba dáng sau chạy theo `progress` 0..1; `flash` 0..1 làm người trắng lóa lúc trúng đòn. Chân ở `y: 211`; hai người đứng `x` khoảng 45 và 118, người bên phải thêm `flip: true`. Đạo cụ đặt cạnh hình nhỏ thì dùng `scale` 0.4 đến 0.6.
+- **Đối đầu hai người bằng `kit.figure`:** `kit.figure('mac_dai_phu', { x: 44 })` và `kit.figure('han_lap', { x: 118, flip: true })`. `flip` quay mặt sang trái; người vẽ sau đứng phía trước.
 - **Dáng của `kit.figure`:** `'stand'`, `'strike'` (vươn tay ra chiêu) và `'recoil'` (lùi lại đỡ), cả hai người đều có đủ. Mọi dáng cùng chiều cao, cùng tâm, cùng vạch đất nên đổi dáng không bị lệch. Người ra chiêu đặt `x` khoảng 46 hoặc 119, người đỡ đặt `x` khoảng 40 hoặc 121. Nhấc bổng một người: giảm `y`, giữ `ground: 213` để bóng ở lại mặt đất. Nhân vật chưa có dáng cả người thì làm theo [new-portrait.md](references/new-portrait.md) trước.
 - **Chất game:** mỗi cảnh hành động có một thanh trong `meters` chạy theo diễn biến, ví dụ `{ label: 'HỒN HÀN LẬP', from: 1, to: 0.2, color: '#c46bff' }`. Tên thanh tối đa khoảng 16 ký tự; chú thích đặt từ `labelX: 88` trở đi để không đè lên thanh.
 - **Ánh sáng lên người:** `glow: { color, strength }` hắt màu của chiêu thức, độc, linh khí lên mặt và áo.
@@ -187,10 +189,10 @@ const line = (id, who, expression, backdrop, dialogue, ttsText, extra = {}) => (
 function drawBottleNight(buf, state) {
   const kit = createXianxiaKit(state);
   kit.backdrop('truc_lam');
-  kit.effect('linh_khi', { x: 132, y: 128, radius: 44 });
-  kit.prop('binh_nho', { x: 132, y: 128 + Math.sin(state.t * 2.4) * 2, scale: 1.2 });
+  kit.effect('linh_khi', { x: 118, y: 150, radius: 30 });
+  kit.prop('binh_nho', { x: 118, y: 150 + Math.sin(state.t * 2.4) * 2, scale: 0.6 });
   kit.vignette();
-  kit.figure('han_lap', { outfit: HAN_LAP_OUTFIT, x: 60, pose: 'recoil', glow: { color: '#a4f5bc', strength: 0.3 } });
+  kit.sprite('han_lap', { outfit: HAN_LAP_OUTFIT, x: 60, pose: 'recoil', glow: { color: '#a4f5bc', strength: 0.3 } });
 }
 
 export const episode = {
@@ -235,6 +237,6 @@ Ngoài 5 điểm của `video16bit`:
 - [ ] Cú mở đầu là khoảnh khắc điểm cao nhất, đang diễn ra ngay khung đầu, chưa lộ kết quả; ba ứng viên đã ghi lại.
 - [ ] Câu thoại cuối cùng mời theo dõi kênh TikTok Thế Giới Donghua (`npm test` kiểm tra).
 - [ ] Trang phục đúng giai đoạn và hoàn cảnh, giống nhau giữa cảnh cả người và nửa người.
-- [ ] Cảnh hành động có cả người (`kit.figure`), cảnh đối thoại nửa người (`kit.portrait`), không có người nhỏ `kit.person`; ảnh bìa có nét mặt mạnh.
+- [ ] Cảnh hành động có cả người (`kit.sprite`), cảnh đối thoại nửa người (`kit.portrait`), không có người nhỏ `kit.person`; ảnh bìa có nét mặt mạnh.
 - [ ] `channel` là `donghua`; dấu bản quyền hiện "THẾ GIỚI DONGHUA".
 - [ ] Bản đưa duyệt nói rõ phần nào là dữ kiện truyện, phần nào là nhận định của kênh.

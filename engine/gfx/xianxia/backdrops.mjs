@@ -9,6 +9,7 @@ import { sampleFloatingFlakes, drawRadarPulse } from '../particles.mjs';
 import { drawGasCloud } from '../props.mjs';
 import { drawSolid, ellipsePoints, limbPolygons, smoothClosedPath } from '../shading.mjs';
 import { drawSpiritStone } from './props.mjs';
+import { drawTerrace } from './terrace.mjs';
 import { OUTLINE, T, cycle, tone } from './tones.mjs';
 
 const O = { outlineHex: OUTLINE };
@@ -330,4 +331,5 @@ export const BACKDROPS = Object.freeze({
   phuong_thi: { label: 'Phường thị', draw: market },
   bien_may: { label: 'Biển mây', draw: cloudSea },
   bi_canh: { label: 'Bí cảnh', draw: secretRealm },
+  san_tong_mon: { label: 'Sân tông môn', draw: drawTerrace },
 });
