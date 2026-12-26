@@ -119,7 +119,11 @@ draw(buf, state) {
 ```
 
 - **People** (`person`, or `flying` on a sword): `han_lap`, `nam_cung_uyen`, `mac_dai_phu`, `truong_lao`, `de_tu`, `ma_tu`. Any `character` option overrides the look. Extra poses: `seal`, `cast`, `meditate`.
-- **Portraits** (`kit.portrait(id, options)`): a finer talking bust, between the pixel art and the UI: `tan_tu` (narrator), `han_lap`.
+- **Portraits** (`kit.portrait(id, options)`): a finer talking bust, between the pixel art and the UI: `tan_tu` (narrator), `han_lap`, `mac_dai_phu`. Do not mix them with `person` figures in one episode: the two styles clash.
+- **Full figures** (`kit.figure(id, { pose, x, y, ground, ...portrait options })`): the same people as simple game sprites, head to toe, with a plain head that only resembles the portrait, for action scenes; keep portraits for dialogue. `han_lap` and `mac_dai_phu` each have `stand`, `strike` and `recoil`, on one shared canvas size and ground line.
+- **Outfits:** `outfit` on portraits and figures picks clothes for the period of the story: `han_lap` has `tu_si` (default), `mon_do` (poor apprentice), `hoang_phong` (sect disciple). Lower `y` and keep `ground: 213` to lift someone off the floor.
+  - Two people: `x: 34` for the one facing right, `x: 126, flip: true` for the one facing left. `glow: { color, strength }` lights a bust from the side it faces.
+  - `kit.soulStream({ x, y, x2, y2, reach, shatter })` draws a soul-snatching stream over the busts.
   - `expression`: `neutral`, `smile`, `shock`, `angry`, `think`, `closed`, `talk`, `open`. `eyes` and `mouth` override one half, e.g. `{ eyes: 'angry', mouth: 'smile' }`.
   - Pass `talking: state.isSpeaking`. Blinking, breathing and the startled hop are automatic.
   - `x`, `y` are the bottom center in `180×320` units and default to a spot inside the Safe Zone, just above the dialogue box. The bust is about `125×135` px, so use it over a backdrop, not next to a `person`. Its flat bottom edge rests on the dialogue box: use it on beats with dialogue, and do not open an episode on it if the last scene is a `glitch_rewind`.

@@ -6,6 +6,9 @@
  *   kit.prop('binh_nho', { x: 118, y: 160 });
  *   kit.person('han_lap', { x: 48, y: 213, pose: 'cast', talking: state.isSpeaking });
  *   kit.portrait('tan_tu', { expression: 'smile', talking: state.isSpeaking }); // close-up narrator
+ *   kit.figure('mac_dai_phu', { x: 42, pose: 'strike' }); // full figure, for action
+ *   kit.portrait('han_lap', { x: 126, flip: true }); // second bust, facing the first
+ *   kit.soulStream({ x: 52, y: 150, x2: 104, y2: 140, reach: 1 }); // drawn over the busts
  *   kit.vignette();
  *
  * `t` and `seed` come from `state`; pass either to override it.
@@ -13,12 +16,12 @@
 
 import { BACKDROPS, drawVignette } from './backdrops.mjs';
 import { CAST, drawFlyingPerson, drawPerson } from './cast.mjs';
-import { EFFECTS } from './effects.mjs';
-import { PORTRAITS, drawPortrait } from './portraits.mjs';
+import { EFFECTS, drawSoulStream } from './effects.mjs';
+import { FIGURES, PORTRAITS, drawFigure, drawPortrait } from './portraits.mjs';
 import { PROPS, drawPropWithOpacity } from './props.mjs';
 import { pick } from './tones.mjs';
 
-export { BACKDROPS, CAST, EFFECTS, PORTRAITS, PROPS };
+export { BACKDROPS, CAST, EFFECTS, FIGURES, PORTRAITS, PROPS };
 export { REALMS, realmMeter, realmValue } from './realms.mjs';
 export { T as XIANXIA_TONES } from './tones.mjs';
 
@@ -30,6 +33,10 @@ function requirePosition(what, id, { x, y }) {
 
 export function createXianxiaKit({ buf, fineLayer, t = 0, beatTime, seed = 'xianxia' }) {
   if (!buf) throw new Error('createXianxiaKit requires a state with a PixelBuffer');
+  const portraitLayer = (what) => {
+    if (typeof fineLayer !== 'function') throw new Error(`kit.${what} requires a state with fineLayer()`);
+    return fineLayer();
+  };
   return {
     backdrop(id, options = {}) {
       pick(BACKDROPS, id, 'backdrop').draw(buf, { t, seed, ...options });
@@ -41,10 +48,19 @@ export function createXianxiaKit({ buf, fineLayer, t = 0, beatTime, seed = 'xian
       drawFlyingPerson(buf, id, { t, ...options });
     },
     portrait(id, options) {
-      if (typeof fineLayer !== 'function') {
-        throw new Error('kit.portrait requires a state with fineLayer()');
+      drawPortrait(portraitLayer('portrait'), id, { t, beatTime, ...options });
+    },
+    figure(id, options = {}) {
+      const { x = 81.5, y = 213, ground = y } = options;
+      const fine = portraitLayer('figure');
+      for (let row = -4; row <= 4; row += 1) {
+        const half = Math.round(27 * Math.sqrt(1 - (row / 5) ** 2));
+        buf.fillRect(Math.round(x) - half, Math.round(ground) + row, half * 2, 1, '#05060c', 0.4);
       }
-      drawPortrait(fineLayer(), id, { t, beatTime, ...options });
+      drawFigure(fine, id, { t, beatTime, ...options });
+    },
+    soulStream(options) {
+      drawSoulStream(portraitLayer('soulStream'), { t, seed, ...options });
     },
     prop(id, options) {
       const { draw } = pick(PROPS, id, 'prop');

@@ -14,7 +14,7 @@ const PALE = tone('#9a7a94', '#dcc0cc', '#fbe9ee');
 export const CAST = Object.freeze({
   han_lap: {
     label: 'Hàn Lập',
-    look: { hairStyle: 'topknot', hair: 'black', top: T.teal, sash: T.leather, iris: '#2f8a6a' },
+    look: { hairStyle: 'topknot', hair: 'black', top: tone('#1c3a72', '#2f62a8', '#7ab0e0'), bottom: tone('#4a7a98', '#8fc0da', '#dff2fb'), sash: T.gold, accent: T.gold, iris: '#2f8a6a' },
   },
   nam_cung_uyen: {
     label: 'Nam Cung Uyển',

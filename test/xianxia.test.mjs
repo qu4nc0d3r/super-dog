@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PixelBuffer, drawCharacter, getPalette } from '../engine/gfx/index.mjs';
-import { BACKDROPS, CAST, EFFECTS, PORTRAITS, PROPS, REALMS, createXianxiaKit, realmMeter, realmValue } from '../engine/gfx/xianxia/index.mjs';
+import { BACKDROPS, CAST, EFFECTS, FIGURES, PORTRAITS, PROPS, REALMS, createXianxiaKit, realmMeter, realmValue } from '../engine/gfx/xianxia/index.mjs';
 import { drawHud, drawWatermark, watermarkTextFor } from '../engine/ui/index.mjs';
 
 function paint(fn, t = 1.3) {
@@ -124,11 +124,11 @@ test('realm meters climb the ladder and the HUD names the realm without resizing
 
 test('the channel mark follows meta.channel and rejects unknown channels', () => {
   assert.equal(watermarkTextFor(undefined), 'GIẢI MÃ QUANH TA');
-  assert.equal(watermarkTextFor('donghua'), 'DONGHUA');
+  assert.equal(watermarkTextFor('donghua'), 'THẾ GIỚI DONGHUA');
   assert.throws(() => watermarkTextFor('nope'), /donghua/);
   const ctx = fakeTextCtx();
   drawWatermark(ctx, 'donghua');
-  assert.ok(ctx.ops.some((o) => o.text === 'DONGHUA'));
+  assert.ok(ctx.ops.some((o) => o.text === 'THẾ GIỚI DONGHUA'));
 });
 
 const paintPortrait = (options, state = {}, id = 'tan_tu') => {
@@ -158,6 +158,38 @@ for (const [id, { eyes, mouth }] of Object.entries(PORTRAITS)) test(`every pair 
   assert.equal(seen.size, 64);
 });
 
+test('every full figure draws head to toe in every expression, repeatably, inside the Safe Zone and with its shadow on the ground', () => {
+  const paint = (id, options) => {
+    const fine = new PixelBuffer(360, 640);
+    const buf = new PixelBuffer(180, 320);
+    createXianxiaKit({ buf, fineLayer: () => fine, t: 1 }).figure(id, options);
+    return { fine, buf };
+  };
+  const all = Object.values(FIGURES).flatMap((poses) => Object.values(poses));
+  assert.equal(new Set(all.map(({ width, height }) => `${width}x${height}`)).size, 1, 'poses share one canvas so nobody shifts');
+  for (const [id, poses] of Object.entries(FIGURES)) {
+    for (const [pose, { eyes }] of Object.entries(poses)) {
+      for (const expression of Object.keys(eyes)) {
+        const { fine } = paint(id, { pose, expression, x: 72 });
+        assert.ok(samePixels(fine, paint(id, { pose, expression, x: 72 }).fine), `${id}/${pose} must be deterministic`);
+        const rows = [];
+        for (let i = 3; i < fine.data.length; i += 4) {
+          if (!fine.data[i]) continue;
+          const px = (i >> 2) % 360;
+          assert.ok(px >= 16 && px < 306, `${id}/${pose}/${expression} leaves the Safe Zone at x ${px}`);
+          rows.push(Math.floor((i >> 2) / 360));
+        }
+        assert.ok(rows.length > 12000, `${id}/${pose} has holes: only ${rows.length} pixels drawn`);
+        assert.equal(rows.at(-1), 425, `${id}/${pose} must stand on the shared ground line`);
+        assert.ok(rows[0] >= 60 && rows.at(-1) - rows[0] > 280, `${id}/${pose} must show the whole person`);
+      }
+    }
+  }
+  assert.ok(samePixels(paint('han_lap', { y: 200, ground: 213 }).buf, paint('han_lap').buf), 'the shadow stays on the ground when lifted');
+  assert.throws(() => paint('han_lap', { pose: 'x' }), /recoil/);
+  assert.throws(() => paint('tan_tu'), /han_lap/);
+});
+
 test('portrait blinks, talks and hops from time alone', () => {
   assert.ok(samePixels(paintPortrait({}, { t: 1.85 }), paintPortrait({ eyes: 'closed' }, { t: 1.85 })), 'blink closes the eyes');
   const mouths = new Set();
@@ -172,4 +204,21 @@ test('portrait rejects unknown names, bad positions and a state without the fine
   assert.throws(() => paintPortrait({ mouth: 'x' }), /mouth/);
   assert.throws(() => paintPortrait({ x: NaN }), /numeric/);
   assert.throws(() => createXianxiaKit({ buf: new PixelBuffer(180, 320) }).portrait('tan_tu'), /fineLayer/);
+});
+
+test('two portraits face each other, glow lights the facing side and the soul stream is deterministic', () => {
+  const plain = paintPortrait({ x: 90 });
+  const mirrored = paintPortrait({ x: 90, flip: true });
+  const row = (buf, y, x) => [...buf.data.slice((y * 360 + x) * 4, (y * 360 + x) * 4 + 4)];
+  const left = 180 - PORTRAITS.tan_tu.width / 2;
+  for (const col of [40, 120, 200]) assert.deepEqual(row(mirrored, 380, left + PORTRAITS.tan_tu.width - 1 - col), row(plain, 380, left + col));
+  assert.ok(!samePixels(plain, paintPortrait({ x: 90, glow: { color: '#a23cf0', strength: 0.5 } })));
+  const stream = (options) => {
+    const fine = new PixelBuffer(360, 640);
+    createXianxiaKit({ buf: new PixelBuffer(180, 320), fineLayer: () => fine, t: 1 }).soulStream({ x: 60, y: 170, x2: 110, y2: 160, ...options });
+    return fine;
+  };
+  assert.ok(samePixels(stream({ reach: 0.6 }), stream({ reach: 0.6 })));
+  assert.ok(!samePixels(stream({ reach: 0.6 }), stream({ reach: 1 })));
+  assert.ok(!samePixels(stream({}), stream({ shatter: 0.5 })));
 });

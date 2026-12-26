@@ -1,0 +1,17 @@
+{
+  "slug": "pntt-mac-dai-phu",
+  "title": "Mặc đại phu dạy thật, sao vẫn là kẻ thù?",
+  "topic": "story analysis of A Record of a Mortal's Journey to Immortality: Doctor Mo, a real teacher with a hidden motive",
+  "lang": "vi",
+  "fps": 30,
+  "channel": "donghua",
+  "palette": "xianxia_jade",
+  "musicMood": "tense_medical",
+  "tts": { "enabled": true, "voice": "Hải Đăng", "speed": 1.0, "refAudio": null },
+  "shortCopy": {
+    "caption": "Dạy không công, hóa ra là nuôi heo chờ Tết. Với Mặc đại phu, bạn tính ơn hay tính oán?",
+    "hashtags": ["#phamnhantutien", "#hanlap", "#tutien", "#donghua", "#16bit"]
+  },
+  "thumbnail": { "scene": "reveal", "at": 0.95 },
+  "createdAt": "2026-12-25"
+}

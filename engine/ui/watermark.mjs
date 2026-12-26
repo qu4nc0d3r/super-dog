@@ -6,7 +6,7 @@
 /** Channels an episode can be published on, chosen with `channel` in its meta.json. */
 export const CHANNELS = Object.freeze({
   giai_ma_quanh_ta: 'Giải Mã Quanh Ta',
-  donghua: 'Donghua',
+  donghua: 'Thế Giới Donghua',
 });
 export const DEFAULT_CHANNEL = 'giai_ma_quanh_ta';
 export const CHANNEL_NAME = CHANNELS[DEFAULT_CHANNEL];

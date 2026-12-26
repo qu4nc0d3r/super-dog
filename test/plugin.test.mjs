@@ -6,7 +6,7 @@ import path from 'node:path';
 import { MUSIC_MOODS, SFX_NAMES } from '../engine/core/constants.mjs';
 import { PALETTE_NAMES } from '../engine/gfx/palettes.mjs';
 import { ORGANIC_SURFACE_KINDS } from '../engine/gfx/surfaces.mjs';
-import { BACKDROPS, CAST, EFFECTS, PORTRAITS, PROPS, REALMS } from '../engine/gfx/xianxia/index.mjs';
+import { BACKDROPS, CAST, EFFECTS, FIGURES, PORTRAITS, PROPS, REALMS } from '../engine/gfx/xianxia/index.mjs';
 
 const ROOT = process.cwd();
 const PLUGIN_DIR = path.join(ROOT, '.agents/plugins/video16bit');
@@ -274,12 +274,25 @@ test('pham-nhan-tu-tien skill has valid frontmatter and working references', () 
 
 test('pham-nhan-tu-tien skill lists exactly the assets the xianxia kit offers', () => {
   const content = fs.readFileSync(path.join(STORY_SKILL_DIR, 'SKILL.md'), 'utf8');
-  const kit = { portrait: PORTRAITS, person: CAST, backdrop: BACKDROPS, prop: PROPS, effect: EFFECTS };
+  const kit = { portrait: PORTRAITS, figure: FIGURES, person: CAST, backdrop: BACKDROPS, prop: PROPS, effect: EFFECTS };
   for (const [method, table] of Object.entries(kit)) {
     const row = content.split('\n').find((line) => line.startsWith(`| \`kit.${method}\``));
     assert.ok(row, `Missing asset row for kit.${method}`);
     const listed = [...row.split('|')[2].matchAll(/`([a-z_]+)`/g)].map((m) => m[1]);
     assert.deepEqual(listed.sort(), Object.keys(table).sort(), `kit.${method} ids are out of date`);
+  }
+});
+
+test('every pose of a person has the same outfits, all listed in the skill', () => {
+  const content = fs.readFileSync(path.join(STORY_SKILL_DIR, 'SKILL.md'), 'utf8');
+  for (const [id, poses] of Object.entries(FIGURES)) {
+    const outfits = Object.keys(poses.stand.outfits);
+    for (const [pose, art] of Object.entries(poses)) {
+      assert.deepEqual(Object.keys(art.outfits), outfits, `${id}/${pose}`);
+      assert.equal(new Set(Object.values(art.outfits).map((colors) => colors.length)).size, 1, `${id}/${pose}: every outfit replaces every cloth colour`);
+    }
+    for (const outfit of outfits) assert.ok(content.includes(`\`${outfit}\``), `Missing outfit ${outfit} in the skill`);
+    if (outfits.length > 1) assert.deepEqual(Object.keys(PORTRAITS[id].outfits), outfits, `${id}: portrait and figures dress alike`);
   }
 });
 
@@ -330,5 +343,37 @@ test('pham-nhan-tu-tien glossary matches the kit and donghua episodes follow it'
     for (const [bad, term] of avoid) {
       assert.ok(!wordBefore(text, bad), `${slug}: write ${term} instead of "${bad}"`);
     }
+  }
+});
+
+test('donghua episodes keep one art style, open on the action and end by inviting viewers to follow the channel', async () => {
+  const engine = new URL('../engine/', import.meta.url).href;
+  const skill = fs.readFileSync(path.join(STORY_SKILL_DIR, 'SKILL.md'), 'utf8');
+  const [, code] = skill.match(/```js\n([\s\S]*?)```/);
+  const sources = [['starter', code.replaceAll('../../engine/', engine), code]];
+  for (const slug of fs.readdirSync(path.join(ROOT, 'episodes'))) {
+    const dir = path.join(ROOT, 'episodes', slug);
+    const meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8'));
+    if (meta.channel !== 'donghua') continue;
+    const text = fs.readFileSync(path.join(dir, 'scenes.mjs'), 'utf8');
+    sources.push([slug, text.replaceAll('../../engine/', engine), text]);
+  }
+  assert.ok(sources.length >= 2);
+  for (const [name, source, text] of sources) {
+    assert.match(text, /Hook candidates:/, `${name}: record the hook candidates in the header comment`);
+    const { episode } = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+    const opening = episode.scenes[0];
+    assert.ok(opening.dialogue ?? opening.beats?.[0].dialogue, `${name}: the hook needs a spoken line`);
+    assert.match(opening.draw.toString(), /\.(prop|effect|soulStream)\(/, `${name}: the hook shows an action or evidence, not only a face`);
+    assert.doesNotMatch(text, /kit\.(person|flying)\(/, `${name}: draw people with kit.figure or kit.portrait so the art style matches`);
+    if (/'han_lap'/.test(text)) {
+      assert.match(text, /Period and clothes:/, `${name}: record the period and why the clothes fit it`);
+      for (const [call] of text.matchAll(/kit\.(?:portrait|figure)\((?:'han_lap'|who),[^\n]*/g)) {
+        assert.match(call, /outfit/, `${name}: choose Hàn Lập's outfit for the period: ${call}`);
+      }
+    }
+    assert.equal(episode.scenes.at(-1).draw, opening.draw, `${name}: the rewind returns to the hook`);
+    const last = episode.scenes.flatMap((scene) => scene.beats ?? [scene]).filter((b) => b.dialogue).at(-1);
+    assert.match(last.dialogue, /THEO DÕI.*TIKTOK.*THẾ GIỚI DONGHUA/, `${name}: end with the follow line`);
   }
 });

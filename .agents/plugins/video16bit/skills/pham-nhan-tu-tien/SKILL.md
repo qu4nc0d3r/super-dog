@@ -14,7 +14,7 @@ Tập ngắn 9:16 **phân tích và giải thích** truyện: mỗi tập trả 
 | Yêu cầu | Việc cần làm |
 | --- | --- |
 | Có chủ đề | Viết tập mới theo các mục dưới, rồi dừng ở bước duyệt của `video16bit` mục 5 |
-| Không có chủ đề, hoặc "gợi ý" | Đưa 5 câu hỏi "vì sao" chưa có trong `episodes/`, mỗi câu kèm cú mở đầu và một dòng đáp án. Chờ chọn |
+| Không có chủ đề, hoặc "gợi ý" | Đưa 5 câu hỏi "vì sao" chưa có trong `episodes/`, mỗi câu kèm khoảnh khắc kịch tính nhất làm cú mở đầu và một dòng đáp án. Chờ chọn |
 | "sửa tập `<slug>`" | Sửa đúng phần được yêu cầu, giữ nguyên slug |
 | Hỏi hoặc sửa cách gọi tên, thuật ngữ | Tra và sửa [`references/thuat-ngu.md`](./references/thuat-ngu.md), rồi soát các tập đã có |
 | Thêm nhân vật hoặc biểu cảm | Làm theo [`references/new-portrait.md`](./references/new-portrait.md) |
@@ -25,20 +25,65 @@ Tập `pham-nhan-tu-tien` thuộc trang "Giải Mã Quanh Ta". Muốn làm lại
 
 | Nhân vật | Vai trong video | Giọng | Hình |
 | --- | --- | --- | --- |
-| **Tán tu** (nhân vật riêng của kênh, không có trong truyện) | Người dẫn chuyện, hỏi thay người xem | Tò mò, hay giật mình, nói lóng nhẹ, xưng "ta" | `kit.portrait('tan_tu')`: nón lá, áo choàng nâu, mắt xanh |
+| **Tán tu** (nhân vật riêng của kênh, không có trong truyện) | Người dẫn chuyện, hỏi thay người xem | Hài và đời: ví von chuyện thường ngày, nhắc lại câu đùa ở cuối tập, hay giật mình, xưng "ta" | `kit.portrait('tan_tu')`: nón lá, áo choàng nâu, mắt xanh |
 | **Hàn Lập** | Người trả lời, luôn tính đường lui | Ít lời, tỉnh khô, thực dụng, xưng "ta" | `kit.portrait('han_lap')`: áo lam nhiều lớp, viền vàng, búi tóc trâm gỗ |
-| Nam Cung Uyển, Mặc đại phu, trưởng lão, đệ tử, ma tu | Vai phụ trong cảnh toàn | Một câu là đủ | Chỉ có dáng người nhỏ: `kit.person(...)` |
+| **Mặc đại phu** | Sư phụ, kẻ mưu đoạt xá | Trang trọng, đậm Hán Việt, xưng "lão phu" | `kit.portrait('mac_dai_phu')`: tóc búi bạc, râu dê, áo than chì, cổ đỏ thẫm, viền đồng |
+| Nam Cung Uyển, trưởng lão, đệ tử, ma tu | Vai phụ | Giọng cổ trang, trang trọng; một câu là đủ | Chưa có chân dung: kể qua lời người khác và đạo cụ, hoặc làm chân dung trước theo `new-portrait.md` |
 
-Tán tu hỏi, Hàn Lập đáp. Hai người không đứng chung khung cận cảnh: mỗi nhịp một chân dung, đổi người thì đổi cảnh bằng `hard_cut`. `hudTime.label` ghi tên người đang nói, vì khung thoại không hiện tên. Mỗi tập chỉ có một giọng đọc (`tts.voice`), nên câu chữ phải đủ khác để nghe ra ai đang nói.
+**Một nét vẽ cho cả tập:** cảnh hành động, kể chuyện vẽ **cả người** bằng `kit.figure`; cảnh đối thoại vẽ **nửa người** bằng `kit.portrait`. Hình toàn thân là nhân vật game đơn giản, đầu chỉ cần na ná chân dung và cân với thân. Không dùng `kit.person` hay `kit.flying` (người nhỏ đầu to), vì đặt cạnh chân dung sẽ lệch hẳn phong cách. `npm test` kiểm tra điều này.
 
-## Khung một tập (30–45 giây, 6–8 nhịp)
+**Trang phục theo giai đoạn và hoàn cảnh:** xác định cảnh diễn ra lúc nào, người đó đang giàu hay nghèo, học trò hay tu sĩ, rồi mới chọn `outfit`. Ghi lựa chọn vào dòng `Period and clothes:` ở đầu `scenes.mjs`. Trong một giai đoạn, mọi cảnh (cả người lẫn nửa người) mặc cùng một bộ; nhảy giai đoạn thì đổi bộ.
 
-1. **Mở, 0–3 giây:** cảnh toàn, một nghịch lý. Không mở bằng chân dung, vì cảnh cuối tua ngược về đây.
+| `outfit` của Hàn Lập | Giai đoạn | Trông thế nào |
+| --- | --- | --- |
+| `mon_do` | Thất Huyền Môn, học trò Mặc đại phu, nhặt được bình | Áo vải nâu, lót xám, không thêu, không viền vàng |
+| `hoang_phong` | Đệ tử Hoàng Phong Cốc, trông vườn thuốc, cấm địa | Áo vàng nhạt, lót vàng đất, đai sẫm |
+| `tu_si` (mặc định) | Về sau, đã là tu sĩ có vị thế; hoặc tập nói chung không gắn giai đoạn | Áo lam, lót xanh ngọc, viền vàng |
+
+Mặc đại phu chỉ có bộ `thay_thuoc` (áo than chì, cổ đỏ), hợp thân phận thầy thuốc bề trên. Tán tu luôn mặc đồ lãng khách. Giai đoạn hoặc cảnh ngộ chưa có bộ phù hợp (bị thương, cải trang, dự lễ) thì thêm một bảng màu vào `outfits` theo [new-portrait.md](references/new-portrait.md), đừng mặc tạm bộ sai.
+
+Tán tu hỏi, Hàn Lập đáp: mỗi nhịp một chân dung, đổi người thì đổi cảnh bằng `hard_cut`. `hudTime.label` ghi tên người đang nói, vì khung thoại không hiện tên. Mỗi tập chỉ có một giọng đọc (`tts.voice`), nên câu chữ phải đủ khác để nghe ra ai đang nói.
+
+## Khung một tập (35–50 giây, 8–13 nhịp)
+
+1. **Mở, 0–3 giây:** khoảnh khắc kịch tính nhất của tập, kéo lên đầu (xem "Chọn cú mở đầu"). Dựng bằng hai chân dung đối mặt cộng hiệu ứng, hoặc chân dung với đạo cụ; không mở bằng một người đứng nói. Cảnh cuối tua ngược về đây.
 2. **Hỏi:** Tán tu nói câu người xem đang nghĩ.
 3. **Đáp:** hai hoặc ba lý do, mỗi lý do một chi tiết có thật trong truyện và một hình ảnh (đạo cụ, cảnh giới, hiệu ứng).
 4. **Lật:** cái giá phải trả, hoặc điều đa số hiểu sai.
 5. **Chốt:** Hàn Lập nói một câu nhớ được.
-6. **Câu hỏi cho người xem**, trả lời được bằng một hai chữ, rồi `glitch_rewind`.
+6. **Câu hỏi cho người xem**, trả lời được bằng một hai chữ.
+7. **Mời theo dõi:** câu thoại cuối cùng của tập, Tán tu nói, rồi `glitch_rewind`.
+
+### Chọn cú mở đầu
+
+Viết phần thân trước, chọn cú mở đầu sau cùng:
+
+1. **Liệt kê ba khoảnh khắc ứng viên** trong phần thân: lúc ra tay, lúc lộ bí mật, lúc phải trả giá.
+2. **Chấm từng khoảnh khắc**, mỗi câu "có" được một điểm:
+   - Có người sắp mất mạng, mất thân xác hoặc mất báu vật ngay lúc này?
+   - Người chưa đọc truyện, tắt tiếng, nhìn 2 giây vẫn hiểu là nguy?
+   - Xem xong bật ra câu "rồi sao nữa?" hoặc "vì sao?"
+   - Khoảnh khắc đó dính thẳng tới câu hỏi của tập?
+3. **Lấy khoảnh khắc điểm cao nhất.** Bằng điểm thì lấy cái có hành động nhìn thấy được.
+4. **Cắt ở đỉnh, trước kết quả.** Khung hình đầu tiên đã đang diễn ra: đòn đã tung, mặt đã hoảng. Kết quả để dành tới giữa tập.
+5. **Một câu thoại, tối đa 12 âm tiết,** là lời của người trong cuộc ở đúng lúc đó, không phải lời giới thiệu.
+6. **Phần thân không chiếu lại y nguyên.** Khi câu chuyện quay về khoảnh khắc này, vào thẳng kết quả.
+
+| Tập Mặc đại phu: ứng viên | Điểm | Quyết định |
+| --- | --- | --- |
+| Lão tung đòn đoạt xá: "Đồ đệ ngoan! Thân xác này, lão phu xin nhận!" | 4 | Chọn: cắt lúc luồng hồn chạm vào Hàn Lập, chưa cho biết ai sống |
+| Hàn Lập phát hiện mình trúng độc | 3 | Để ở phần lật: cần giải thích mới hiểu |
+| Câu hỏi "Dạy không công, sao đòi trả bằng thân xác?" | 2 | Chuyển vào thân: gợi tò mò nhưng không có hành động |
+
+Cú mở đầu phải có thật trong tập và đúng với truyện. Ghi ba ứng viên và lý do chọn vào chú thích đầu `scenes.mjs`, và đưa cả ba cho người dùng ở bước duyệt.
+
+### Câu mời theo dõi
+
+Mỗi tập có một nhịp như sau, đặt ngay trước cảnh tua lại:
+
+- `dialogue` có đủ **TIKTOK** và **THẾ GIỚI DONGHUA**. Mẫu: "THEO DÕI KÊNH TIKTOK THẾ GIỚI DONGHUA, KẺO LỠ TẬP SAU!" Vế sau nên đổi theo trò đùa hoặc chủ đề của tập.
+- `ttsText` viết theo cách đọc: "Theo dõi kênh tích tóc Thế Giới Đông Hoa, kẻo lỡ tập sau!"
+- Đây là nhịp duy nhất được dùng từ hiện đại. Chỉ mời theo dõi, không hứa ngày ra tập hay quà tặng.
 
 **Dữ kiện:** chỉ dùng điều có trong `story-bible.md` ở mức "chắc". Điều khác phải tra được ở một nguồn rồi mới viết, và ghi nguồn vào chú thích đầu `scenes.mjs`. Không tra được thì đổi câu hoặc hỏi người dùng. Lời của Hàn Lập trong video là lời diễn lại: không ghi là trích nguyên văn truyện.
 
@@ -50,14 +95,20 @@ Xem chuyển động trong `engine/xianxia-gallery.html`; tham số nằm ở m�
 
 | Hàm | Có sẵn | Dùng khi |
 | --- | --- | --- |
-| `kit.portrait` | `tan_tu`, `han_lap` | Nhịp có lời thoại: đối đáp, phản ứng |
-| `kit.person` | `han_lap`, `nam_cung_uyen`, `mac_dai_phu`, `truong_lao`, `de_tu`, `ma_tu` | Cảnh toàn, hành động, vai phụ |
+| `kit.portrait` | `tan_tu`, `han_lap`, `mac_dai_phu` | Cảnh đối thoại: nửa người, nhìn rõ nét mặt |
+| `kit.figure` | `han_lap`, `mac_dai_phu` | Cảnh hành động: cả người |
+| `kit.person` | `han_lap`, `nam_cung_uyen`, `mac_dai_phu`, `truong_lao`, `de_tu`, `ma_tu` | Không dùng cho kênh này (chỉ dùng cho tập cũ của trang khác) |
 | `kit.backdrop` | `son_mon`, `dong_phu`, `truc_lam`, `phuong_thi`, `bien_may`, `bi_canh` | Môn phái, tu luyện, đêm trăng, mua bán, bay, cấm địa |
 | `kit.prop` | `binh_nho`, `lo_dan`, `dan_duoc`, `phi_kiem`, `tui_tru_vat`, `phu_luc`, `linh_thach`, `ngoc_gian` | Vật chứng cho từng lý do |
 | `kit.effect` | `linh_khi`, `dot_pha`, `loi_kiep`, `kiem_quang`, `ho_thuan` | Tu luyện, lên cảnh giới, giao chiến |
 
 - Nét mặt đổi theo câu: `neutral`, `talk`, `open`, `closed`, `smile`, `shock`, `angry`, `think`. Hai nhịp liền nhau của một người dùng hai nét khác nhau.
-- Chân dung che gần hết khung hình: đặt đạo cụ và chú thích ở cảnh toàn.
+- **Đối đầu hai người:** `kit.figure('mac_dai_phu', { x: 44 })` và `kit.figure('han_lap', { x: 118, flip: true })`. `flip` quay mặt sang trái; người vẽ sau đứng phía trước.
+- **Dáng của `kit.figure`:** `'stand'`, `'strike'` (vươn tay ra chiêu) và `'recoil'` (lùi lại đỡ), cả hai người đều có đủ. Mọi dáng cùng chiều cao, cùng tâm, cùng vạch đất nên đổi dáng không bị lệch. Người ra chiêu đặt `x` khoảng 46 hoặc 119, người đỡ đặt `x` khoảng 40 hoặc 121. Nhấc bổng một người: giảm `y`, giữ `ground: 213` để bóng ở lại mặt đất. Nhân vật chưa có dáng cả người thì làm theo [new-portrait.md](references/new-portrait.md) trước.
+- **Chất game:** mỗi cảnh hành động có một thanh trong `meters` chạy theo diễn biến, ví dụ `{ label: 'HỒN HÀN LẬP', from: 1, to: 0.2, color: '#c46bff' }`. Tên thanh tối đa khoảng 16 ký tự; chú thích đặt từ `labelX: 88` trở đi để không đè lên thanh.
+- **Ánh sáng lên người:** `glow: { color, strength }` hắt màu của chiêu thức, độc, linh khí lên mặt và áo.
+- **Cướp hồn, đoạt xá:** `kit.soulStream({ x, y, x2, y2, reach })` vẽ đè lên người; thêm `shatter` 0..1 khi bị phá. Nối từ bàn tay người ra đòn tới cổ người kia, đừng che mắt.
+- **Người và đạo cụ:** dời chân dung sang `x: 62`, đặt đạo cụ và chú thích ở `x` 130 trở lên. Chân dung cao tới khoảng `y` 80, chú thích đặt trên đó.
 - Nói về cảnh giới thì dùng `realmMeter('luyen_khi', 'truc_co')`.
 - **Phong cách đã chốt:** pixel 16-bit, mặt có khối sáng tối. Không đề xuất lại 3D, thủy mặc, anime mịn hay dáng cao.
 - **Trang phục** gần bản donghua về màu và số lớp áo. Hoa văn, gương mặt, kiểu tóc là thiết kế riêng. Không chép khung hình, họa tiết hay logo của phim.
@@ -86,19 +137,24 @@ Xem chuyển động trong `engine/xianxia-gallery.html`; tham số nằm ở m�
 
 `musicMood`: `cosmic_wonder` cho tu luyện và cơ duyên, `retro_action` cho giao chiến, `tense_medical` cho âm mưu.
 
-**Tên kênh:** nếu `CHANNELS.donghua` trong `engine/ui/watermark.mjs` vẫn là `'Donghua'` thì đó là tên tạm. Hỏi người dùng tên thật và sửa ở đó trước khi gộp tập đầu tiên, vì tên này in lên mọi khung hình.
+**Tên kênh:** Thế Giới Donghua (TikTok). Engine tự in tên này lên mọi khung hình khi `channel` là `donghua`; tên nằm ở `engine/ui/watermark.mjs`.
 
 ## `scenes.mjs` mẫu
 
-Chạy được ngay. Giữ cấu trúc, thay nội dung và thêm nhịp cho đủ 30–45 giây.
+Chạy được ngay. Giữ cấu trúc, thay nội dung và thêm nhịp cho đủ 35–50 giây.
 
 ```js
 /**
  * Episode (Vietnamese): vì sao Hàn Lập giấu kín chiếc bình?
+ * Hook candidates: (1) someone nearly sees the bottle, chosen: danger right now, readable on mute;
+ * (2) the herbs ripen overnight; (3) Tán tu brags at the market.
+ * Period and clothes: Thất Huyền Môn, a poor apprentice in plain brown cloth (mon_do).
  * Story facts used: he found a bottle that ripens spirit herbs; he keeps a low profile.
  * Lines are our own retelling, not quotes. Costumes and props are original designs.
  */
 import { createXianxiaKit, realmMeter } from '../../engine/gfx/xianxia/index.mjs';
+
+const HAN_LAP_OUTFIT = 'mon_do';
 
 /** One close-up line. The HUD label names the speaker. */
 const line = (id, who, expression, backdrop, dialogue, ttsText, extra = {}) => ({
@@ -114,18 +170,18 @@ const line = (id, who, expression, backdrop, dialogue, ttsText, extra = {}) => (
   draw(buf, state) {
     const kit = createXianxiaKit(state);
     kit.backdrop(backdrop);
-    kit.portrait(who, { expression, talking: state.isSpeaking });
+    kit.portrait(who, { expression, talking: state.isSpeaking, ...(who === 'han_lap' && { outfit: HAN_LAP_OUTFIT }) });
   },
 });
 
-/** Wide opening shot; the rewind at the end returns here. */
+/** Opening shot: person and evidence in one frame; the rewind at the end returns here. */
 function drawBottleNight(buf, state) {
   const kit = createXianxiaKit(state);
   kit.backdrop('truc_lam');
-  kit.effect('linh_khi', { x: 114, y: 150 });
-  kit.person('han_lap', { x: 50, y: 212, pose: 'point', talking: state.isSpeaking });
-  kit.prop('binh_nho', { x: 114, y: 150 + Math.sin(state.t * 2.4) * 2, scale: 1.4 });
+  kit.effect('linh_khi', { x: 132, y: 128, radius: 44 });
+  kit.prop('binh_nho', { x: 132, y: 128 + Math.sin(state.t * 2.4) * 2, scale: 1.2 });
   kit.vignette();
+  kit.figure('han_lap', { outfit: HAN_LAP_OUTFIT, x: 60, pose: 'recoil', glow: { color: '#a4f5bc', strength: 0.3 } });
 }
 
 export const episode = {
@@ -135,8 +191,8 @@ export const episode = {
       transitionIn: 'none',
       hudTime: { icon: 'play', label: 'PHÀM NHÂN TU TIÊN' },
       meters: [],
-      dialogue: 'CÓ BÁU VẬT NGHỊCH THIÊN, SAO HÀN LẬP CÂM NHƯ HẾN?',
-      ttsText: 'Có báu vật nghịch thiên, sao Hàn Lập câm như hến?',
+      dialogue: 'CÓ NGƯỜI TỚI! BÌNH NÀY MÀ LỘ, TA MẤT MẠNG!',
+      ttsText: 'Có người tới! Bình này mà lộ, ta mất mạng!',
       minDuration: 3.2,
       sfxCues: [{ at: 0.1, name: 'pulse' }],
       draw: drawBottleNight,
@@ -145,6 +201,7 @@ export const episode = {
     line('answer', 'han_lap', 'think', 'dong_phu', 'KHOE HÔM TRƯỚC, HÔM SAU MẤT MẠNG.', 'Khoe hôm trước, hôm sau mất mạng.', {
       meters: [realmMeter('luyen_khi')],
     }),
+    line('follow', 'tan_tu', 'smile', 'phuong_thi', 'THEO DÕI KÊNH TIKTOK THẾ GIỚI DONGHUA, KẺO LỠ TẬP SAU!', 'Theo dõi kênh tích tóc Thế Giới Đông Hoa, kẻo lỡ tập sau!'),
     {
       id: 'rewind-loop',
       transitionIn: 'glitch_rewind',
@@ -166,6 +223,9 @@ Ngoài 5 điểm của `video16bit`:
 - [ ] Mỗi lý do chỉ ra được dòng tương ứng trong `story-bible.md` hoặc nguồn đã ghi.
 - [ ] Mọi tên và thuật ngữ viết đúng `thuat-ngu.md`; từ mới đã thêm vào sổ; thuật ngữ lần đầu có giải nghĩa. `npm test` bắt các cách viết trong cột "Tránh viết".
 - [ ] Tắt tiếng vẫn hiểu ai đang nói (nhãn HUD) và câu trả lời là gì.
-- [ ] Khung đầu tiên không phải chân dung; ảnh bìa có nét mặt mạnh.
-- [ ] `channel` là `donghua`; đã xử lý tên kênh nếu còn tên tạm.
+- [ ] Cú mở đầu là khoảnh khắc điểm cao nhất, đang diễn ra ngay khung đầu, chưa lộ kết quả; ba ứng viên đã ghi lại.
+- [ ] Câu thoại cuối cùng mời theo dõi kênh TikTok Thế Giới Donghua (`npm test` kiểm tra).
+- [ ] Trang phục đúng giai đoạn và hoàn cảnh, giống nhau giữa cảnh cả người và nửa người.
+- [ ] Cảnh hành động có cả người (`kit.figure`), cảnh đối thoại nửa người (`kit.portrait`), không có người nhỏ `kit.person`; ảnh bìa có nét mặt mạnh.
+- [ ] `channel` là `donghua`; dấu bản quyền hiện "THẾ GIỚI DONGHUA".
 - [ ] Bản đưa duyệt nói rõ phần nào là dữ kiện truyện, phần nào là nhận định của kênh.

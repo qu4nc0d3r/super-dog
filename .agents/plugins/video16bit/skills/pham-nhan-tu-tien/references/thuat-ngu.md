@@ -137,7 +137,7 @@ Bậc tính theo tu vi, không theo tuổi. Trong lời thoại không dùng tô
 Giọng cổ trang dễ hiểu: câu ngắn, động từ mạnh, một chút hóm. Người chưa đọc truyện nghe một lần phải hiểu.
 
 - **Tối đa hai thuật ngữ mỗi nhịp.** Lần đầu xuất hiện thì nói kèm nghĩa ở cột "Nói với người mới", trong cùng nhịp hoặc nhịp kế.
-- **Tán tu** được nói lóng nhẹ kiểu cổ ("câm như hến", "chạy mất dép"). **Hàn Lập** thì không: câu dưới mười hai tiếng, nói lý do rồi dừng.
+- **Tán tu** nói đời và hài: thành ngữ, ví von chuyện thường ngày ("câm như hến", "nuôi heo chờ Tết", "cho ta xin một suất"). **Vai phụ bậc trên** như Mặc đại phu nói trang trọng, đậm Hán Việt ("hao tâm tổn sức", "báo đáp sư ân"). **Hàn Lập** thì không: câu dưới mười hai tiếng, nói lý do rồi dừng.
 - **Không trộn từ thời nay** vào lời nhân vật: hack, buff, level, OP, sếp, tiền tỷ. Caption cũng tránh.
 - **Hán Việt vừa đủ:** có từ thuần Việt quen tai thì dùng, trừ thuật ngữ trong sổ.
 
