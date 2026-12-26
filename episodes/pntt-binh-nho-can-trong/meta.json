@@ -1,0 +1,17 @@
+{
+  "slug": "pntt-binh-nho-can-trong",
+  "title": "Giữ báu vật trong tay, vì sao Hàn Lập vẫn sống?",
+  "topic": "story analysis of A Record of a Mortal's Journey to Immortality: the bottle gave Hàn Lập a chance, caution kept him alive to use it",
+  "lang": "vi",
+  "fps": 30,
+  "channel": "donghua",
+  "palette": "xianxia_jade",
+  "musicMood": "cosmic_wonder",
+  "tts": { "enabled": true, "voice": "Giọng kênh Donghua", "speed": 0.94, "refAudio": "audio/voices/private/donghua.ogg" },
+  "shortCopy": {
+    "caption": "Chiếc bình cho Hàn Lập cơ hội. Sự cẩn trọng giữ hắn sống đủ lâu để dùng cơ hội ấy. Nếu là bạn, bạn sẽ giữ kín hay kể cho một người mà bạn tin?",
+    "hashtags": ["#phamnhantutien", "#hanlap", "#tutien", "#donghua", "#16bit"]
+  },
+  "thumbnail": { "scene": "hook", "beat": "treasure", "at": 0.95 },
+  "createdAt": "2026-12-26"
+}
