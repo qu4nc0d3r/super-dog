@@ -230,6 +230,65 @@ export function drawJadeSlip(buf, { x, y, scale = 1, t = 0, angle = 0, active = 
   }
 }
 
+/** A bodiless soul: a ball of light with two hollow eyes. `shatter` 0..1 breaks it apart. */
+export function drawSoul(buf, { x, y, scale = 1, t = 0, look = 1, shatter = 0 }) {
+  const s = scale * (1 - 0.35 * shatter);
+  const left = 1 - shatter;
+  glow(buf, x, y, 22 * s, '#6cf5a0', 0.09 * left);
+  // Wisps trail behind and above
+  for (let i = 0; i < 5; i += 1) {
+    const k = cycle(t * 0.55 + i / 5);
+    const px = x - look * (5 + i * 2) * s + Math.sin(t * 3 + i * 2.1) * 3 * s;
+    buf.fillCircle(px, y - (6 + 20 * k) * s, (4.4 - 3.6 * k) * s, i % 2 ? '#4fd88c' : '#a8ffc8', 0.65 * (1 - k) * left);
+  }
+  if (shatter < 1) {
+    const flame = (k) => [smoothClosedPath([
+      [x - 10 * s * k, y + 2 * s], [x - 7 * s * k, y + 9 * s * k], [x, y + 11 * s * k], [x + 7 * s * k, y + 9 * s * k], [x + 10 * s * k, y + 2 * s],
+      [x + 8 * s * k, y - 6 * s * k], [x + 2 * s * k, y - 12 * s * k], [x - look * (4 + Math.sin(t * 5) * 2) * s * k, y - 22 * s * k], [x - 5 * s * k, y - 11 * s * k], [x - 9 * s * k, y - 5 * s * k],
+    ], 5)];
+    drawSolid(buf, flame(1), { shadow: '#176b52', mid: '#3fc383', highlight: '#a4ffc4' }, { outlineHex: OUTLINE, ambient: 0.35 });
+    drawSolid(buf, flame(0.62), { shadow: '#5fe09c', mid: '#b4ffd0', highlight: '#f4fff6' }, { ambient: 0.6 });
+    const blink = cycle(t / 2.7) > 0.95 ? 0.25 : 1;
+    for (const [dx, tilt] of [[-3.4, 1], [3.6, -1]]) {
+      const [ex, ey] = [x + (dx + look * 1.6) * s, y - 0.5 * s];
+      drawSolid(buf, [[[ex - 2.3 * s, ey - tilt * 1.1 * s - 0.4 * s], [ex + 2.3 * s, ey + tilt * 1.1 * s - 0.4 * s], [ex + 1.4 * s, ey + 2.6 * s * blink], [ex - 1.4 * s, ey + 2.6 * s * blink]]], { shadow: '#0c2b2a', mid: '#0c2b2a', highlight: '#0c2b2a' });
+    }
+  }
+  for (let i = 0; shatter > 0 && i < 18; i += 1) {
+    const a = (i / 18) * Math.PI * 2 + (i % 3) * 0.3;
+    const d = (8 + (18 + (i % 4) * 7) * shatter) * scale;
+    const size = Math.max(1, Math.round((3 - (i % 3)) * scale * left + 0.5));
+    buf.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d - 8 * shatter * scale), size, size, i % 2 ? '#a8ffc8' : '#f4fff6', left);
+  }
+}
+
+/** A bowl of medicine with steam rising from it. */
+export function drawMedicineBowl(buf, { x, y, scale = 1, t = 0 }) {
+  const f = frame(buf, { x, y, scale });
+  for (let i = 0; i < 3; i += 1) {
+    for (let j = 0; j < 6; j += 1) {
+      const k = cycle(t * 0.35 + i / 3 + j * 0.05);
+      const [px, py] = f.at([(i - 1) * 7 + Math.sin(k * 7 + i * 2) * 2.5, -8 - k * 20]);
+      buf.fillCircle(px, py, 1.6 * scale, '#e8fff0', 0.32 * (1 - k));
+    }
+  }
+  f.solid([[-6, 11], [6, 11], [7, 15], [-7, 15]], T.bronze, { roundness: 2 });
+  f.smooth([[-17, -5], [17, -5], [14, 6], [7, 12], [-7, 12], [-14, 6]], T.bronze);
+  f.ball(0, -5, 17, 4.4, T.bronze, { roundness: 2 });
+  f.ball(0, -5, 14, 3, { shadow: '#2c4a24', mid: '#4c7434', highlight: '#8cb858' });
+  f.line([-9, -5], [-4 + Math.sin(t * 2), -5], '#c4e08c');
+}
+
+/** A folded letter; the ink lines stay unreadable on purpose. */
+export function drawLetter(buf, { x, y, scale = 1, t = 0, angle = -0.12 }) {
+  const f = frame(buf, { x, y: y + Math.sin(t * 1.6) * scale, scale, angle });
+  f.solid([[-13, -16], [13, -16], [13, 16], [-13, 16]], T.paper, { roundness: 2, ambient: 0.4 });
+  for (let i = 0; i < 4; i += 1) {
+    for (let j = 0; j < 7 - (i === 3 ? 3 : 0); j += 1) f.line([8 - i * 5, -11 + j * 3.4], [8 - i * 5 - (j % 2), -9.6 + j * 3.4], '#4a3a34', 1.4);
+  }
+  f.solid([[-11, 8], [-6, 8], [-6, 13], [-11, 13]], T.crimson, { roundness: 1 });
+}
+
 export const PROPS = Object.freeze({
   binh_nho: { label: 'Bình nhỏ', draw: drawBottle },
   lo_dan: { label: 'Lò luyện đan', draw: drawFurnace },
@@ -239,6 +298,9 @@ export const PROPS = Object.freeze({
   phu_luc: { label: 'Phù lục', draw: drawTalisman },
   linh_thach: { label: 'Linh thạch', draw: drawSpiritStone },
   ngoc_gian: { label: 'Ngọc giản', draw: drawJadeSlip },
+  nguyen_than: { label: 'Nguyên thần', draw: drawSoul },
+  bat_thuoc: { label: 'Bát thuốc', draw: drawMedicineBowl },
+  la_thu: { label: 'Lá thư', draw: drawLetter },
 });
 
 /** Draws a prop on its own layer first when `opacity` is below 1, so its outline fades with it. */

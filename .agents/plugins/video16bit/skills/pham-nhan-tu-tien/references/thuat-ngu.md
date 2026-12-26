@@ -6,6 +6,7 @@ Cột **Nguồn** nói chữ Hán lấy từ đâu:
 
 - **W**: Wikipedia tiếng Trung hoặc tiếng Anh.
 - **B**: bài khảo cứu của người hâm mộ trên Bilibili ([cảnh giới](https://www.bilibili.com/opus/887594587025047589), [Thiên Nam](https://www.bilibili.com/opus/1109413516027101201), [công pháp](https://www.bilibili.com/opus/1123118997175271433)).
+- **F**: [Phàm Nhân Wiki](https://fanrenwiki.com/), bách khoa của người hâm mộ, bằng tiếng Trung.
 - **Q**: quy ước quen dùng của truyện tiên hiệp dịch sang tiếng Việt, chưa đối chiếu với bản dịch cụ thể nào.
 
 Cách viết tiếng Việt là âm Hán Việt của chữ Hán. Bản dịch người dùng đang theo mà viết khác thì sửa theo bản đó.
@@ -87,6 +88,7 @@ Khi nhắc "nước Việt", nói kèm "trong truyện" ở lần đầu.
 | **công pháp** | 功法 | bài bản tu luyện | B | |
 | **bế quan** | 闭关 | đóng cửa tu luyện | Q | |
 | **đoạt xá** | 夺舍 | cướp thân xác người khác | W | `đoạt xác`, `chiếm xác` |
+| **nguyên thần** | 元神 | hồn của người tu tiên, có thể sống khi mất thân xác | F | |
 | **cơ duyên** | 机缘 | vận may đổi đời | Q | |
 | **tán tu** | 散修 | tu sĩ không môn phái (xem mục Nhân vật) | Q | |
 | **đạo lữ** | 道侣 | bạn đời cùng tu luyện | W | |
@@ -103,6 +105,7 @@ Khi nhắc "nước Việt", nói kèm "trong truyện" ở lần đầu.
 | **bình nhỏ** | 小绿瓶 | chiếc bình xanh thúc chín linh dược; tên dùng trong phần đầu truyện | W, B | `lọ xanh`, `chai xanh` |
 | **Chưởng Thiên Bình** | 掌天瓶 | tên thật của bình nhỏ, lộ ra rất muộn: tiết lộ nặng | W | `Trưởng Thiên Bình` |
 | **linh dược** | 灵药 | cây thuốc chứa linh khí | Q | |
+| **Trừu Tủy Hoàn** | 抽髓丸 | thuốc đổi tuổi thọ lấy võ công, Lệ Phi Vũ dùng | F | `Trừu Tuỷ Hoàn`, `Rút Tủy Hoàn` |
 | **đan dược** | 丹药 | thuốc luyện từ linh dược | Q | `viên thuốc tiên` |
 | **Trúc Cơ Đan** | 筑基丹 | đan giúp lên Trúc Cơ | W | |
 | **Thăng Tiên Lệnh** | 升仙令 | lệnh bài để được nhận vào môn phái | W | |

@@ -8,6 +8,9 @@ export default {
     label: 'Mặc đại phu', build: 'gia', hairColor: 'xam', beard: 'de', color: 'than', inner: 'do', belt: 'do',
     trim: ['#e8b878', '#b87c48', '#84502c', '#54301f'],
   },
+  le_phi_vu: {
+    label: 'Lệ Phi Vũ', hair: 'duoi_ngua', hairColor: 'muc', color: ['#86a4dc', '#4c6cb0', '#304680', '#1e2c58'], robe: 'ngan', sleeve: 'gon', inner: 'xam', belt: 'do', pants: 'den', shoes: 'nau', boots: true, item: 'dao',
+  },
   nam_cung_uyen: {
     label: 'Nam Cung Uyển', build: 'nu', hair: 'bui_nu', color: 'trang', panel: 'hong', inner: 'hong', trim: 'hong', belt: 'hong', shoes: 'hong', sash: true,
   },
