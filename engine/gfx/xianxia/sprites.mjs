@@ -4,7 +4,10 @@
  */
 
 import { parseHexColor } from '../palettes.mjs';
+import cast from './sprites/cast.mjs';
 import hanLap from './sprites/han-lap.mjs';
+import tanTu from './sprites/tan-tu.mjs';
+import { FRAME_SIZE, makeFrame, readLook } from './sprite-maker.mjs';
 import { cycle, pick } from './tones.mjs';
 
 /** Turns text frames into colour indices (0 = empty) and one palette per outfit. */
@@ -18,17 +21,48 @@ function compile({ label, anchor, colors, outfits, frames }) {
     if (cells.includes(undefined) || cells.length !== width * height) throw new Error(`xianxia sprite "${label}" frame ${id} is broken`);
     return [id, Uint8Array.from(cells)];
   }));
+  const dressed = Object.fromEntries(Object.entries(outfits).map(([id, cloth]) => [id, keys.map((key) => parseHexColor(cloth[key] ?? colors[key]))]));
+  return { label, anchor, width, height, outfits: dressed, frame: (id, outfit) => ({ cells: pixels[id], colors: dressed[outfit] }) };
+}
+
+/** A person drawn from a description (see sprite-maker.mjs). `outfits` holds changes of clothes per period. */
+function describe({ label = 'Nhân vật mới', outfits = { default: {} }, ...person }) {
+  const looks = Object.fromEntries(Object.entries(outfits).map(([id, cloth]) => [id, readLook({ ...person, ...cloth })]));
+  const drawn = new Map(); // frames are drawn once, always the same for the same description
   return {
     label,
-    anchor,
-    width,
-    height,
-    frames: pixels,
-    outfits: Object.fromEntries(Object.entries(outfits).map(([id, cloth]) => [id, keys.map((key) => parseHexColor(cloth[key] ?? colors[key]))])),
+    ...FRAME_SIZE,
+    outfits: looks,
+    frame(id, outfit) {
+      const key = `${outfit}/${id}`;
+      if (!drawn.has(key)) {
+        const colors = [];
+        const indexOf = new Map();
+        const cells = Uint8Array.from(makeFrame(looks[outfit], id), (hex) => {
+          if (!hex) return 0;
+          if (!indexOf.has(hex)) indexOf.set(hex, colors.push(parseHexColor(hex)));
+          return indexOf.get(hex);
+        });
+        drawn.set(key, { cells, colors });
+      }
+      return drawn.get(key);
+    },
   };
 }
 
-export const SPRITES = { han_lap: compile(hanLap) };
+export const SPRITES = {
+  han_lap: compile(hanLap),
+  tan_tu: compile(tanTu),
+  ...Object.fromEntries(Object.entries(cast).map(([id, person]) => [id, describe(person)])),
+};
+
+const described = new Map();
+function artOf(who) {
+  if (who === null || typeof who !== 'object') return pick(SPRITES, who, 'sprite');
+  const key = JSON.stringify(who);
+  if (!described.has(key)) described.set(key, describe(who));
+  return described.get(key);
+}
 
 const step = (prefix, k, count) => `${prefix}${Math.min(count - 1, Math.floor(k * count))}`;
 const flutter = (prefix, t) => `${prefix}${1 + (Math.floor(t * 7) % 2)}`;
@@ -36,6 +70,7 @@ const flutter = (prefix, t) => `${prefix}${1 + (Math.floor(t * 7) % 2)}`;
 /** Which frame a pose shows. `p` runs a one-shot pose from start (0) to finish (1). */
 export const SPRITE_POSES = {
   stand: (t) => (cycle(t / 2.3) > 0.94 ? 'blink' : `idle${Math.floor(cycle(t) * 4)}`),
+  talk: (t) => ['idle0', 'rise2', 'idle2', 'rise2'][Math.floor(cycle(t * 0.6) * 4)],
   walk: (t) => `walk${Math.floor(cycle(t * 1.3) * 8)}`,
   charge: (t, p) => step('charge', p, 4),
   strike: (t, p) => (p < 0.06 ? 'strike0' : p < 0.8 ? flutter('strike', t) : p < 1 ? step('back', (p - 0.8) / 0.2, 3) : SPRITE_POSES.stand(t)),
@@ -44,20 +79,21 @@ export const SPRITE_POSES = {
 
 /**
  * @param {import('../pixel-buffer.mjs').PixelBuffer} buf 180x320 buffer
- * @param {string} id
+ * @param {string|object} who an id from SPRITES, or a description of a new person (keys in sprite-maker.mjs)
  * @param {object} [options] `x`, `y` are the feet; `ground` keeps the shadow down when `y` lifts the
  *   person. `progress` 0..1 plays `charge`, `strike` and `recoil`; the default holds the pose.
  *   `glow` ({ color, strength 0..1 }) is a halo of light, `flash` 0..1 whitens the person when hit.
  */
 export function drawSprite(
   buf,
-  id,
+  who,
   { x = 81, y = 211, ground = y, t = 0, pose = 'stand', progress = 0.5, outfit, flip = false, glow, flash = 0 } = {},
 ) {
-  const art = pick(SPRITES, id, 'sprite');
-  if (![x, y, ground, progress].every(Number.isFinite)) throw new Error(`xianxia sprite "${id}" requires numeric x, y, ground and progress`);
-  const colors = pick(art.outfits, outfit ?? Object.keys(art.outfits)[0], 'outfit');
-  const cells = art.frames[pick(SPRITE_POSES, pose, 'sprite pose')(t, Math.min(1, Math.max(0, progress)))];
+  const art = artOf(who);
+  if (![x, y, ground, progress].every(Number.isFinite)) throw new Error(`xianxia sprite "${art.label}" requires numeric x, y, ground and progress`);
+  const clothes = outfit ?? Object.keys(art.outfits)[0];
+  pick(art.outfits, clothes, 'outfit');
+  const { cells, colors } = art.frame(pick(SPRITE_POSES, pose, 'sprite pose')(t, Math.min(1, Math.max(0, progress))), clothes);
   const { width, height, anchor } = art;
   const [px, py] = [Math.round(x), Math.round(y)];
 

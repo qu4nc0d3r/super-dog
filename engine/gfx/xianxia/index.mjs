@@ -7,6 +7,7 @@
  *   kit.person('han_lap', { x: 48, y: 213, pose: 'cast', talking: state.isSpeaking });
  *   kit.portrait('tan_tu', { expression: 'smile', talking: state.isSpeaking }); // close-up narrator
  *   kit.sprite('han_lap', { x: 60, pose: 'strike', progress }); // small full-body sprite, for action
+ *   kit.sprite({ build: 'nu', hair: 'xoa', color: 'tim', item: 'kiem' }, { x: 110 }); // anyone new, from a description
  *   kit.figure('mac_dai_phu', { x: 42, pose: 'strike' }); // full figure, for action
  *   kit.portrait('han_lap', { x: 126, flip: true }); // second bust, facing the first
  *   kit.soulStream({ x: 52, y: 150, x2: 104, y2: 140, reach: 1 }); // drawn over the busts
@@ -21,9 +22,10 @@ import { EFFECTS, drawSoulStream } from './effects.mjs';
 import { FIGURES, PORTRAITS, drawFigure, drawPortrait } from './portraits.mjs';
 import { PROPS, drawPropWithOpacity } from './props.mjs';
 import { SPRITES, drawSprite } from './sprites.mjs';
+import { LOOKS as SPRITE_LOOKS } from './sprite-maker.mjs';
 import { pick } from './tones.mjs';
 
-export { BACKDROPS, CAST, EFFECTS, FIGURES, PORTRAITS, PROPS, SPRITES };
+export { BACKDROPS, CAST, EFFECTS, FIGURES, PORTRAITS, PROPS, SPRITES, SPRITE_LOOKS };
 export { REALMS, realmMeter, realmValue } from './realms.mjs';
 export { T as XIANXIA_TONES } from './tones.mjs';
 
@@ -61,8 +63,8 @@ export function createXianxiaKit({ buf, fineLayer, t = 0, beatTime, seed = 'xian
       }
       drawFigure(fine, id, { t, beatTime, ...options });
     },
-    sprite(id, options) {
-      drawSprite(buf, id, { t, ...options });
+    sprite(who, options) {
+      drawSprite(buf, who, { t, ...options });
     },
     soulStream(options) {
       drawSoulStream(portraitLayer('soulStream'), { t, seed, ...options });

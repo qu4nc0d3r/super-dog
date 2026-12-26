@@ -56,8 +56,10 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
   <fieldset id="face"><legend>Biểu cảm</legend></fieldset>
   <div class="grid cast" id="cast"></div></section>
 <section class="band"><h2>Hình nhỏ cho cảnh hành động</h2>
-  <fieldset id="outfit"><legend>Trang phục</legend></fieldset>
-  <div class="grid cast" id="sprites"></div></section>
+  <fieldset id="outfit"><legend>Trang phục của Hàn Lập</legend></fieldset>
+  <div class="grid cast" id="sprites"></div>
+  <h2 style="margin-top: 48px">Dàn nhân vật dùng lại qua các tập</h2>
+  <div class="grid cast" id="regulars"></div></section>
 <section class="band"><div class="hero">
   <div>
     <h2>Cận cảnh</h2>
@@ -144,9 +146,13 @@ for (const [id, { label }] of Object.entries(CAST)) {
   });
 }
 choices('outfit', { tu_si: 'Tu sĩ', mon_do: 'Học trò nghèo', hoang_phong: 'Hoàng Phong Cốc' });
-for (const [id, { label }] of Object.entries(SPRITES)) {
-  for (const [pose, name] of Object.entries({ stand: 'đứng', walk: 'đi', charge: 'vận công', strike: 'ra chiêu', recoil: 'trúng đòn' })) {
-    tile('sprites', `${id} / ${pose}`, `${label} ${name}`, 80, 72, (kit, t) => kit.sprite(id, { x: 38, y: 64, pose, outfit: pick.outfit, progress: Math.min(1, ((t / 2.4) % 1) * 1.2) }));
+for (const [id, { label, outfits }] of Object.entries(SPRITES)) {
+  if (!['han_lap', 'tan_tu'].includes(id)) {
+    tile('regulars', id, label, 80, 72, (kit, t) => kit.sprite(id, { x: 38, y: 64, pose: ['stand', 'walk', 'strike'][Math.floor(t / 2.4) % 3], progress: Math.min(1, ((t / 2.4) % 1) * 1.2) }));
+    continue;
+  }
+  for (const [pose, name] of Object.entries({ stand: 'đứng', walk: 'đi', charge: 'vận công', strike: 'ra chiêu', recoil: 'trúng đòn', talk: 'nói' })) {
+    tile('sprites', `${id} / ${pose}`, `${label} ${name}`, 80, 72, (kit, t) => kit.sprite(id, { x: 38, y: 64, pose, outfit: outfits[pick.outfit] && pick.outfit, progress: Math.min(1, ((t / 2.4) % 1) * 1.2) }));
   }
 }
 for (const [id, { label }] of Object.entries(BACKDROPS)) tile('backdrops', id, label, 180, 320, (kit) => kit.backdrop(id));

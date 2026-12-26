@@ -6,7 +6,7 @@ import path from 'node:path';
 import { MUSIC_MOODS, SFX_NAMES } from '../engine/core/constants.mjs';
 import { PALETTE_NAMES } from '../engine/gfx/palettes.mjs';
 import { ORGANIC_SURFACE_KINDS } from '../engine/gfx/surfaces.mjs';
-import { BACKDROPS, CAST, EFFECTS, FIGURES, PORTRAITS, PROPS, REALMS } from '../engine/gfx/xianxia/index.mjs';
+import { BACKDROPS, CAST, EFFECTS, FIGURES, PORTRAITS, PROPS, REALMS, SPRITES } from '../engine/gfx/xianxia/index.mjs';
 
 const ROOT = process.cwd();
 const PLUGIN_DIR = path.join(ROOT, '.agents/plugins/video16bit');
@@ -274,7 +274,7 @@ test('pham-nhan-tu-tien skill has valid frontmatter and working references', () 
 
 test('pham-nhan-tu-tien skill lists exactly the assets the xianxia kit offers', () => {
   const content = fs.readFileSync(path.join(STORY_SKILL_DIR, 'SKILL.md'), 'utf8');
-  const kit = { portrait: PORTRAITS, figure: FIGURES, person: CAST, backdrop: BACKDROPS, prop: PROPS, effect: EFFECTS };
+  const kit = { portrait: PORTRAITS, sprite: SPRITES, figure: FIGURES, person: CAST, backdrop: BACKDROPS, prop: PROPS, effect: EFFECTS };
   for (const [method, table] of Object.entries(kit)) {
     const row = content.split('\n').find((line) => line.startsWith(`| \`kit.${method}\``));
     assert.ok(row, `Missing asset row for kit.${method}`);
@@ -366,6 +366,7 @@ test('donghua episodes keep one art style, open on the action and end by invitin
     assert.ok(opening.dialogue ?? opening.beats?.[0].dialogue, `${name}: the hook needs a spoken line`);
     assert.match(opening.draw.toString(), /\.(prop|effect|soulStream)\(/, `${name}: the hook shows an action or evidence, not only a face`);
     assert.doesNotMatch(text, /kit\.(person|flying)\(/, `${name}: draw people with kit.sprite, kit.figure or kit.portrait so the art style matches`);
+    assert.doesNotMatch(text, /\b(build|hairColor|sleeve):/, `${name}: save new people in engine/gfx/xianxia/sprites/cast.mjs so later episodes reuse them`);
     if (/'han_lap'/.test(text)) {
       assert.match(text, /Period and clothes:/, `${name}: record the period and why the clothes fit it`);
       for (const [call] of text.matchAll(/kit\.(?:portrait|figure)\((?:'han_lap'|who),[^\n]*/g)) {

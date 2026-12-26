@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PixelBuffer, drawCharacter, getPalette } from '../engine/gfx/index.mjs';
-import { BACKDROPS, CAST, EFFECTS, FIGURES, PORTRAITS, PROPS, REALMS, SPRITES, createXianxiaKit, realmMeter, realmValue } from '../engine/gfx/xianxia/index.mjs';
+import { BACKDROPS, CAST, EFFECTS, FIGURES, PORTRAITS, PROPS, REALMS, SPRITES, SPRITE_LOOKS, createXianxiaKit, realmMeter, realmValue } from '../engine/gfx/xianxia/index.mjs';
 import { drawHud, drawWatermark, watermarkTextFor } from '../engine/ui/index.mjs';
 
 function paint(fn, t = 1.3) {
@@ -202,7 +203,7 @@ test('every small sprite keeps its feet on the ground line, moves with t, and ch
     return cells;
   };
   for (const [id, { outfits }] of Object.entries(SPRITES)) {
-    for (const pose of ['stand', 'walk', 'charge', 'strike', 'recoil']) {
+    for (const pose of ['stand', 'talk', 'walk', 'charge', 'strike', 'recoil']) {
       for (const progress of [0, 0.5, 0.9, 1]) {
         for (const t of [0.2, 0.7, 1.15]) {
           const buf = at(id, { pose, progress }, t);
@@ -211,13 +212,13 @@ test('every small sprite keeps its feet on the ground line, moves with t, and ch
           const rows = cells.map((c) => Math.floor(c / 180));
           const height = Math.max(...rows) - Math.min(...rows) + 1;
           assert.ok(Math.abs(Math.max(...rows) - 211) <= 1, `${id}/${pose} must stand on the ground line`);
-          assert.ok(height >= 40 && height <= 52, `${id}/${pose} is ${height} px tall, not a small sprite`);
+          assert.ok(height >= (id === 'duoc_dong' ? 36 : 40) && height <= 52, `${id}/${pose} is ${height} px tall, not a small sprite`);
         }
       }
     }
     assert.ok(!samePixels(at(id, { pose: 'walk' }, 1), at(id, { pose: 'walk' }, 1.3)), 'walking moves');
     const looks = Object.keys(outfits).map((outfit) => at(id, { outfit }));
-    assert.deepEqual(Object.keys(outfits), Object.keys(PORTRAITS[id].outfits), 'sprites and portraits share outfit names');
+    assert.deepEqual(Object.keys(outfits), Object.keys((PORTRAITS[id] ?? { outfits: { default: [] } }).outfits), 'sprites and portraits share outfit names');
     for (const look of looks.slice(1)) {
       assert.deepEqual(opaque(look), opaque(looks[0]), 'clothes never change the shape');
       assert.ok(!samePixels(look, looks[0]));
@@ -229,6 +230,78 @@ test('every small sprite keeps its feet on the ground line, moves with t, and ch
   assert.throws(() => at('han_lap', { pose: 'nope' }), /strike/);
   assert.throws(() => at('han_lap', { outfit: 'nope' }), /mon_do/);
   assert.throws(() => at('han_lap', { x: NaN }), /numeric/);
+});
+
+// Channel viewers know these people: a changed fingerprint means someone no longer looks like in earlier episodes.
+const LOOKS_IN_USE = {
+  'ao_choang/default': '2a04f5d92bde',
+  'dao_khach/default': '5617fd9efc79',
+  'de_tu/default': 'b5ba16ac759d',
+  'duoc_dong/default': 'fa8dc359b45d',
+  'han_lap/hoang_phong': '5d597968ddf3',
+  'han_lap/mon_do': '5729585cc27d',
+  'han_lap/tu_si': '28a85f6e4842',
+  'kiem_khach/default': '330334289b33',
+  'ma_tu/default': 'e449fe6e5b67',
+  'mac_dai_phu/default': '5f99681f91f7',
+  'nam_cung_uyen/default': 'ce7a9e4a0317',
+  'nu_kiem_khach/default': '1efcf8bbf1e5',
+  'tan_tu/default': 'cb108c209013',
+  'truong_lao/default': '633ce133301e',
+  'vo_tang/default': 'aece7cca6d72',
+};
+
+test('people from earlier episodes keep their look', () => {
+  const now = {};
+  for (const [id, { outfits }] of Object.entries(SPRITES)) {
+    for (const outfit of Object.keys(outfits)) {
+      const hash = createHash('sha256');
+      for (const pose of ['stand', 'walk', 'charge', 'strike', 'recoil']) {
+        const buf = new PixelBuffer(180, 320);
+        createXianxiaKit({ buf, t: 1 }).sprite(id, { x: 90, pose, outfit });
+        hash.update(buf.data);
+      }
+      now[`${id}/${outfit}`] = hash.digest('hex').slice(0, 12);
+    }
+  }
+  assert.deepEqual(now, LOOKS_IN_USE, 'add a line for a new person or outfit; never change an existing line, give the changed look a new id or outfit instead');
+});
+
+test('a new person is drawn from a description alone, at the same size as the approved sprites', () => {
+  const at = (who, options, t = 1) => {
+    const buf = new PixelBuffer(180, 320);
+    createXianxiaKit({ buf, t }).sprite(who, { x: 90, ...options });
+    return buf;
+  };
+  const people = Object.entries(SPRITE_LOOKS).flatMap(([part, choices]) => Object.keys(choices).map((choice) => ({ [part]: choice })));
+  people.push({ build: 'to', item: 'dao', cloak: 'do', robe: 'dai' }, { build: 'to', hair: 'duoi_ngua', scarf: 'tim', sash: true, vest: true, panel: 'trang' });
+  const seen = new Set();
+  for (const who of people) {
+    const name = JSON.stringify(who);
+    for (const pose of ['stand', 'walk', 'charge', 'strike', 'recoil']) {
+      const buf = at(who, { pose });
+      let [top, bottom] = [320, 0];
+      for (let i = 3; i < buf.data.length; i += 4) {
+        if (buf.data[i] !== 255) continue;
+        const [col, row] = [(i >> 2) % 180, Math.floor((i >> 2) / 180)];
+        [top, bottom] = [Math.min(top, row), Math.max(bottom, row)];
+        assert.ok(col > 90 - 34 && col < 90 + 37, `${name}/${pose} is cut off at the side`);
+      }
+      assert.ok(Math.abs(bottom - 211) <= 1, `${name}/${pose} must stand on the ground line, not ${bottom}`);
+      assert.ok(bottom - top >= 36 && bottom - top <= 57, `${name}/${pose} is ${bottom - top + 1} px tall`);
+    }
+    assert.ok(samePixels(at(who), at({ ...who })), 'the same description always gives the same person');
+    seen.add(Buffer.from(at(who).data.buffer).toString('base64'));
+  }
+  // The four defaults (nam, bui, dai robe, rong sleeve) describe one and the same person
+  assert.equal(seen.size, people.length - 3, 'every choice changes the picture');
+  const changing = { color: 'nau', outfits: { ngheo: {}, giau: { color: 'tim', trim: 'vang_kim' } } };
+  assert.ok(!samePixels(at(changing, { outfit: 'ngheo' }), at(changing, { outfit: 'giau' })));
+  assert.throws(() => at({ hair: 'x' }), /hai_bui/);
+  assert.throws(() => at({ colour: 'do' }), /hairColor/);
+  assert.throws(() => at({ color: 'x' }), /vang_kim/);
+  assert.throws(() => at({ hairColor: ['#ffffff'] }), /4 #rrggbb/);
+  assert.throws(() => at(changing, { outfit: 'x' }), /ngheo/);
 });
 
 test('portrait blinks, talks and hops from time alone', () => {
