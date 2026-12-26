@@ -14,14 +14,15 @@ Trang phục: lấy màu và số lớp áo từ bản donghua, tự vẽ hoa v�
 
 ## Hình nhỏ cho cảnh hành động (`kit.sprite`)
 
-Kết quả: `engine/gfx/xianxia/sprites/<id>.mjs`, cùng định dạng và đủ tên khung hình như `han-lap.mjs`, đăng ký trong `SPRITES` ở `sprites.mjs`.
+Kết quả: `engine/gfx/xianxia/sprites/<id>.mjs`, cùng định dạng và đủ tên khung hình như `han-lap.mjs` và `tan-tu.mjs`, đăng ký trong `SPRITES` ở `sprites.mjs`.
 
 1. Lấy một hình toàn thân do công cụ tạo ảnh vẽ: quay ba phần tư, nền trong suốt, không cầm đồ che thân. Xem lại các hình đã trả tiền trước khi tạo hình mới; báo giá trước nếu tốn tiền.
 2. Ở cỡ lớn, đổi màu theo trang phục rồi tách phần: đầu, thân, hai tay áo, tà áo, hai giày. Vẽ bù chỗ bị che. Xoay và uốn từng phần để ra dáng, rồi mới thu nhỏ từng khung.
 3. Thu về khoảng 48 pixel chiều cao. Mỗi pixel chọn một chất liệu chiếm nhiều nhất (áo, viền, da, tóc) rồi mới lấy màu trong bảng của chất liệu đó. Lấy trung bình mọi màu sẽ làm viền vàng ngả hồng và áo bị đục.
 4. Đầu chấm tay từng điểm, khoảng 13×15 pixel, dùng chung cho mọi khung: hai mắt, hai mày, không miệng. Thu nhỏ đầu tự động thì mặt dính vào tóc.
 5. Viền 1 pixel, phía đón sáng nhạt hơn. Khoảng 27 màu; màu vải nằm riêng để đổi `outfits`, viền tóc có màu riêng nên không đổi theo áo.
-6. Xem trong cảnh thật và ở cỡ điện thoại: đàn ông phải ra đàn ông (tóc gọn, vai rộng, tà hẹp), tay nối liền áo, chân cùng vạch đất.
+6. Áo choàng hay khăn màu nâu sát cằm dễ trông như râu: kẻ một hàng tối dưới cằm. Tay đẩy chưởng vẽ bàn tay thành khối phẳng, kẻo giống giơ ngón cái.
+7. Xem trong cảnh thật và ở cỡ điện thoại: đàn ông phải ra đàn ông (tóc gọn, vai rộng, tà hẹp), tay nối liền áo, chân cùng vạch đất.
 
 ## Dáng cả người cao lớn (`kit.figure`, kiểu cũ)
 

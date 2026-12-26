@@ -105,7 +105,7 @@ Xem chuyển động trong `engine/xianxia-gallery.html`; tham số nằm ở m�
 | Hàm | Có sẵn | Dùng khi |
 | --- | --- | --- |
 | `kit.portrait` | `tan_tu`, `han_lap`, `mac_dai_phu` | Cảnh đối thoại: nửa người, nhìn rõ nét mặt |
-| `kit.sprite` | `han_lap` | Cảnh hành động: cả người, nhỏ, kiểu game. Dùng trước tiên |
+| `kit.sprite` | `han_lap`, `tan_tu` (một bộ đồ, không truyền `outfit`) | Cảnh hành động: cả người, nhỏ, kiểu game. Dùng trước tiên |
 | `kit.figure` | `han_lap`, `mac_dai_phu` | Cả người cao lớn, kiểu cũ: chỉ dùng khi tập có người chưa có hình nhỏ |
 | `kit.person` | `han_lap`, `nam_cung_uyen`, `mac_dai_phu`, `truong_lao`, `de_tu`, `ma_tu` | Không dùng cho kênh này (chỉ dùng cho tập cũ của trang khác) |
 | `kit.backdrop` | `son_mon`, `dong_phu`, `truc_lam`, `phuong_thi`, `bien_may`, `bi_canh`, `san_tong_mon` | Môn phái, tu luyện, đêm trăng, mua bán, bay, cấm địa, sân tông môn ban ngày |

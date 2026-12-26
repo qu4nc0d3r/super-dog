@@ -5,6 +5,7 @@
 
 import { parseHexColor } from '../palettes.mjs';
 import hanLap from './sprites/han-lap.mjs';
+import tanTu from './sprites/tan-tu.mjs';
 import { cycle, pick } from './tones.mjs';
 
 /** Turns text frames into colour indices (0 = empty) and one palette per outfit. */
@@ -28,7 +29,7 @@ function compile({ label, anchor, colors, outfits, frames }) {
   };
 }
 
-export const SPRITES = { han_lap: compile(hanLap) };
+export const SPRITES = { han_lap: compile(hanLap), tan_tu: compile(tanTu) };
 
 const step = (prefix, k, count) => `${prefix}${Math.min(count - 1, Math.floor(k * count))}`;
 const flutter = (prefix, t) => `${prefix}${1 + (Math.floor(t * 7) % 2)}`;
