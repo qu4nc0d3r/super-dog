@@ -16,7 +16,7 @@ const KINDS = {
   backdrop: [BACKDROPS, 7, (kit, id) => kit.backdrop(id)],
   person: [CAST, 6, (kit, id) => kit.person(id, { x: 90, y: 213 })],
   flying: [CAST, 6, (kit, id) => kit.flying(id, { x: 90, y: 200 })],
-  prop: [PROPS, 8, (kit, id) => kit.prop(id, { x: 90, y: 150 })],
+  prop: [PROPS, 11, (kit, id) => kit.prop(id, { x: 90, y: 150 })],
   effect: [EFFECTS, 5, (kit, id) => kit.effect(id, { x: 90, y: 180 })],
 };
 
@@ -242,6 +242,7 @@ const LOOKS_IN_USE = {
   'han_lap/mon_do': '5729585cc27d',
   'han_lap/tu_si': '28a85f6e4842',
   'kiem_khach/default': '330334289b33',
+  'le_phi_vu/default': 'fb2737bb7484',
   'ma_tu/default': 'e449fe6e5b67',
   'mac_dai_phu/default': '5f99681f91f7',
   'nam_cung_uyen/default': 'ce7a9e4a0317',

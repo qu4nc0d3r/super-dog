@@ -130,7 +130,7 @@ draw(buf, state) {
   - `x`, `y` are the bottom center in `180×320` units and default to a spot inside the Safe Zone, just above the dialogue box. The bust is about `125×135` px, so use it over a backdrop, not next to a `person`. Its flat bottom edge rests on the dialogue box: use it on beats with dialogue, and do not open an episode on it if the last scene is a `glitch_rewind`.
   - It always covers everything in `buf` and ignores `applyCamera`; `zoom_dive` and `glitch_rewind` move it too.
 - **Backdrops**: `son_mon`, `dong_phu`, `truc_lam`, `phuong_thi`, `bien_may`, `bi_canh`, `san_tong_mon` (bright sect terrace by day).
-- **Props** (`x`, `y` is the center; all take `scale`): `binh_nho` (`angle`, `fill`), `lo_dan` (`lit`), `dan_duoc` (`count`, `grade`: `luc|kim|tu|huyet`), `phi_kiem` (`angle`), `tui_tru_vat` (`open`), `phu_luc` (`burn`), `linh_thach` (`kind`: `kim|moc|thuy|hoa|tho`), `ngoc_gian` (`active`). `opacity` fades any of them.
+- **Props** (`x`, `y` is the center; all take `scale`): `binh_nho` (`angle`, `fill`), `lo_dan` (`lit`), `dan_duoc` (`count`, `grade`: `luc|kim|tu|huyet`), `phi_kiem` (`angle`), `tui_tru_vat` (`open`), `phu_luc` (`burn`), `linh_thach` (`kind`: `kim|moc|thuy|hoa|tho`), `ngoc_gian` (`active`), `nguyen_than` (a bodiless soul, used for Dư Tử Đồng; `look` -1 or 1, `shatter` 0..1), `bat_thuoc`, `la_thu`. `opacity` fades any of them.
 - **Effects**: `linh_khi` (center), `dot_pha` (`y` is the ground, `progress`), `loi_kiep` (strikes `x`, `y`), `kiem_quang` (`progress`, `dir`), `ho_thuan` (`radius`, `hit`).
 - **Realms**: `luyen_khi`, `truc_co`, `ket_dan`, `nguyen_anh`, `hoa_than`.
 - Use `"palette": "xianxia_jade"` and `"channel": "donghua"` in `meta.json`.

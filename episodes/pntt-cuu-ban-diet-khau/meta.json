@@ -1,0 +1,32 @@
+{
+  "slug": "pntt-cuu-ban-diet-khau",
+  "title": "Cứu Lệ Phi Vũ, giết Dư Tử Đồng: Hàn Lập là người thế nào?",
+  "topic": "story analysis of A Record of a Mortal's Journey to Immortality: why Hàn Lập saved Lệ Phi Vũ but killed Dư Tử Đồng",
+  "lang": "vi",
+  "fps": 30,
+  "channel": "donghua",
+  "palette": "xianxia_jade",
+  "musicMood": "tense_medical",
+  "tts": {
+    "enabled": true,
+    "voice": "Giọng kênh Donghua",
+    "speed": 0.94,
+    "refAudio": "audio/voices/private/donghua.ogg"
+  },
+  "shortCopy": {
+    "caption": "Cùng một bàn tay, cứu một người, giết một người. Hàn Lập không hiền, cũng không ác. Nếu là bạn, bạn có tha cho Dư Tử Đồng không?",
+    "hashtags": [
+      "#phamnhantutien",
+      "#hanlap",
+      "#tutien",
+      "#donghua",
+      "#16bit"
+    ]
+  },
+  "thumbnail": {
+    "scene": "hook",
+    "beat": "kill",
+    "at": 0.55
+  },
+  "createdAt": "2026-12-26"
+}

@@ -106,11 +106,11 @@ Xem chuyển động trong `engine/xianxia-gallery.html`; tham số nằm ở m�
 | Hàm | Có sẵn | Dùng khi |
 | --- | --- | --- |
 | `kit.portrait` | `tan_tu`, `han_lap`, `mac_dai_phu` | Cảnh đối thoại: nửa người, nhìn rõ nét mặt |
-| `kit.sprite` | `han_lap`, `tan_tu`, `mac_dai_phu`, `nam_cung_uyen`, `truong_lao`, `de_tu`, `ma_tu`, `duoc_dong`, `kiem_khach`, `nu_kiem_khach`, `dao_khach`, `vo_tang`, `ao_choang` | Cảnh hành động: cả người, nhỏ, kiểu game. Dùng trước tiên |
+| `kit.sprite` | `han_lap`, `tan_tu`, `mac_dai_phu`, `le_phi_vu`, `nam_cung_uyen`, `truong_lao`, `de_tu`, `ma_tu`, `duoc_dong`, `kiem_khach`, `nu_kiem_khach`, `dao_khach`, `vo_tang`, `ao_choang` | Cảnh hành động: cả người, nhỏ, kiểu game. Dùng trước tiên |
 | `kit.figure` | `han_lap`, `mac_dai_phu` | Cả người cao lớn, kiểu cũ: chỉ dùng cho tập đã làm trước đây |
 | `kit.person` | `han_lap`, `nam_cung_uyen`, `mac_dai_phu`, `truong_lao`, `de_tu`, `ma_tu` | Không dùng cho kênh này (chỉ dùng cho tập cũ của trang khác) |
 | `kit.backdrop` | `son_mon`, `dong_phu`, `truc_lam`, `phuong_thi`, `bien_may`, `bi_canh`, `san_tong_mon` | Môn phái, tu luyện, đêm trăng, mua bán, bay, cấm địa, sân tông môn ban ngày |
-| `kit.prop` | `binh_nho`, `lo_dan`, `dan_duoc`, `phi_kiem`, `tui_tru_vat`, `phu_luc`, `linh_thach`, `ngoc_gian` | Vật chứng cho từng lý do |
+| `kit.prop` | `binh_nho`, `lo_dan`, `dan_duoc`, `phi_kiem`, `tui_tru_vat`, `phu_luc`, `linh_thach`, `ngoc_gian`, `nguyen_than` (hồn không xác, dùng cho Dư Tử Đồng), `bat_thuoc`, `la_thu` | Vật chứng cho từng lý do |
 | `kit.effect` | `linh_khi`, `dot_pha`, `loi_kiep`, `kiem_quang`, `ho_thuan` | Tu luyện, lên cảnh giới, giao chiến |
 
 - Nét mặt đổi theo câu: `neutral`, `talk`, `open`, `closed`, `smile`, `shock`, `angry`, `think`. Hai nhịp liền nhau của một người dùng hai nét khác nhau.
