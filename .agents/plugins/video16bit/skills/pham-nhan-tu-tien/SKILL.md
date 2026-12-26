@@ -25,7 +25,7 @@ Tập `pham-nhan-tu-tien` thuộc trang "Giải Mã Quanh Ta". Muốn làm lại
 
 | Nhân vật | Vai trong video | Giọng | Hình |
 | --- | --- | --- | --- |
-| **Tán tu** (nhân vật riêng của kênh, không có trong truyện) | Người dẫn chuyện, hỏi thay người xem | Hài và đời: ví von chuyện thường ngày, nhắc lại câu đùa ở cuối tập, hay giật mình, xưng "ta" | `kit.portrait('tan_tu')`: nón lá, áo choàng nâu, mắt xanh |
+| **Tán tu** (nhân vật riêng của kênh, không có trong truyện) | Người dẫn chuyện, hỏi thay người xem | Trầm, từng trải, xưng "ta" | `kit.portrait('tan_tu')`: nón lá, áo choàng nâu, mắt xanh |
 | **Hàn Lập** | Người trả lời, luôn tính đường lui | Ít lời, tỉnh khô, thực dụng, xưng "ta" | `kit.portrait('han_lap')`: áo lam nhiều lớp, viền vàng, búi tóc trâm gỗ |
 | **Mặc đại phu** | Sư phụ, kẻ mưu đoạt xá | Trang trọng, đậm Hán Việt, xưng "lão phu" | `kit.portrait('mac_dai_phu')`: tóc búi bạc, râu dê, áo than chì, cổ đỏ thẫm, viền đồng |
 | Nam Cung Uyển, trưởng lão, đệ tử, ma tu | Vai phụ | Giọng cổ trang, trang trọng; một câu là đủ | Chưa có chân dung: kể qua lời người khác và đạo cụ, hoặc làm chân dung trước theo `new-portrait.md` |
@@ -44,7 +44,16 @@ Mặc đại phu chỉ có bộ `thay_thuoc` (áo than chì, cổ đỏ), hợp 
 
 Tán tu hỏi, Hàn Lập đáp: mỗi nhịp một chân dung, đổi người thì đổi cảnh bằng `hard_cut`. `hudTime.label` ghi tên người đang nói, vì khung thoại không hiện tên. Mỗi tập chỉ có một giọng đọc (`tts.voice`), nên câu chữ phải đủ khác để nghe ra ai đang nói.
 
-## Khung một tập (35–50 giây, 8–13 nhịp)
+## Giọng kênh: nghiêm túc, trầm lắng
+
+Mặc định cho mọi tập mới. Giọng đọc là giọng clone riêng của kênh (`refAudio` trong mục `meta.json`); cách lưu mẫu giọng nằm ở `audio/voices/README.md`. Mục này thắng mọi chỗ khác trong skill và sổ thuật ngữ còn nói tới giọng hài.
+
+- **Một người kể, ngôi thứ ba.** Kể chậm, điềm tĩnh, như đang ngẫm lại chuyện cũ. Không đùa, không tiếng lóng, không ví von hài, không dấu chấm than. Tán tu nếu xuất hiện cũng nói trầm.
+- **Một luận điểm cho cả tập**, viết ra thành một câu trước khi viết lời. Mỗi đoạn thêm một chi tiết có thật trong truyện, rồi nói chi tiết đó có ý nghĩa gì. Bỏ câu nào đứng một mình nghe cũng đúng với mọi truyện tu tiên.
+- **Độ dài 1–2 phút**, khoảng 250–330 tiếng. Chia khoảng 12 đoạn, để một nhịp lặng ngắn giữa các đoạn.
+- **Kết bằng một câu hỏi đáng suy nghĩ**, rồi mời theo dõi bằng giọng nhẹ: "để cùng suy ngẫm ở những tập sau".
+
+## Khung một tập (60–120 giây, 10–16 nhịp)
 
 1. **Mở, 0–3 giây:** khoảnh khắc kịch tính nhất của tập, kéo lên đầu (xem "Chọn cú mở đầu"). Dựng bằng hai chân dung đối mặt cộng hiệu ứng, hoặc chân dung với đạo cụ; không mở bằng một người đứng nói. Cảnh cuối tua ngược về đây.
 2. **Hỏi:** Tán tu nói câu người xem đang nghĩ.
@@ -81,7 +90,7 @@ Cú mở đầu phải có thật trong tập và đúng với truyện. Ghi ba 
 
 Mỗi tập có một nhịp như sau, đặt ngay trước cảnh tua lại:
 
-- `dialogue` có đủ **TIKTOK** và **THẾ GIỚI DONGHUA**. Mẫu: "THEO DÕI KÊNH TIKTOK THẾ GIỚI DONGHUA, KẺO LỠ TẬP SAU!" Vế sau nên đổi theo trò đùa hoặc chủ đề của tập.
+- `dialogue` có đủ **TIKTOK** và **THẾ GIỚI DONGHUA**. Mẫu: "THEO DÕI KÊNH TIKTOK THẾ GIỚI DONGHUA, ĐỂ CÙNG SUY NGẪM Ở TẬP SAU." Vế sau nên đổi theo chủ đề của tập.
 - `ttsText` viết theo cách đọc: "Theo dõi kênh tích tóc Thế Giới Đông Hoa, kẻo lỡ tập sau!"
 - Đây là nhịp duy nhất được dùng từ hiện đại. Chỉ mời theo dõi, không hứa ngày ra tập hay quà tặng.
 
@@ -125,7 +134,7 @@ Xem chuyển động trong `engine/xianxia-gallery.html`; tham số nằm ở m�
   "channel": "donghua",
   "palette": "xianxia_jade",
   "musicMood": "cosmic_wonder",
-  "tts": { "enabled": true, "voice": "Hải Đăng", "speed": 1.0, "refAudio": null },
+  "tts": { "enabled": true, "voice": "Giọng kênh Donghua", "speed": 0.94, "refAudio": "audio/voices/private/donghua.ogg" },
   "shortCopy": {
     "caption": "<1–2 câu, kết bằng câu hỏi cho người xem>",
     "hashtags": ["#phamnhantutien", "#hanlap", "#tutien", "#donghua", "#16bit"]
@@ -141,7 +150,7 @@ Xem chuyển động trong `engine/xianxia-gallery.html`; tham số nằm ở m�
 
 ## `scenes.mjs` mẫu
 
-Chạy được ngay. Giữ cấu trúc, thay nội dung và thêm nhịp cho đủ 35–50 giây.
+Chạy được ngay. Giữ cấu trúc, thay nội dung và thêm nhịp cho đủ 60–120 giây.
 
 ```js
 /**
