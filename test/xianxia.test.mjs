@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PixelBuffer, drawCharacter, getPalette } from '../engine/gfx/index.mjs';
@@ -211,7 +212,7 @@ test('every small sprite keeps its feet on the ground line, moves with t, and ch
           const rows = cells.map((c) => Math.floor(c / 180));
           const height = Math.max(...rows) - Math.min(...rows) + 1;
           assert.ok(Math.abs(Math.max(...rows) - 211) <= 1, `${id}/${pose} must stand on the ground line`);
-          assert.ok(height >= 40 && height <= 52, `${id}/${pose} is ${height} px tall, not a small sprite`);
+          assert.ok(height >= (id === 'duoc_dong' ? 36 : 40) && height <= 52, `${id}/${pose} is ${height} px tall, not a small sprite`);
         }
       }
     }
@@ -229,6 +230,41 @@ test('every small sprite keeps its feet on the ground line, moves with t, and ch
   assert.throws(() => at('han_lap', { pose: 'nope' }), /strike/);
   assert.throws(() => at('han_lap', { outfit: 'nope' }), /mon_do/);
   assert.throws(() => at('han_lap', { x: NaN }), /numeric/);
+});
+
+// Channel viewers know these people: a changed fingerprint means someone no longer looks like in earlier episodes.
+const LOOKS_IN_USE = {
+  'ao_choang/default': '2a04f5d92bde',
+  'dao_khach/default': '5617fd9efc79',
+  'de_tu/default': 'b5ba16ac759d',
+  'duoc_dong/default': 'fa8dc359b45d',
+  'han_lap/hoang_phong': '5d597968ddf3',
+  'han_lap/mon_do': '5729585cc27d',
+  'han_lap/tu_si': '28a85f6e4842',
+  'kiem_khach/default': '330334289b33',
+  'ma_tu/default': 'e449fe6e5b67',
+  'mac_dai_phu/default': '5f99681f91f7',
+  'nam_cung_uyen/default': 'ce7a9e4a0317',
+  'nu_kiem_khach/default': '1efcf8bbf1e5',
+  'tan_tu/default': 'cb108c209013',
+  'truong_lao/default': '633ce133301e',
+  'vo_tang/default': 'aece7cca6d72',
+};
+
+test('people from earlier episodes keep their look', () => {
+  const now = {};
+  for (const [id, { outfits }] of Object.entries(SPRITES)) {
+    for (const outfit of Object.keys(outfits)) {
+      const hash = createHash('sha256');
+      for (const pose of ['stand', 'walk', 'charge', 'strike', 'recoil']) {
+        const buf = new PixelBuffer(180, 320);
+        createXianxiaKit({ buf, t: 1 }).sprite(id, { x: 90, pose, outfit });
+        hash.update(buf.data);
+      }
+      now[`${id}/${outfit}`] = hash.digest('hex').slice(0, 12);
+    }
+  }
+  assert.deepEqual(now, LOOKS_IN_USE, 'add a line for a new person or outfit; never change an existing line, give the changed look a new id or outfit instead');
 });
 
 test('a new person is drawn from a description alone, at the same size as the approved sprites', () => {

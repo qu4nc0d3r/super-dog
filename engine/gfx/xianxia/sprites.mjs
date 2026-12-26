@@ -4,6 +4,7 @@
  */
 
 import { parseHexColor } from '../palettes.mjs';
+import cast from './sprites/cast.mjs';
 import hanLap from './sprites/han-lap.mjs';
 import tanTu from './sprites/tan-tu.mjs';
 import { FRAME_SIZE, makeFrame, readLook } from './sprite-maker.mjs';
@@ -52,10 +53,7 @@ function describe({ label = 'Nhân vật mới', outfits = { default: {} }, ...p
 export const SPRITES = {
   han_lap: compile(hanLap),
   tan_tu: compile(tanTu),
-  mac_dai_phu: describe({
-    label: 'Mặc đại phu', build: 'gia', hairColor: 'xam', beard: 'de', color: 'than', inner: 'do', belt: 'do',
-    trim: ['#e8b878', '#b87c48', '#84502c', '#54301f'],
-  }),
+  ...Object.fromEntries(Object.entries(cast).map(([id, person]) => [id, describe(person)])),
 };
 
 const described = new Map();

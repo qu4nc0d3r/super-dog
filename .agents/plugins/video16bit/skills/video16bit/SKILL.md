@@ -140,7 +140,7 @@ If **any** point fails, refine `episodes/<slug>/scenes.mjs` or `meta.json` and r
 
 ## 6. Commit, Push & Report Public Delivery URLs
 
-1. Verify `git status` stages **only** `episodes/<slug>/meta.json` and `episodes/<slug>/scenes.mjs` (never commit `tmp/`, `.png`, `.mp4`, `.wav`, or any binary/secret files).
+1. Verify `git status` stages **only** `episodes/<slug>/meta.json` and `episodes/<slug>/scenes.mjs`, plus, for a donghua episode, the new people and assets it saves in `engine/gfx/xianxia/` with their docs and test lines (never commit `tmp/`, `.png`, `.mp4`, `.wav`, or any binary/secret files).
 2. Commit and push to `main`. If the session's own instructions name a working branch or forbid pushing to `main`, push that branch and open a pull request instead; rendering starts once it is merged. If the user cannot push to `tonny-yah/super-dog`, stop and say so:
    ```bash
    git add episodes/<slug>/

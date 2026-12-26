@@ -13,11 +13,11 @@ Tập ngắn 9:16 **phân tích và giải thích** truyện: mỗi tập trả 
 
 | Yêu cầu | Việc cần làm |
 | --- | --- |
-| Có chủ đề | Viết tập mới theo các mục dưới, rồi dừng ở bước duyệt của `video16bit` mục 5 |
+| Có chủ đề | Viết tập mới theo các mục dưới, bỏ qua bước duyệt của `video16bit` mục 5, làm tới video hoàn chỉnh rồi gửi video cho người dùng. Chỉ đăng TikTok khi người dùng bảo |
 | Không có chủ đề, hoặc "gợi ý" | Đưa 5 câu hỏi "vì sao" chưa có trong `episodes/`, mỗi câu kèm khoảnh khắc kịch tính nhất làm cú mở đầu và một dòng đáp án. Chờ chọn |
 | "sửa tập `<slug>`" | Sửa đúng phần được yêu cầu, giữ nguyên slug |
 | Hỏi hoặc sửa cách gọi tên, thuật ngữ | Tra và sửa [`references/thuat-ngu.md`](./references/thuat-ngu.md), rồi soát các tập đã có |
-| Kịch bản có nhân vật mới | Tự tả và tự vẽ bằng `kit.sprite({ ... })`, không cần tranh gốc: [`references/new-portrait.md`](./references/new-portrait.md) |
+| Kịch bản có nhân vật mới | Có sẵn trong dàn nhân vật thì dùng lại; chưa có thì tự tả, tự vẽ và lưu lại, không hỏi duyệt: [`references/new-portrait.md`](./references/new-portrait.md) |
 
 Tập `pham-nhan-tu-tien` thuộc trang "Giải Mã Quanh Ta". Muốn làm lại đề tài đó cho kênh donghua thì tạo slug mới, bắt đầu bằng `pntt-`.
 
@@ -28,10 +28,10 @@ Tập `pham-nhan-tu-tien` thuộc trang "Giải Mã Quanh Ta". Muốn làm lại
 | **Tán tu** (nhân vật riêng của kênh, không có trong truyện) | Người dẫn chuyện, hỏi thay người xem | Trầm, từng trải, xưng "ta" | `kit.portrait('tan_tu')`: nón lá, áo choàng nâu, mắt xanh |
 | **Hàn Lập** | Người trả lời, luôn tính đường lui | Ít lời, tỉnh khô, thực dụng, xưng "ta" | `kit.portrait('han_lap')`: áo lam nhiều lớp, viền vàng, búi tóc trâm gỗ |
 | **Mặc đại phu** | Sư phụ, kẻ mưu đoạt xá | Trang trọng, đậm Hán Việt, xưng "lão phu" | `kit.portrait('mac_dai_phu')`: tóc búi bạc, râu dê, áo than chì, cổ đỏ thẫm, viền đồng |
-| Nam Cung Uyển, trưởng lão, đệ tử, ma tu | Vai phụ | Giọng cổ trang, trang trọng; một câu là đủ | Vẽ hình nhỏ từ lời tả: `kit.sprite({ build, hair, color, ... })`, xem `new-portrait.md`. Chưa có chân dung |
-| Bất kỳ ai khác trong kịch bản | Tùy truyện | Hợp thân phận | Như trên: agent tự tả rồi vẽ, không đòi hình mẫu |
+| Nam Cung Uyển, trưởng lão, đệ tử, ma tu | Vai phụ | Giọng cổ trang, trang trọng; một câu là đủ | `kit.sprite` với `nam_cung_uyen`, `truong_lao`, `de_tu`, `ma_tu`. Chưa có chân dung |
+| Người khác trong kịch bản | Tùy truyện | Hợp thân phận | Tìm trong dàn nhân vật trước; chưa có thì thêm vào `sprites/cast.mjs`, để tập sau dùng lại đúng người đó |
 
-**Một nét vẽ cho cả tập:** cảnh hành động, kể chuyện vẽ **cả người** bằng `kit.sprite` (nhân vật game nhỏ, mặt chỉ có mắt và mày, kiểu đã duyệt ngày 26/12/2026); cảnh đối thoại vẽ **nửa người** bằng `kit.portrait`. Người chưa có hình nhỏ thì tả và vẽ ngay bằng `kit.sprite({ ... })` theo [new-portrait.md](references/new-portrait.md). Không trộn `kit.sprite` với `kit.figure` trong một tập. Không dùng `kit.person` hay `kit.flying` (người nhỏ đầu to), vì đặt cạnh chân dung sẽ lệch hẳn phong cách. `npm test` kiểm tra điều này.
+**Một nét vẽ cho cả tập:** cảnh hành động, kể chuyện vẽ **cả người** bằng `kit.sprite` (nhân vật game nhỏ, mặt chỉ có mắt và mày, kiểu đã duyệt ngày 26/12/2026); cảnh đối thoại vẽ **nửa người** bằng `kit.portrait`. Người đã xuất hiện ở tập trước phải giữ nguyên hình; người chưa có thì tả, vẽ và lưu ngay theo [new-portrait.md](references/new-portrait.md). Bối cảnh, đạo cụ, hiệu ứng mới cũng vậy: thêm vào `engine/gfx/xianxia/` với id riêng, không sửa cái cũ, không hỏi duyệt. Không trộn `kit.sprite` với `kit.figure` trong một tập. Không dùng `kit.person` hay `kit.flying` (người nhỏ đầu to), vì đặt cạnh chân dung sẽ lệch hẳn phong cách. `npm test` kiểm tra điều này.
 
 **Trang phục theo giai đoạn và hoàn cảnh:** xác định cảnh diễn ra lúc nào, người đó đang giàu hay nghèo, học trò hay tu sĩ, rồi mới chọn `outfit`. Ghi lựa chọn vào dòng `Period and clothes:` ở đầu `scenes.mjs`. Trong một giai đoạn, mọi cảnh (cả người lẫn nửa người) mặc cùng một bộ; nhảy giai đoạn thì đổi bộ.
 
@@ -85,7 +85,7 @@ Viết phần thân trước, chọn cú mở đầu sau cùng:
 | Hàn Lập phát hiện mình trúng độc | 3 | Để ở phần lật: cần giải thích mới hiểu |
 | Câu hỏi "Dạy không công, sao đòi trả bằng thân xác?" | 2 | Chuyển vào thân: gợi tò mò nhưng không có hành động |
 
-Cú mở đầu phải có thật trong tập và đúng với truyện. Ghi ba ứng viên và lý do chọn vào chú thích đầu `scenes.mjs`, và đưa cả ba cho người dùng ở bước duyệt.
+Cú mở đầu phải có thật trong tập và đúng với truyện. Ghi ba ứng viên và lý do chọn vào chú thích đầu `scenes.mjs`, để sau này xem lại được.
 
 ### Câu mời theo dõi
 
@@ -106,7 +106,7 @@ Xem chuyển động trong `engine/xianxia-gallery.html`; tham số nằm ở m�
 | Hàm | Có sẵn | Dùng khi |
 | --- | --- | --- |
 | `kit.portrait` | `tan_tu`, `han_lap`, `mac_dai_phu` | Cảnh đối thoại: nửa người, nhìn rõ nét mặt |
-| `kit.sprite` | `han_lap`; `tan_tu`, `mac_dai_phu` (một bộ đồ, không truyền `outfit`); người mới bất kỳ từ lời tả | Cảnh hành động: cả người, nhỏ, kiểu game. Dùng trước tiên |
+| `kit.sprite` | `han_lap`, `tan_tu`, `mac_dai_phu`, `nam_cung_uyen`, `truong_lao`, `de_tu`, `ma_tu`, `duoc_dong`, `kiem_khach`, `nu_kiem_khach`, `dao_khach`, `vo_tang`, `ao_choang` | Cảnh hành động: cả người, nhỏ, kiểu game. Dùng trước tiên |
 | `kit.figure` | `han_lap`, `mac_dai_phu` | Cả người cao lớn, kiểu cũ: chỉ dùng cho tập đã làm trước đây |
 | `kit.person` | `han_lap`, `nam_cung_uyen`, `mac_dai_phu`, `truong_lao`, `de_tu`, `ma_tu` | Không dùng cho kênh này (chỉ dùng cho tập cũ của trang khác) |
 | `kit.backdrop` | `son_mon`, `dong_phu`, `truc_lam`, `phuong_thi`, `bien_may`, `bi_canh`, `san_tong_mon` | Môn phái, tu luyện, đêm trăng, mua bán, bay, cấm địa, sân tông môn ban ngày |
@@ -114,6 +114,7 @@ Xem chuyển động trong `engine/xianxia-gallery.html`; tham số nằm ở m�
 | `kit.effect` | `linh_khi`, `dot_pha`, `loi_kiep`, `kiem_quang`, `ho_thuan` | Tu luyện, lên cảnh giới, giao chiến |
 
 - Nét mặt đổi theo câu: `neutral`, `talk`, `open`, `closed`, `smile`, `shock`, `angry`, `think`. Hai nhịp liền nhau của một người dùng hai nét khác nhau.
+- **Trang phục của `kit.sprite`:** chỉ `han_lap` có nhiều bộ; người khác không truyền `outfit`.
 - **Dáng của `kit.sprite`:** `'stand'`, `'walk'` (đổi `x` theo thời gian để đi), `'charge'` (vận công), `'strike'` (ra chiêu), `'recoil'` (trúng đòn), `'talk'` (đứng nói). `charge`, `strike`, `recoil` chạy theo `progress` 0..1; `flash` 0..1 làm người trắng lóa lúc trúng đòn. Chân ở `y: 211`; hai người đứng `x` khoảng 45 và 118, người bên phải thêm `flip: true`. Đạo cụ đặt cạnh hình nhỏ thì dùng `scale` 0.4 đến 0.6.
 - **Đối đầu hai người bằng `kit.figure`:** `kit.figure('mac_dai_phu', { x: 44 })` và `kit.figure('han_lap', { x: 118, flip: true })`. `flip` quay mặt sang trái; người vẽ sau đứng phía trước.
 - **Dáng của `kit.figure`:** `'stand'`, `'strike'` (vươn tay ra chiêu) và `'recoil'` (lùi lại đỡ), cả hai người đều có đủ. Mọi dáng cùng chiều cao, cùng tâm, cùng vạch đất nên đổi dáng không bị lệch. Người ra chiêu đặt `x` khoảng 46 hoặc 119, người đỡ đặt `x` khoảng 40 hoặc 121. Nhấc bổng một người: giảm `y`, giữ `ground: 213` để bóng ở lại mặt đất. Tập mới dùng `kit.sprite`.
@@ -228,7 +229,7 @@ export const episode = {
 };
 ```
 
-## Kiểm tra thêm trước khi đưa duyệt
+## Kiểm tra thêm trước khi dựng video
 
 Ngoài 5 điểm của `video16bit`:
 
@@ -240,4 +241,5 @@ Ngoài 5 điểm của `video16bit`:
 - [ ] Trang phục đúng giai đoạn và hoàn cảnh, giống nhau giữa cảnh cả người và nửa người.
 - [ ] Cảnh hành động có cả người (`kit.sprite`), cảnh đối thoại nửa người (`kit.portrait`), không có người nhỏ `kit.person`; ảnh bìa có nét mặt mạnh.
 - [ ] `channel` là `donghua`; dấu bản quyền hiện "THẾ GIỚI DONGHUA".
-- [ ] Bản đưa duyệt nói rõ phần nào là dữ kiện truyện, phần nào là nhận định của kênh.
+- [ ] Người đã có ở tập trước giữ nguyên hình; người, bối cảnh, đạo cụ mới đã lưu vào kit.
+- [ ] Lời gửi kèm video nói rõ phần nào là dữ kiện truyện, phần nào là nhận định của kênh.

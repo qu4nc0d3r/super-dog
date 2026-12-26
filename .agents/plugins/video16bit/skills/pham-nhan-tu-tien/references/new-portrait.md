@@ -6,7 +6,7 @@ Kịch bản có người mới: vẽ ngay hình nhỏ từ lời tả, xem [Hì
 
 Kết quả cần có: `engine/gfx/xianxia/portraits/<id>.mjs`, cùng định dạng với `tan-tu.mjs`, `han-lap.mjs` và `mac-dai-phu.mjs`, để `kit.portrait('<id>', ...)` chạy như hai người kia. Chỉ commit tranh dạng chữ, không commit ảnh.
 
-1. **Bản tĩnh.** Vẽ bằng công cụ tạo ảnh, đưa chân dung Tán tu đã duyệt làm ảnh mẫu phong cách. Tả rõ: pixel 16-bit, mặt có khối sáng tối, viền tối, nền phẳng một màu không trùng áo và tóc, bán thân quay ba phần tư. Người dùng duyệt bản tĩnh rồi mới làm tiếp. Báo giá trước mỗi lần tạo ảnh tốn tiền.
+1. **Bản tĩnh.** Vẽ bằng công cụ tạo ảnh, đưa chân dung Tán tu đã duyệt làm ảnh mẫu phong cách. Tả rõ: pixel 16-bit, mặt có khối sáng tối, viền tối, nền phẳng một màu không trùng áo và tóc, bán thân quay ba phần tư. Tự so với Tán tu; chưa cùng nét thì sửa rồi mới làm tiếp. Báo giá trước mỗi lần tạo ảnh tốn tiền.
 2. **Bảng biểu cảm.** Đưa bản tĩnh làm ảnh mẫu, xin một ảnh 16:9 chia lưới 4×2 trên nền phẳng, cùng một bán thân ở mọi ô, chỉ mắt, mày và miệng thay đổi. Hàng trên: `neutral`, `talk`, `open`, `closed`. Hàng dưới: `smile`, `shock`, `angry`, `think`.
    Không có bảng biểu cảm thì sửa tay từ bản tĩnh, như đã làm với Mặc đại phu: hạ hàm cho `talk` và `open`, kéo mí cho `closed` và `smile`, thu tròng mắt cho `shock`, hạ mày cho `angry`, dời tròng cho `think`.
 3. **Cắt thành tranh chữ.** Thu mỗi ô về lưới pixel thật (rộng khoảng 240), xóa nền, căn thẳng các ô theo ô `neutral`. Rút còn dưới 95 màu. Giữ chỗ riêng trong bảng màu cho tròng mắt, đỏ trong miệng và màu cổ áo, vì đó là những màu hay bị mất khi rút.
@@ -18,11 +18,11 @@ Trang phục: lấy màu và số lớp áo từ bản donghua, tự vẽ hoa v�
 
 ## Hình nhỏ cho cảnh hành động (`kit.sprite`)
 
-**Nhân vật mới trong kịch bản: tự tả, tự vẽ, không cần tranh gốc, không tốn tiền.** Đưa cho `kit.sprite` một lời tả thay cho id; `engine/gfx/xianxia/sprite-maker.mjs` vẽ người đó cùng cỡ, cùng nét, đủ mọi dáng như Hàn Lập và Tán tu. Đừng tạo ảnh AI, đừng chờ người dùng đưa hình mẫu, đừng bỏ nhân vật vì chưa có hình.
+**Dùng lại trước, tạo mới sau.** Mọi người từng vẽ nằm trong `engine/gfx/xianxia/sprites/cast.mjs`. Kịch bản có người đã có ở đó thì gọi đúng id: `kit.sprite('truong_lao', ...)`, để giống hệt tập trước. Người khác hẳn thì thêm một mục mới, không cần tranh gốc, không tốn tiền; `sprite-maker.mjs` vẽ người đó cùng cỡ, cùng nét, đủ mọi dáng như Hàn Lập và Tán tu. Đừng tạo ảnh AI, đừng đòi hình mẫu, đừng dừng lại hỏi duyệt hình: người dùng chỉ cần xem video hoàn chỉnh.
 
 ```js
-const LAO_TO = { build: 'gia', hair: 'quan', hairColor: 'bac', beard: 'dai', color: 'tim', panel: 'trang', trim: 'vang_kim', item: 'gay', itemColor: 'ngoc' };
-kit.sprite(LAO_TO, { x: 118, flip: true, pose: 'charge', progress });
+// engine/gfx/xianxia/sprites/cast.mjs
+lao_quai: { label: 'Lão quái', build: 'gia', hair: 'xoa', hairColor: 'xam', beard: 'dai', color: 'luc', trim: 'do', item: 'gay' },
 ```
 
 1. **Đọc kịch bản, ghi ra:** tuổi và vóc người, thân phận, giàu hay nghèo lúc đó, phe nào, một vật gắn với người đó. Nhân vật có trong truyện thì tra màu áo và kiểu tóc của bản donghua, chỉ lấy na ná.
@@ -42,7 +42,8 @@ kit.sprite(LAO_TO, { x: 118, flip: true, pose: 'charge', progress });
 3. **Hai người trong một cảnh phải phân biệt được khi nhìn trên điện thoại:** khác ít nhất kiểu tóc và màu áo. Áo không chìm vào màu nền.
 4. **Thân phận đọc được qua đồ mặc:** nghèo thì `robe: 'ngan'`, `sleeve: 'gon'`, vải nâu hoặc xám, không `trim`; có vị thế mới dùng `trim: 'vang_kim'`; tà phái dùng `den`, `do`, `tim`.
 5. **Xem thật:** chạy `npm run preview`, phóng to hình, kiểm tra tay, tà áo, vật cầm. Viết sai khóa hay sai màu thì máy báo ngay những chọn lựa đúng.
-6. **Dùng lại:** để lời tả thành hằng số ở đầu `scenes.mjs`. Nhân vật trở lại ở tập khác thì chuyển thành `describe({ label, ... })` trong `SPRITES` ở `sprites.mjs`, như `mac_dai_phu`, để mọi tập dùng cùng một hình.
+6. **Lưu vào dàn nhân vật:** mục mới ở lại `cast.mjs`, commit cùng tập, thêm id vào hàng `kit.sprite` trong `SKILL.md`. `npm test` báo dấu vân tay của người mới; chép dòng đó vào `LOOKS_IN_USE` trong `test/xianxia.test.mjs`.
+7. **Không sửa người đã có.** Đổi giai đoạn hay cảnh ngộ thì thêm một bộ vào `outfits` của họ (mục `default: {}` đứng đầu giữ bộ cũ). Sửa `sprite-maker.mjs` mà dấu vân tay cũ đổi theo thì làm lại cách khác, để người cũ giữ nguyên.
 
 Kịch bản cần kiểu tóc, vũ khí hay đồ mặc chưa có trong bảng thì vẽ thêm vào `sprite-maker.mjs`: tóc và mũ là hàng chữ chấm tay trong `HEADS` (13 cột), đồ vật và áo là hình khối trong `layersOf`. Thêm lựa chọn vào `LOOKS`; `npm test` tự thử mọi lựa chọn ở mọi dáng.
 
