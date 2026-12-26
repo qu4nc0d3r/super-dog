@@ -242,7 +242,7 @@ state.gfx.surface('blood_vessel', { x: 0, y: 196, w: 180, h: 26 }, state.palette
 
 ## 4. Audio: `MUSIC_MOODS` & `SFX_NAMES` (`audio/synth16bit.mjs`)
 
-All audio is synthesized deterministically at `48 kHz` mono PCM (3-channel SNES Lo-Fi: triangle bass LPF `600 Hz`, soft 25% pulse pad/arpeggio LPF `2600 Hz`, gentle Lo-Fi percussion) and mixed via FFmpeg to **`-14 LUFS`** (`-1.0 dBTP`). When `tts.enabled === true`, music auto-ducks **`-9 dB`** during `[speechStart, speechEnd]` windows and typewriter blips mute automatically.
+All audio is synthesized deterministically at `48 kHz` mono PCM (3-channel SNES Lo-Fi: triangle bass LPF `600 Hz`, soft 25% pulse pad/arpeggio LPF `2600 Hz`, gentle Lo-Fi percussion) and mixed via FFmpeg to **`-14 LUFS`** (`-1.0 dBTP`). When `tts.enabled === true`, the music drops **`-18 dB`** during `[speechStart, speechEnd]` windows and **`-12 dB`** between lines, so it always stays well under the voice (`DEFAULT_DUCK_DB`, `DEFAULT_GAP_DB`), and typewriter blips mute automatically.
 
 ### The 4 `MUSIC_MOODS` (`meta.json -> musicMood`)
 
