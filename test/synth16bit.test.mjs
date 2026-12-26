@@ -588,8 +588,9 @@ test('buildMixFfmpegArgs emits adelay=<ms>:all=1, unnormalized amix, eval=frame 
   assert.match(fc, /\[0:a\]volume='[^']+':eval=frame\[music\]/);
   const duckMatch = fc.match(/volume='([^']+)':eval=frame/);
   assert.ok(duckMatch);
-  assert.ok(Math.abs(evalFfmpegVolumeExpr(duckMatch[1], 1.5) - Math.pow(10, -9 / 20)) < 0.001);
-  assert.equal(evalFfmpegVolumeExpr(duckMatch[1], 3.6), 1, 'Gap between clips must remain unducked');
+  // Narrated episodes: the music stays under the voice, in the gaps between lines too
+  assert.ok(Math.abs(evalFfmpegVolumeExpr(duckMatch[1], 1.5) - Math.pow(10, -18 / 20)) < 0.001);
+  assert.ok(Math.abs(evalFfmpegVolumeExpr(duckMatch[1], 3.6) - Math.pow(10, -12 / 20)) < 0.001);
 
   // Mandatory adelay=<ms>:all=1 for each valid speech clip
   assert.ok(fc.includes('[2:a]adelay=250:all=1[sp0]'), `Missing clip 0 adelay in ${fc}`);
@@ -623,6 +624,7 @@ test('buildMixFfmpegArgs emits adelay=<ms>:all=1, unnormalized amix, eval=frame 
     ttsEnabled: false,
   });
   const fcNoTts = argsNoTts[argsNoTts.indexOf('-filter_complex') + 1];
+  assert.ok(fcNoTts.includes("[0:a]volume='1':eval=frame[music]"), 'Without a narrator the music keeps its full level');
   assert.ok(!fcNoTts.includes('adelay='), 'ttsEnabled=false must not include adelay');
   assert.ok(
     fcNoTts.includes('amix=inputs=2:duration=first:dropout_transition=0:normalize=0'),

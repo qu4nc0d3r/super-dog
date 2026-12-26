@@ -22,7 +22,9 @@ export const SAMPLE_RATE = 48000;
 export { MUSIC_MOODS, SFX_NAMES };
 
 const NO_TTS_TYPEWRITER_FRACTION = 0.78;
-const DEFAULT_DUCK_DB = -9;
+// Music level in narrated episodes: under the voice while it speaks, and still well under it between lines.
+const DEFAULT_DUCK_DB = -18;
+const DEFAULT_GAP_DB = -12;
 const BASS_LPF_HZ = 600;
 const PAD_ARP_LPF_HZ = 2600;
 
@@ -1084,29 +1086,34 @@ function normalizeSpeechWindows(speechWindows) {
 
 /**
  * Builds an FFmpeg `volume='<expr>':eval=frame` filter that ducks music by `duckDb`
- * strictly inside valid `[speechStart, speechEnd]` windows and ignores beats where
- * `speechStart === null`.
+ * strictly inside valid `[speechStart, speechEnd]` windows, by `gapDb` everywhere else, and
+ * ignores beats where `speechStart === null`. Without any window the music keeps its full level.
  *
  * @param {Array<{ start?: number|null, end?: number|null, speechStart?: number|null, speechEnd?: number|null }>} speechWindows
- * @param {number} [duckDb=-9]
+ * @param {number} [duckDb=-18]
+ * @param {number} [gapDb=0]
  * @returns {string}
  */
-export function buildDuckingVolumeFilter(speechWindows, duckDb = DEFAULT_DUCK_DB) {
+export function buildDuckingVolumeFilter(speechWindows, duckDb = DEFAULT_DUCK_DB, gapDb = 0) {
   if (typeof duckDb !== 'number' || !Number.isFinite(duckDb)) {
     throw new RangeError(`duckDb must be a finite number (got ${duckDb})`);
   }
+  if (typeof gapDb !== 'number' || !Number.isFinite(gapDb)) {
+    throw new RangeError(`gapDb must be a finite number (got ${gapDb})`);
+  }
 
   const windows = normalizeSpeechWindows(speechWindows);
-  if (windows.length === 0 || duckDb === 0) {
+  if (windows.length === 0 || (duckDb === 0 && gapDb === 0)) {
     return "volume='1':eval=frame";
   }
 
   const duckGain = Math.pow(10, duckDb / 20).toFixed(4);
+  const gapGain = gapDb === 0 ? '1' : Math.pow(10, gapDb / 20).toFixed(4);
   const condition = windows
     .map((w) => `between(t,${w.start.toFixed(3)},${w.end.toFixed(3)})`)
     .join('+');
 
-  return `volume='if(${condition},${duckGain},1)':eval=frame`;
+  return `volume='if(${condition},${duckGain},${gapGain})':eval=frame`;
 }
 
 /**
@@ -1156,7 +1163,8 @@ function normalizeSpeechClips(speechClips) {
  *   outM4a: string,
  *   ttsEnabled?: boolean,
  *   speechWindows?: Array<object>|null,
- *   duckDb?: number
+ *   duckDb?: number,
+ *   gapDb?: number
  * }} params
  * @returns {string[]}
  */
@@ -1168,6 +1176,7 @@ export function buildMixFfmpegArgs({
   ttsEnabled,
   speechWindows = null,
   duckDb = DEFAULT_DUCK_DB,
+  gapDb = DEFAULT_GAP_DB,
 } = {}) {
   if (typeof musicWav !== 'string' || musicWav.trim().length === 0) {
     throw new Error('buildMixFfmpegArgs requires a non-empty musicWav path');
@@ -1184,7 +1193,7 @@ export function buildMixFfmpegArgs({
   const activeClips = effectiveTts ? normalizedClips : [];
   const duckSource = effectiveTts ? (Array.isArray(speechWindows) ? speechWindows : activeClips) : [];
 
-  const filterParts = [`[0:a]${buildDuckingVolumeFilter(duckSource, duckDb)}[music]`];
+  const filterParts = [`[0:a]${buildDuckingVolumeFilter(duckSource, duckDb, gapDb)}[music]`];
   const mixInputs = ['[music]', '[1:a]'];
 
   for (let i = 0; i < activeClips.length; i += 1) {
