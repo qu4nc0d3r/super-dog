@@ -365,7 +365,7 @@ test('donghua episodes keep one art style, open on the action and end by invitin
     const opening = episode.scenes[0];
     assert.ok(opening.dialogue ?? opening.beats?.[0].dialogue, `${name}: the hook needs a spoken line`);
     assert.match(opening.draw.toString(), /\.(prop|effect|soulStream)\(/, `${name}: the hook shows an action or evidence, not only a face`);
-    assert.doesNotMatch(text, /kit\.(person|flying)\(/, `${name}: draw people with kit.figure or kit.portrait so the art style matches`);
+    assert.doesNotMatch(text, /kit\.(person|flying)\(/, `${name}: draw people with kit.sprite, kit.figure or kit.portrait so the art style matches`);
     if (/'han_lap'/.test(text)) {
       assert.match(text, /Period and clothes:/, `${name}: record the period and why the clothes fit it`);
       for (const [call] of text.matchAll(/kit\.(?:portrait|figure)\((?:'han_lap'|who),[^\n]*/g)) {

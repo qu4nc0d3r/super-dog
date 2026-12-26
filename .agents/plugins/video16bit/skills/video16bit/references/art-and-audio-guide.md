@@ -120,15 +120,16 @@ draw(buf, state) {
 
 - **People** (`person`, or `flying` on a sword): `han_lap`, `nam_cung_uyen`, `mac_dai_phu`, `truong_lao`, `de_tu`, `ma_tu`. Any `character` option overrides the look. Extra poses: `seal`, `cast`, `meditate`.
 - **Portraits** (`kit.portrait(id, options)`): a finer talking bust, between the pixel art and the UI: `tan_tu` (narrator), `han_lap`, `mac_dai_phu`. Do not mix them with `person` figures in one episode: the two styles clash.
+- **Small sprites** (`kit.sprite(id, { pose, x, y, ground, progress, outfit, flip, glow, flash })`): the approved full-body look for action and story scenes, about 48 px tall, on the pixel-art grid like the backdrop. `x`, `y` are the feet (default ground `211`). Poses: `stand`, `walk` (both loop with `t`), `charge`, `strike`, `recoil` (played by `progress` 0..1, for example `clamp(beatTime / 1.8, 0, 1)`; without it the pose is held). Only `han_lap` has one so far. Props are drawn for close-ups, so give them `scale: 0.4` to `0.6` beside a sprite. Do not mix sprites and figures in one episode.
 - **Full figures** (`kit.figure(id, { pose, x, y, ground, ...portrait options })`): the same people as simple game sprites, head to toe, with a plain head that only resembles the portrait, for action scenes; keep portraits for dialogue. `han_lap` and `mac_dai_phu` each have `stand`, `strike` and `recoil`, on one shared canvas size and ground line.
-- **Outfits:** `outfit` on portraits and figures picks clothes for the period of the story: `han_lap` has `tu_si` (default), `mon_do` (poor apprentice), `hoang_phong` (sect disciple). Lower `y` and keep `ground: 213` to lift someone off the floor.
+- **Outfits:** `outfit` on portraits, figures and sprites picks clothes for the period of the story: `han_lap` has `tu_si` (default), `mon_do` (poor apprentice), `hoang_phong` (sect disciple). Lower `y` and keep `ground: 213` to lift someone off the floor.
   - Two people: `x: 34` for the one facing right, `x: 126, flip: true` for the one facing left. `glow: { color, strength }` lights a bust from the side it faces.
   - `kit.soulStream({ x, y, x2, y2, reach, shatter })` draws a soul-snatching stream over the busts.
   - `expression`: `neutral`, `smile`, `shock`, `angry`, `think`, `closed`, `talk`, `open`. `eyes` and `mouth` override one half, e.g. `{ eyes: 'angry', mouth: 'smile' }`.
   - Pass `talking: state.isSpeaking`. Blinking, breathing and the startled hop are automatic.
   - `x`, `y` are the bottom center in `180×320` units and default to a spot inside the Safe Zone, just above the dialogue box. The bust is about `125×135` px, so use it over a backdrop, not next to a `person`. Its flat bottom edge rests on the dialogue box: use it on beats with dialogue, and do not open an episode on it if the last scene is a `glitch_rewind`.
   - It always covers everything in `buf` and ignores `applyCamera`; `zoom_dive` and `glitch_rewind` move it too.
-- **Backdrops**: `son_mon`, `dong_phu`, `truc_lam`, `phuong_thi`, `bien_may`, `bi_canh`.
+- **Backdrops**: `son_mon`, `dong_phu`, `truc_lam`, `phuong_thi`, `bien_may`, `bi_canh`, `san_tong_mon` (bright sect terrace by day).
 - **Props** (`x`, `y` is the center; all take `scale`): `binh_nho` (`angle`, `fill`), `lo_dan` (`lit`), `dan_duoc` (`count`, `grade`: `luc|kim|tu|huyet`), `phi_kiem` (`angle`), `tui_tru_vat` (`open`), `phu_luc` (`burn`), `linh_thach` (`kind`: `kim|moc|thuy|hoa|tho`), `ngoc_gian` (`active`). `opacity` fades any of them.
 - **Effects**: `linh_khi` (center), `dot_pha` (`y` is the ground, `progress`), `loi_kiep` (strikes `x`, `y`), `kiem_quang` (`progress`, `dir`), `ho_thuan` (`radius`, `hit`).
 - **Realms**: `luyen_khi`, `truc_co`, `ket_dan`, `nguyen_anh`, `hoa_than`.

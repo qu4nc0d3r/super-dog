@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PixelBuffer, drawCharacter, getPalette } from '../engine/gfx/index.mjs';
-import { BACKDROPS, CAST, EFFECTS, FIGURES, PORTRAITS, PROPS, REALMS, createXianxiaKit, realmMeter, realmValue } from '../engine/gfx/xianxia/index.mjs';
+import { BACKDROPS, CAST, EFFECTS, FIGURES, PORTRAITS, PROPS, REALMS, SPRITES, createXianxiaKit, realmMeter, realmValue } from '../engine/gfx/xianxia/index.mjs';
 import { drawHud, drawWatermark, watermarkTextFor } from '../engine/ui/index.mjs';
 
 function paint(fn, t = 1.3) {
@@ -12,7 +12,7 @@ function paint(fn, t = 1.3) {
 const isBlank = (pixels) => pixels.every((v) => v === 0);
 
 const KINDS = {
-  backdrop: [BACKDROPS, 6, (kit, id) => kit.backdrop(id)],
+  backdrop: [BACKDROPS, 7, (kit, id) => kit.backdrop(id)],
   person: [CAST, 6, (kit, id) => kit.person(id, { x: 90, y: 213 })],
   flying: [CAST, 6, (kit, id) => kit.flying(id, { x: 90, y: 200 })],
   prop: [PROPS, 8, (kit, id) => kit.prop(id, { x: 90, y: 150 })],
@@ -188,6 +188,47 @@ test('every full figure draws head to toe in every expression, repeatably, insid
   assert.ok(samePixels(paint('han_lap', { y: 200, ground: 213 }).buf, paint('han_lap').buf), 'the shadow stays on the ground when lifted');
   assert.throws(() => paint('han_lap', { pose: 'x' }), /recoil/);
   assert.throws(() => paint('tan_tu'), /han_lap/);
+});
+
+test('every small sprite keeps its feet on the ground line, moves with t, and changes clothes only by colour', () => {
+  const at = (id, options, t = 1) => {
+    const buf = new PixelBuffer(180, 320);
+    createXianxiaKit({ buf, t }).sprite(id, { x: 80, ...options });
+    return buf;
+  };
+  const opaque = (buf) => {
+    const cells = [];
+    for (let i = 3; i < buf.data.length; i += 4) if (buf.data[i] === 255) cells.push(i >> 2);
+    return cells;
+  };
+  for (const [id, { outfits }] of Object.entries(SPRITES)) {
+    for (const pose of ['stand', 'walk', 'charge', 'strike', 'recoil']) {
+      for (const progress of [0, 0.5, 0.9, 1]) {
+        for (const t of [0.2, 0.7, 1.15]) {
+          const buf = at(id, { pose, progress }, t);
+          assert.ok(samePixels(buf, at(id, { pose, progress }, t)), `${id}/${pose} must be deterministic`);
+          const cells = opaque(buf);
+          const rows = cells.map((c) => Math.floor(c / 180));
+          const height = Math.max(...rows) - Math.min(...rows) + 1;
+          assert.ok(Math.abs(Math.max(...rows) - 211) <= 1, `${id}/${pose} must stand on the ground line`);
+          assert.ok(height >= 40 && height <= 52, `${id}/${pose} is ${height} px tall, not a small sprite`);
+        }
+      }
+    }
+    assert.ok(!samePixels(at(id, { pose: 'walk' }, 1), at(id, { pose: 'walk' }, 1.3)), 'walking moves');
+    const looks = Object.keys(outfits).map((outfit) => at(id, { outfit }));
+    assert.deepEqual(Object.keys(outfits), Object.keys(PORTRAITS[id].outfits), 'sprites and portraits share outfit names');
+    for (const look of looks.slice(1)) {
+      assert.deepEqual(opaque(look), opaque(looks[0]), 'clothes never change the shape');
+      assert.ok(!samePixels(look, looks[0]));
+    }
+  }
+  assert.ok(!samePixels(at('han_lap', {}), at('han_lap', { flip: true })));
+  assert.ok(!samePixels(at('han_lap', {}), at('han_lap', { glow: { color: '#9cffe0', strength: 0.5 } })));
+  assert.throws(() => at('nope', {}), /han_lap/);
+  assert.throws(() => at('han_lap', { pose: 'nope' }), /strike/);
+  assert.throws(() => at('han_lap', { outfit: 'nope' }), /mon_do/);
+  assert.throws(() => at('han_lap', { x: NaN }), /numeric/);
 });
 
 test('portrait blinks, talks and hops from time alone', () => {
