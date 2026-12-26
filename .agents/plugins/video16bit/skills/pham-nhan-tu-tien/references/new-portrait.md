@@ -1,4 +1,8 @@
-# Thêm chân dung cận cảnh cho một nhân vật
+# Thêm nhân vật mới
+
+Kịch bản có người mới: vẽ ngay hình nhỏ từ lời tả, xem [Hình nhỏ cho cảnh hành động](#hình-nhỏ-cho-cảnh-hành-động-kitsprite). Chân dung cận cảnh dưới đây chỉ làm khi người dùng muốn nhân vật đó nói nhiều và có nét mặt.
+
+## Chân dung cận cảnh (`kit.portrait`)
 
 Kết quả cần có: `engine/gfx/xianxia/portraits/<id>.mjs`, cùng định dạng với `tan-tu.mjs`, `han-lap.mjs` và `mac-dai-phu.mjs`, để `kit.portrait('<id>', ...)` chạy như hai người kia. Chỉ commit tranh dạng chữ, không commit ảnh.
 
@@ -14,15 +18,37 @@ Trang phục: lấy màu và số lớp áo từ bản donghua, tự vẽ hoa v�
 
 ## Hình nhỏ cho cảnh hành động (`kit.sprite`)
 
-Kết quả: `engine/gfx/xianxia/sprites/<id>.mjs`, cùng định dạng và đủ tên khung hình như `han-lap.mjs` và `tan-tu.mjs`, đăng ký trong `SPRITES` ở `sprites.mjs`.
+**Nhân vật mới trong kịch bản: tự tả, tự vẽ, không cần tranh gốc, không tốn tiền.** Đưa cho `kit.sprite` một lời tả thay cho id; `engine/gfx/xianxia/sprite-maker.mjs` vẽ người đó cùng cỡ, cùng nét, đủ mọi dáng như Hàn Lập và Tán tu. Đừng tạo ảnh AI, đừng chờ người dùng đưa hình mẫu, đừng bỏ nhân vật vì chưa có hình.
 
-1. Lấy một hình toàn thân do công cụ tạo ảnh vẽ: quay ba phần tư, nền trong suốt, không cầm đồ che thân. Xem lại các hình đã trả tiền trước khi tạo hình mới; báo giá trước nếu tốn tiền.
-2. Ở cỡ lớn, đổi màu theo trang phục rồi tách phần: đầu, thân, hai tay áo, tà áo, hai giày. Vẽ bù chỗ bị che. Xoay và uốn từng phần để ra dáng, rồi mới thu nhỏ từng khung.
-3. Thu về khoảng 48 pixel chiều cao. Mỗi pixel chọn một chất liệu chiếm nhiều nhất (áo, viền, da, tóc) rồi mới lấy màu trong bảng của chất liệu đó. Lấy trung bình mọi màu sẽ làm viền vàng ngả hồng và áo bị đục.
-4. Đầu chấm tay từng điểm, khoảng 13×15 pixel, dùng chung cho mọi khung: hai mắt, hai mày, không miệng. Thu nhỏ đầu tự động thì mặt dính vào tóc.
-5. Viền 1 pixel, phía đón sáng nhạt hơn. Khoảng 27 màu; màu vải nằm riêng để đổi `outfits`, viền tóc có màu riêng nên không đổi theo áo.
-6. Áo choàng hay khăn màu nâu sát cằm dễ trông như râu: kẻ một hàng tối dưới cằm. Tay đẩy chưởng vẽ bàn tay thành khối phẳng, kẻo giống giơ ngón cái.
-7. Xem trong cảnh thật và ở cỡ điện thoại: đàn ông phải ra đàn ông (tóc gọn, vai rộng, tà hẹp), tay nối liền áo, chân cùng vạch đất.
+```js
+const LAO_TO = { build: 'gia', hair: 'quan', hairColor: 'bac', beard: 'dai', color: 'tim', panel: 'trang', trim: 'vang_kim', item: 'gay', itemColor: 'ngoc' };
+kit.sprite(LAO_TO, { x: 118, flip: true, pose: 'charge', progress });
+```
+
+1. **Đọc kịch bản, ghi ra:** tuổi và vóc người, thân phận, giàu hay nghèo lúc đó, phe nào, một vật gắn với người đó. Nhân vật có trong truyện thì tra màu áo và kiểu tóc của bản donghua, chỉ lấy na ná.
+2. **Đổi thành lời tả.** Khai mỗi thứ khác mặc định, phần còn lại máy tự điền:
+
+| Khóa | Chọn |
+| --- | --- |
+| `build` | `nam`, `nu`, `gia`, `to` (to khỏe), `tre` (trẻ con) |
+| `hair` | `bui`, `quan` (kim quan), `xoa`, `duoi_ngua`, `ngan`, `bui_nu`, `hai_bui`, `troc`, `non` (nón lá, màu ở `hat`), `mu_trum` (mũ trùm, cần `cloak`) |
+| `hairColor`, `skin`, `beard`, `eyes` | `den`, `muc`, `bac`, `xam`, `nau`, `do`; `sang`, `ram`; `de`, `dai`; mã màu mắt như `'#e02838'` |
+| `robe`, `sleeve` | `dai`, `ngan` (lộ quần); `rong`, `gon` (tay bó) |
+| `color`, `panel`, `inner`, `trim`, `belt`, `pants`, `shoes` | áo ngoài, vạt trước, lót, viền, đai, quần, giày: `lam`, `ngoc`, `luc`, `do`, `tim`, `hong`, `vang`, `nau`, `cam`, `trang`, `xam`, `den`, `than`, `vang_kim`, hoặc 4 mã màu từ sáng tới tối |
+| `cloak`, `scarf`, `sash`, `vest`, `boots` | màu áo choàng, màu khăn; `true` để có dải lụa, áo gi-lê, ủng cao |
+| `item`, `itemColor` | `kiem`, `dao`, `gay`, `quat` (cầm tay); `kiem_lung`, `gui`, `ho_lo`, `tui` (mang theo người) |
+| `outfits` | trang phục theo giai đoạn: `{ ngheo: {}, giau: { color: 'tim', trim: 'vang_kim' } }` |
+
+3. **Hai người trong một cảnh phải phân biệt được khi nhìn trên điện thoại:** khác ít nhất kiểu tóc và màu áo. Áo không chìm vào màu nền.
+4. **Thân phận đọc được qua đồ mặc:** nghèo thì `robe: 'ngan'`, `sleeve: 'gon'`, vải nâu hoặc xám, không `trim`; có vị thế mới dùng `trim: 'vang_kim'`; tà phái dùng `den`, `do`, `tim`.
+5. **Xem thật:** chạy `npm run preview`, phóng to hình, kiểm tra tay, tà áo, vật cầm. Viết sai khóa hay sai màu thì máy báo ngay những chọn lựa đúng.
+6. **Dùng lại:** để lời tả thành hằng số ở đầu `scenes.mjs`. Nhân vật trở lại ở tập khác thì chuyển thành `describe({ label, ... })` trong `SPRITES` ở `sprites.mjs`, như `mac_dai_phu`, để mọi tập dùng cùng một hình.
+
+Kịch bản cần kiểu tóc, vũ khí hay đồ mặc chưa có trong bảng thì vẽ thêm vào `sprite-maker.mjs`: tóc và mũ là hàng chữ chấm tay trong `HEADS` (13 cột), đồ vật và áo là hình khối trong `layersOf`. Thêm lựa chọn vào `LOOKS`; `npm test` tự thử mọi lựa chọn ở mọi dáng.
+
+Người mới nói trong cảnh đối thoại mà chưa có chân dung thì dùng `kit.sprite(..., { pose: 'talk' })`, để Tán tu hoặc Hàn Lập làm cận cảnh.
+
+Hàn Lập và Tán tu là hai hình vẽ tay riêng (`sprites/han-lap.mjs`, `sprites/tan-tu.mjs`), là chuẩn để so nét. Chỉ sửa hai tệp đó khi người dùng yêu cầu.
 
 ## Dáng cả người cao lớn (`kit.figure`, kiểu cũ)
 

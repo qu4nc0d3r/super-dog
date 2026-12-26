@@ -57,7 +57,9 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
   <div class="grid cast" id="cast"></div></section>
 <section class="band"><h2>Hình nhỏ cho cảnh hành động</h2>
   <fieldset id="outfit"><legend>Trang phục của Hàn Lập</legend></fieldset>
-  <div class="grid cast" id="sprites"></div></section>
+  <div class="grid cast" id="sprites"></div>
+  <h2 style="margin-top: 48px">Người mới, vẽ từ lời tả</h2>
+  <div class="grid cast" id="described"></div></section>
 <section class="band"><div class="hero">
   <div>
     <h2>Cận cảnh</h2>
@@ -145,9 +147,23 @@ for (const [id, { label }] of Object.entries(CAST)) {
 }
 choices('outfit', { tu_si: 'Tu sĩ', mon_do: 'Học trò nghèo', hoang_phong: 'Hoàng Phong Cốc' });
 for (const [id, { label, outfits }] of Object.entries(SPRITES)) {
-  for (const [pose, name] of Object.entries({ stand: 'đứng', walk: 'đi', charge: 'vận công', strike: 'ra chiêu', recoil: 'trúng đòn' })) {
+  for (const [pose, name] of Object.entries({ stand: 'đứng', walk: 'đi', charge: 'vận công', strike: 'ra chiêu', recoil: 'trúng đòn', talk: 'nói' })) {
     tile('sprites', `${id} / ${pose}`, `${label} ${name}`, 80, 72, (kit, t) => kit.sprite(id, { x: 38, y: 64, pose, outfit: outfits[pick.outfit] && pick.outfit, progress: Math.min(1, ((t / 2.4) % 1) * 1.2) }));
   }
+}
+// People who exist only as a description: the starting points an agent can copy for a new script character
+const described = {
+  'Nữ tu áo trắng': { build: 'nu', hair: 'bui_nu', color: 'trang', panel: 'hong', inner: 'hong', trim: 'hong', belt: 'hong', shoes: 'hong', sash: true },
+  'Kiếm khách': { hair: 'duoi_ngua', color: 'xam', robe: 'ngan', sleeve: 'gon', scarf: 'do', belt: 'nau', pants: 'den', shoes: 'nau', boots: true, item: 'kiem' },
+  'Trưởng lão': { build: 'gia', hair: 'quan', hairColor: 'bac', beard: 'dai', color: 'tim', panel: 'trang', trim: 'vang_kim', item: 'gay', itemColor: 'ngoc' },
+  'Ma tu': { hair: 'xoa', hairColor: 'bac', eyes: '#e02838', color: 'den', panel: 'do', inner: 'do', trim: 'do', belt: 'do' },
+  'Võ tăng': { build: 'to', hair: 'troc', skin: 'ram', color: 'vang', robe: 'ngan', sleeve: 'gon', inner: 'do', trim: 'do', belt: 'do', shoes: 'nau' },
+  'Dược đồng': { build: 'tre', hair: 'hai_bui', hairColor: 'nau', color: 'luc', robe: 'ngan', sleeve: 'gon', belt: 'nau', shoes: 'nau', item: 'gui' },
+  'Đao khách': { hair: 'non', cloak: 'than', color: 'do', robe: 'ngan', sleeve: 'gon', belt: 'nau', pants: 'den', boots: true, item: 'dao' },
+  'Người áo choàng': { hair: 'mu_trum', cloak: 'tim', color: 'den', sleeve: 'gon', belt: 'tim', eyes: '#c46bff' },
+};
+for (const [name, who] of Object.entries(described)) {
+  tile('described', Object.values(who).filter((v) => typeof v === 'string').slice(0, 3).join(', '), name, 80, 72, (kit, t) => kit.sprite(who, { x: 38, y: 64, pose: ['stand', 'strike'][Math.floor(t / 2.4) % 2], progress: Math.min(1, ((t / 2.4) % 1) * 1.2) }));
 }
 for (const [id, { label }] of Object.entries(BACKDROPS)) tile('backdrops', id, label, 180, 320, (kit) => kit.backdrop(id));
 const loop = (t, span = 2) => (t / span) % 1;
