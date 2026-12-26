@@ -96,6 +96,8 @@ jobs:
     uses: ./.github/workflows/render-one.yml
     with:
       slug: ${{ matrix.slug }}
+    secrets:
+      VOICE_REF_DONGHUA_B64: ${{ secrets.VOICE_REF_DONGHUA_B64 }}
 
   deploy-pages:
     name: Build & Deploy GitHub Pages

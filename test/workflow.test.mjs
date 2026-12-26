@@ -385,7 +385,23 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
   assert.equal(publish.if, "github.ref == 'refs/heads/main'");
   const publishRunText = publish.steps.map((s) => s.run || '').join('\n');
   assert.doesNotMatch(publishRunText, /npm (ci|install)|pip install|apt-get|seek2mp4/);
-  assert.doesNotMatch(JSON.stringify(render), /github\.token|secrets\./);
+  // One exception, approved by the owner: the private voice sample, readable only by the step that restores it.
+  const VOICE_SECRET = '${{ secrets.VOICE_REF_DONGHUA_B64 }}';
+  const voiceStep = render.steps.find((s) => s.env?.VOICE_REF_B64 === VOICE_SECRET);
+  assert.ok(voiceStep, 'render job must restore the private voice sample');
+  const renderWithoutVoiceStep = { ...render, steps: render.steps.filter((s) => s !== voiceStep) };
+  assert.doesNotMatch(JSON.stringify(renderWithoutVoiceStep), /github\.token|secrets[.[]/);
+  assert.equal(JSON.stringify(voiceStep).match(/secrets[.[]/g).length, 1);
+  assert.doesNotMatch(JSON.stringify(voiceStep), /github\.token/);
+  assert.doesNotMatch(voiceStep.run, /\$\{\{|\bnpm\b|\bpip\b|\bnode\b|\bpython/);
+  assert.match(voiceStep.if, /tts_enabled == 'true'/);
+  assert.match(voiceStep.if, /ref_audio == 'audio\/voices\/private\/donghua\.ogg'/);
+  // Restored only after every install step, so package install scripts never see it.
+  const lastInstall = render.steps.findLastIndex((s) => /npm ci|pip install/.test(s.run || ''));
+  assert.ok(render.steps.indexOf(voiceStep) > lastInstall);
+  // Both workflows name this one secret; neither inherits all of them.
+  assert.deepEqual(caller.secrets, { VOICE_REF_DONGHUA_B64: VOICE_SECRET });
+  assert.deepEqual(Object.keys(one.on.workflow_call.secrets), ['VOICE_REF_DONGHUA_B64']);
 
   assert.equal(caller.strategy?.['max-parallel'], 2);
   assert.deepEqual(caller.concurrency, {
@@ -491,6 +507,10 @@ test('.github/workflows/render-episode.yml is valid YAML and enforces all critic
       `render-episode.mjs invocation missing expected flag ${flag}`,
     );
   }
+  // Only a real dispatch override becomes --voice: that flag clears tts.refAudio, which would drop a cloned voice.
+  assert.equal(renderExecStep.env?.VOICE_OVERRIDE, '${{ github.event.inputs.voice_override }}');
+  assert.match(renderExecStep.run, /--voice" "\$\{VOICE_OVERRIDE\}"/);
+  assert.equal(renderExecStep.env?.RESOLVED_VOICE, undefined);
   assert.doesNotMatch(
     String(renderExecStep.run || ''),
     /"~\/\.cache\/kokoro-v1\.1"/,
@@ -670,6 +690,7 @@ test('workflow resolve-meta step executes cleanly for Mode 1 (VI TTS), Mode 2 (V
       tts_flag: 'on',
       lang: 'vi',
       voice: 'Hải Đăng',
+      ref_audio: '',
     });
 
     // Mode 2: workflow_dispatch tattoo-ink-skin with tts_override=off
@@ -683,6 +704,7 @@ test('workflow resolve-meta step executes cleanly for Mode 1 (VI TTS), Mode 2 (V
         tts_flag: 'off',
         lang: 'vi',
         voice: 'Hải Đăng',
+        ref_audio: '',
       },
     );
 
@@ -692,10 +714,32 @@ test('workflow resolve-meta step executes cleanly for Mode 1 (VI TTS), Mode 2 (V
       tts_flag: 'on',
       lang: 'en',
       voice: 'af_heart',
+      ref_audio: '',
     });
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('workflow restores the private voice sample from the secret and fails loudly without it', async () => {
+  const { doc } = await parseWorkflowYaml(RENDER_ONE_PATH);
+  const { steps } = doc.jobs.render;
+  const step = steps.find((s) => s.name === 'Restore private voice sample');
+  const tmpDir = await makeTempDir('video16bit-private-voice-');
+  try {
+    const run = (VOICE_REF_B64) =>
+      execFileAsync('bash', ['-c', step.run], { cwd: tmpDir, env: { ...process.env, VOICE_REF_B64 } });
+    await assert.rejects(run(''), /VOICE_REF_DONGHUA_B64|exit|Command failed/);
+
+    // A pasted secret often carries line breaks.
+    const sample = Buffer.from([0x4f, 0x67, 0x67, 0x53, 0, 1, 2, 250]);
+    await run(`${sample.toString('base64').slice(0, 5)}\n${sample.toString('base64').slice(5)}\n`);
+    assert.deepEqual(await fs.readFile(path.join(tmpDir, 'audio/voices/private/donghua.ogg')), sample);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+  // Public repo: git must ignore the restored file.
+  await execFileAsync('git', ['check-ignore', '-q', 'audio/voices/private/donghua.ogg'], { cwd: REPO_ROOT });
 });
 
 test('workflow Publish GitHub Release step generates shortCopy notes and atomically creates or updates via --clobber', async () => {

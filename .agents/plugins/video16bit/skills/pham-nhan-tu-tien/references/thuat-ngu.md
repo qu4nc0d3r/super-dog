@@ -134,7 +134,9 @@ Bậc tính theo tu vi, không theo tuổi. Trong lời thoại không dùng tô
 
 ## Văn phong
 
-Giọng cổ trang dễ hiểu: câu ngắn, động từ mạnh, một chút hóm. Người chưa đọc truyện nghe một lần phải hiểu.
+Mặc định nghiêm túc, trầm lắng, theo mục "Giọng kênh" trong `SKILL.md`; các ví dụ hài bên dưới chỉ dùng khi người dùng yêu cầu tập hài.
+
+Giọng cổ trang dễ hiểu: câu ngắn, động từ mạnh. Người chưa đọc truyện nghe một lần phải hiểu.
 
 - **Tối đa hai thuật ngữ mỗi nhịp.** Lần đầu xuất hiện thì nói kèm nghĩa ở cột "Nói với người mới", trong cùng nhịp hoặc nhịp kế.
 - **Tán tu** nói đời và hài: thành ngữ, ví von chuyện thường ngày ("câm như hến", "nuôi heo chờ Tết", "cho ta xin một suất"). **Vai phụ bậc trên** như Mặc đại phu nói trang trọng, đậm Hán Việt ("hao tâm tổn sức", "báo đáp sư ân"). **Hàn Lập** thì không: câu dưới mười hai tiếng, nói lý do rồi dừng.

@@ -18,6 +18,9 @@ __pycache__/
 *.onnx
 *.bin
 
+# Private narrator samples, restored from GitHub Secrets in CI only
+audio/voices/private/
+
 # Local worktrees & workflow metadata
 .worktrees/
 .superpowers/

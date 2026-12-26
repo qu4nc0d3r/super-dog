@@ -7,6 +7,10 @@ on:
         description: 'Episode directory name under episodes/'
         required: true
         type: string
+    secrets:
+      VOICE_REF_DONGHUA_B64:
+        description: 'Base64 of the private narrator sample (see audio/voices/README.md)'
+        required: false
 
 permissions:
   contents: read
@@ -79,6 +83,7 @@ jobs:
               `tts_flag=${ttsEnabled ? "on" : "off"}`,
               `lang=${lang}`,
               `voice=${voice}`,
+              `ref_audio=${String(effective.tts?.refAudio || "").replace(/[\r\n]+/g, " ").trim()}`,
             ];
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `${lines.join("\n")}\n`, "utf8");
             console.log(`[resolve-meta] ${slug}: tts_enabled=${ttsEnabled} lang=${lang} voice=${voice}`);
@@ -191,13 +196,28 @@ jobs:
           set -euo pipefail
           .venv-en/bin/python audio/download_kokoro_models.py --cache-dir "$HOME/.cache/kokoro-v1.1"
 
+      # Runs after every install, so package install scripts never see the sample. This repo is public: never commit
+      # or upload the file. The voice packages used by the render step can read it.
+      - name: Restore private voice sample
+        if: steps.resolve-meta.outputs.tts_enabled == 'true' && steps.resolve-meta.outputs.ref_audio == 'audio/voices/private/donghua.ogg'
+        env:
+          VOICE_REF_B64: ${{ secrets.VOICE_REF_DONGHUA_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VOICE_REF_B64}" ]; then
+            echo "::error::This episode uses the private narrator voice, but the VOICE_REF_DONGHUA_B64 secret is not set. See audio/voices/README.md."
+            exit 1
+          fi
+          mkdir -p audio/voices/private
+          printf '%s' "${VOICE_REF_B64}" | tr -d '[:space:]' | base64 --decode > audio/voices/private/donghua.ogg
+
       - name: Render & verify episode MP4
         env:
           EPISODE_SLUG: ${{ inputs.slug }}
           RESOLVED_TTS_ENABLED: ${{ steps.resolve-meta.outputs.tts_enabled }}
           RESOLVED_TTS_FLAG: ${{ steps.resolve-meta.outputs.tts_flag }}
           RESOLVED_LANG: ${{ steps.resolve-meta.outputs.lang }}
-          RESOLVED_VOICE: ${{ steps.resolve-meta.outputs.voice }}
+          VOICE_OVERRIDE: ${{ github.event.inputs.voice_override }}
         run: |
           set -euo pipefail
           ARGS=(
@@ -206,8 +226,9 @@ jobs:
             "--tts" "${RESOLVED_TTS_FLAG}"
             "--kokoro-cache" "${HOME}/.cache/kokoro-v1.1"
           )
-          if [ -n "${RESOLVED_VOICE}" ]; then
-            ARGS+=("--voice" "${RESOLVED_VOICE}")
+          # Pass only a real override: --voice clears tts.refAudio, which would drop a cloned voice.
+          if [ -n "${VOICE_OVERRIDE}" ]; then
+            ARGS+=("--voice" "${VOICE_OVERRIDE}")
           fi
           if [ "${RESOLVED_TTS_ENABLED}" = "true" ]; then
             if [ "${RESOLVED_LANG}" = "vi" ]; then
